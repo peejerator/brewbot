@@ -68,32 +68,49 @@ complete
 - PASS | `git -C vendor/forge status --short`; `git -C vendor/forge diff`; `git diff --check ba103d884444cd59c122ef856fec1cf3cca58f06...HEAD` | vendor remains at contracted pin with no changes; no whitespace errors (AC-10) | original repository and fresh clone clean after build | reviewer
 - PASS | `UV_CACHE_DIR=/tmp/brewbot-review-f0a813e-uv-cache uv run --no-project .agents/skills/resume/scripts/state.py check`; `git diff --check` | no mechanical violations or whitespace errors | re-review at f0a813e | reviewer
 
+- PASS | `git cat-file -t ba103d884444cd59c122ef856fec1cf3cca58f06`; complete base-to-HEAD diff (16 files) and `git diff f0a813e HEAD`; `git diff --check ba103d884444cd59c122ef856fec1cf3cca58f06...HEAD` | commit baseline; all changed artifacts read in full; only change since the previous PASS is the line-195 counter-scope wording; D-001/D-002 append only; template files untouched; no whitespace errors (AC-1, AC-2, AC-9) | re-review at c97cffa0111642aa43a3b80d887572ee714350cf | reviewer
+- PASS | `mvn -B -q -f engine-spike/pom.xml package` | build exit 0 (AC-2) | existing `~/.m2` Forge install from the pinned submodule; fresh-clone setup not repeated (no build inputs changed since f0a813e) | reviewer
+- PASS | `java -XX:+DisableExplicitGC -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1` | B wins, 15 turns, life -4,7; zero crashes; fallback-uses none (AC-2, AC-4) | reviewer
+- PASS | engine-spike `--deck-a <bogus.dck> --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1` | exit 1 listing Brewbot Review Missing Alpha and Brewbot Review Missing Beta (AC-3) | fixture: 58 Mountain plus one of each invented name | reviewer
+- PASS | `LegalityProbe` compiled against the reviewed jar: `DeckLoader.load` and `FModel.getFormats().getModern().isDeckLegal` | both decks count=60, no sideboard, modern=true (AC-3) | probe in session scratchpad | reviewer
+- PASS | engine-spike with 60-Mountain versus 60-Forest fixtures, `--seed 1 --games 1` | result=timeout turns=100 life=20,20; zero crashes (AC-4) | default turn cap | reviewer
+- PASS | `java -jar engine-spike/target/engine-spike.jar --list-fallbacks`, diffed with research doc lines 57-139 | 83 fallback signatures identical; 28 random methods; four explicit `fallback(...)` sites in `RandomController` match the doc (AC-4, AC-9) | reviewer
+- PASS | `scripts/determinism-check.sh` | all 10 seeds SAME across two JVMs; output identical to the research doc (AC-5) | reviewer
+- PASS | engine-spike `--seed 1000 --games 100 --threads 1 --quiet` | 21/79 wins, 0 timeouts, 0 crashes; total 0.876, first 10 0.402, remaining 90 1.009 games/s; fallback-uses none; four `AI failed to play` messages (AC-6, AC-7) | reviewer
+- PASS | engine-spike `--seed 1000 --games 100 --threads 4 --quiet` | 21/79 wins, 0 timeouts, 0 crashes; total 1.023, first 10 0.388, remaining 90 1.250 games/s (AC-6, AC-7) | this run's win split matched single-threaded; the doc's non-reproducibility claim is about per-game outcomes and is not contradicted | reviewer
+- PASS | engine-spike `--seed 2000 --clone-bench --samples 200 --playouts 20` | 200 copies from 20 games, 0 failures; mean 30.66 ms, median 18.45 ms; 20/20 playouts finished, 0 timeouts, 0 crashes (AC-8) | reviewer
+- PASS | pinned Forge source: `MyRandom` (InheritableThreadLocal), `Match.startGame` `System.gc()`, `PhaseHandler.setPriority`/`onStackResolved`/`pFirstPriority`, static `Game.maxId` and `Card.cp2card`, `devAdvanceToPhase` callers | research claims supported (AC-7, AC-8, AC-9) | reviewer
+- PASS | Manabrew at 8a4179651fd21e6aa298fc6edeae6dc4bc53cdeb (read-only blobless fetch): `ActionSpace` 1,013 lines, priority actions only; session/controller/adapter 3,780/2,963/862 lines; `LinkedBlockingQueue`, `submitAction`, `GameSnapshot`; `GameState` derives `Clone`, `GameLoop` does not | research claims supported; `PlayerAgent` has 83 methods against the doc's "about 90" (AC-9) | commit `1b12fa00` not in the depth-1 fetch, not checked | reviewer
+- PASS | `git -C vendor/forge rev-parse HEAD`; `git -C vendor/forge status --short`; `git -C vendor/forge diff` | f6a508a01a341f906ca986c2f4fdbcce11440533; status and diff empty after build (AC-10) | reviewer
+
 ## Review
 
 Outcome: PASS
-Reviewer: Codex/GPT-6.1-Sol, 2026-12-02
-Reviewed at: f0a813e5af39e7282159c96ebb376f11165cb805
+Reviewer: Claude Code/claude-opus-5-5, 2026-12-02
+Reviewed at: c97cffa0111642aa43a3b80d887572ee714350cf
 Contract: c11dfced5457c536957d306a3fe325a37abe364e
 Working tree clean at review: yes
 Baseline: base-commit diff
 Artifact coverage: complete
 Validation provenance: reviewer-executed
 
-- AC-1: VERIFIED | Exact upstream gitlink and shallow declaration checked; fresh fetch has one commit; D-001/D-002 cover engine/stack, tradeoffs, pin movement, and baseline reruns.
-- AC-2: VERIFIED | Fresh clone of reviewed HEAD fetched the pinned submodule, ran documented setup/build, and reproduced the documented game; architecture/toolchain/clone instructions checked.
-- AC-3: VERIFIED | Both decks have 60 main cards, no sideboard, and pass pinned Forge's Modern filter; unknown-name fixture exits 1 listing both invented names. Prior Fireblast finding resolved.
-- AC-4: VERIFIED | Complete controller and fallback paths inspected; headless games print winner/turns; land-only fixtures stop as timeout at the default turn cap of 100 without a crash.
-- AC-5: VERIFIED | Reviewer ran seeds 1-10 twice in separate JVMs; winner, turn count, and final life totals match for every seed.
-- AC-6: VERIFIED | Both reviewer 100-game batches finish with 21/79 wins, zero timeouts, and zero crashes.
-- AC-7: VERIFIED | Research reports hardware/JDK/pin and startup-excluded total/first-ten throughput for 1/4 threads; reviewer reproduces comparable after-ten throughput of 0.930/1.165 games/s on current decks.
-- AC-8: VERIFIED | Research reports mean/median/sample size and copy completion; reviewer copies 200 sampled states without failure and finishes all 20 playouts without crashes. Simpler continuation and RNG limitations are explicit.
-- AC-9: VERIFIED | Reference sources, four-operation specification, fallback inventory, and throughput estimates checked; corrected ordinary priority re-entry succeeds in reviewer probe; remaining pass-round, RNG, and non-priority continuation gaps stated. Prior priority-entry finding resolved.
-- AC-10: VERIFIED | Submodule HEAD is the contracted pin; status and diff are empty; research correctly records no Forge patches.
+- AC-1: VERIFIED | `.gitmodules` declares `Card-Forge/forge` with `shallow = true`; gitlink and submodule HEAD are f6a508a01a341f906ca986c2f4fdbcce11440533; D-001 covers the engine and stack change with reasons; D-002 covers submodule versus fetch script, the tradeoff, and the pin-move procedure with engine-commit recording and baseline reruns.
+- AC-2: VERIFIED | Documented build succeeds and the documented run command plays a game; `AGENTS.md` Commands/Environment and `README.md` describe Java Forge, the toolchain, and the `--depth 1` submodule step; no text presents Manabrew's Rust engine as brewbot's engine. Fresh-clone setup not repeated here (build inputs unchanged since the f0a813e review, which did it).
+- AC-3: VERIFIED | Both decklists have 60 main cards and no sideboard (counted from the files and by the loader) and pass the pinned Forge's Modern check; a deck with two invented names exits 1 and lists both.
+- AC-4: VERIFIED | `RandomController` code read in full; a headless game prints winner and turn count; land-only fixtures end as timeout at turn 100; fallback inventory identical to the program's reflection output.
+- AC-5: VERIFIED | `scripts/determinism-check.sh` reproduced all 10 seeds across two JVMs each.
+- AC-6: VERIFIED | Both 100-game batches finished with 21/79 wins, zero timeouts, zero crashes, reported in the summary line.
+- AC-7: VERIFIED | Doc records hardware, JDK, Forge commit, and startup-excluded 1/4-thread throughput with the first 10 games separate; reviewer figures (1.009 / 1.250 games/s after 10) agree with the doc's 1.006 / 1.263.
+- AC-8: VERIFIED | Doc reports cloneability, mean, median, sample size, and playout completion; reviewer run: 200 copies, 0 failures, 20/20 playouts finished.
+- AC-9: VERIFIED | Interface table, `forge-harness` assessment, four-operation specification, fallback inventory, and the Rust-backend section (games per evaluation, required throughput, comparison, follow-up step) present; claims checked against pinned Forge and Manabrew sources. The line-195 wording now matches what `FALLBACK_USES` counts.
+- AC-10: VERIFIED | `vendor/forge` at the pin with empty status and diff; the doc states there are no Forge changes.
 
 Findings:
-- [P3, non-blocking] `docs/research/engine-spike.md:195`: narrow "no ... PlayerController fallback use" to "no counted explicit fallback use". `RandomController.FALLBACK_USES` counts only four explicit fallback branches. Inherited callbacks such as `orderAndPlaySimultaneousSa` and `orderSimultaneousSa` dispatch to Forge's AI without incrementing it (`MagicStack.java:939`, `PlayerControllerAi.java:1561`). The document already lists these uncounted paths; the zero-use wording exceeds the instrumentation. This does not affect the permitted fallback behavior or the complete inventory required by AC-4/AC-9.
-- Acceptance criteria were user-confirmed on 2026-12-02. Separate session/model from implementation (Claude Code, claude-opus-5-5); reviewer model supplied by the user as GPT-6.1-Sol, the same model recorded for the earlier review.
-- Existing limitations remain documented: games concurrent in one JVM are not reproducible; copying an arbitrary pending decision with its RNG state is future adapter work. Neither is required by this spike's acceptance criteria.
+- Prior P3 finding resolved at c97cffa: `docs/research/engine-spike.md:195` now limits the zero-use claim to the explicit fallback counters and says inherited callbacks and AI payment fallbacks are not counted, consistent with lines 42 and 142.
+- [nit, non-blocking] The doc's interface table and D-001 say Manabrew's `PlayerAgent` has "about 90" decision methods; the trait at 8a41796 declares 83. Approximate figure; no conclusion depends on it.
+- Same-model review: the implementation was written by Claude Code/claude-opus-5-5, the same model as this reviewer (different session). This is weak evidence on its own; it is backed by the independent GPT-6.1-Sol PASS at f0a813e, whose code is unchanged here, and by reviewer-executed checks.
+- Acceptance criteria were user-confirmed on 2026-12-02.
+- Known limitations remain documented and are outside the criteria: in-JVM multi-threaded runs are not reproducible; resuming a copy at an arbitrary pending decision with its RNG state is future adapter work.
 
 ## Exact next steps
 
