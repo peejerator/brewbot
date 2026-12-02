@@ -13,7 +13,7 @@ Question: can brewbot play complete headless games on a pinned Java Forge, repro
 | JDK | Eclipse Temurin 17.0.21+9 (OpenJDK 64-Bit Server VM), default G1 GC, default max heap (about 4 GB) |
 | JVM flags | `-XX:+DisableExplicitGC` (Forge's `Match.startGame` calls `System.gc()` after every game) |
 | Build | Maven 3.9.9; `scripts/setup-forge.sh` then `mvn -f engine-spike/pom.xml package` |
-| Decks | `decks/modern/mono-red-burn.dck` (deck A), `decks/modern/mono-green-stompy.dck` (deck B), 60 cards each, no sideboard |
+| Decks | `decks/modern/mono-red-burn.dck` (deck A), `decks/modern/mono-green-stompy.dck` (deck B), 60 cards each, no sideboard, both Modern-legal by the pinned Forge's own Modern format (`FModel.getFormats().getModern().isDeckLegal`) |
 | Players | `RandomController` for both players (below) |
 | Turn cap | 100: a game still running when turn 101 begins is a timeout |
 
@@ -27,7 +27,7 @@ Startup (JVM plus Forge's card database, about 34,000 card scripts, and the two 
 
 Random decisions:
 
-- Priority (`chooseSpellAbilityToPlay`): the options are every non-mana spell, activated ability, and land play that passes Forge's own `canPlay`, restriction, condition, cost-payability, and targetability checks (alternative costs such as Fireblast's count as separate options), plus "pass". One option is picked uniformly.
+- Priority (`chooseSpellAbilityToPlay`): the options are every non-mana spell, activated ability, and land play that passes Forge's own `canPlay`, restriction, condition, cost-payability, and targetability checks (alternative costs, such as Spectacle on Skewer the Critics or suspending Rift Bolt, count as separate options), plus "pass". One option is picked uniformly.
 - Targets: after the spell moves to the stack, for each targeting part, a target count uniform between the minimum and maximum, then uniformly chosen legal targets (`playChosenSpellAbility`, `chooseTargetsFor`).
 - Mulligans: keep or mulligan with probability 1/2 each, keeping without a choice once the whole hand would go. The cards put on the bottom are a uniform subset of the required size.
 - Starting player: uniform.
@@ -48,7 +48,7 @@ Fallbacks inside overridden methods (counted at run time and printed as `fallbac
 
 Fallbacks outside the `PlayerController` interface:
 
-- Paying costs. Mana payment (which lands to tap) and non-mana costs (Fireblast's sacrifice of two Mountains, for example) go through Forge's AI payment code (`ComputerUtilMana`, `AiCostDecision`) when a spell is cast via `ComputerUtil.handlePlayingSpellAbility`.
+- Paying costs. Mana payment (which lands to tap) and non-mana costs (sacrifice, discard, or tap costs; the current decks have few) go through Forge's AI payment code (`ComputerUtilMana`, `AiCostDecision`) when a spell is cast via `ComputerUtil.handlePlayingSpellAbility`.
 - Deciding whether a cost can be paid when building the priority options. This is a check, not a choice, but it uses Forge's AI predictor `ComputerUtilCost.canPayCost`. It sometimes says yes when payment then fails: four times in the single-threaded 100-game run, Vines of Vastwood and Blossoming Defense were offered, chosen, and the cast abandoned because no green source could pay (Forge logs `AI failed to play ...`). The cast is rolled back and the game continues. In effect, a few "pass" decisions are counted as plays.
 
 `PlayerController` methods not overridden (Forge's AI decides). Most never arise with these two decks:
@@ -148,7 +148,7 @@ Calls to these are not counted. The ones these decks can reach, judged from the 
 ```
 $ java -XX:+DisableExplicitGC -jar engine-spike/target/engine-spike.jar \
     --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1
-game=0 seed=1 result=A winner=Mono-Red Burn turns=10 life=12,0 ms=5244
+game=0 seed=1 result=B winner=Mono-Green Stompy turns=15 life=-4,7 ms=7252
 ```
 
 A first game in a fresh JVM takes 2 to 9 s because the JIT has not compiled anything yet. With `--max-turns 5`, the same seeds end as `result=timeout`. That checks the cap: a cap of 100 behaves the same way at turn 101.
@@ -158,16 +158,16 @@ A first game in a fresh JVM takes 2 to 9 s because the JIT has not compiled anyt
 `scripts/determinism-check.sh 1` plays seeds 1 to 10, one game per JVM, twice each, and compares winner, turn count, and final life totals. All 10 seeds matched:
 
 ```
-SAME  game=0 seed=1 result=A winner=Mono-Red Burn turns=10 life=12,0
-SAME  game=0 seed=2 result=B winner=Mono-Green Stompy turns=16 life=-6,18
-SAME  game=0 seed=3 result=A winner=Mono-Red Burn turns=18 life=11,0
-SAME  game=0 seed=4 result=B winner=Mono-Green Stompy turns=12 life=-2,13
-SAME  game=0 seed=5 result=B winner=Mono-Green Stompy turns=13 life=-2,20
-SAME  game=0 seed=6 result=A winner=Mono-Red Burn turns=17 life=14,-4
-SAME  game=0 seed=7 result=A winner=Mono-Red Burn turns=10 life=1,-1
-SAME  game=0 seed=8 result=B winner=Mono-Green Stompy turns=11 life=-3,11
-SAME  game=0 seed=9 result=A winner=Mono-Red Burn turns=12 life=9,-4
-SAME  game=0 seed=10 result=B winner=Mono-Green Stompy turns=14 life=0,20
+SAME  game=0 seed=1 result=B winner=Mono-Green Stompy turns=15 life=-4,7
+SAME  game=0 seed=2 result=B winner=Mono-Green Stompy turns=22 life=0,5
+SAME  game=0 seed=3 result=A winner=Mono-Red Burn turns=12 life=18,-1
+SAME  game=0 seed=4 result=A winner=Mono-Red Burn turns=13 life=20,-1
+SAME  game=0 seed=5 result=B winner=Mono-Green Stompy turns=11 life=-1,20
+SAME  game=0 seed=6 result=A winner=Mono-Red Burn turns=16 life=18,-1
+SAME  game=0 seed=7 result=B winner=Mono-Green Stompy turns=13 life=-1,10
+SAME  game=0 seed=8 result=B winner=Mono-Green Stompy turns=11 life=0,14
+SAME  game=0 seed=9 result=B winner=Mono-Green Stompy turns=17 life=-2,2
+SAME  game=0 seed=10 result=B winner=Mono-Green Stompy turns=18 life=-4,8
 determinism: PASS (10 seeds)
 ```
 
@@ -176,7 +176,7 @@ No patch to Forge was needed. Seeding `MyRandom` and the players' RNGs is enough
 Further checks, beyond AC-5:
 
 - **Single-threaded batches are reproducible.** A game's result does not depend on the games played before it in the same JVM. For example, seed 1010 gives the same result as game 10 of a batch starting at seed 1000 and as a single game in a fresh JVM. Four separate JVMs each playing 25 of the 100 seeds in parallel reproduced the single-threaded 100-game run exactly.
-- **Multi-threaded batches are not reproducible.** With `--threads 4` in one JVM, 8 of 100 games in one run and 6 in another ended differently from the single-threaded run with the same seeds: different turn counts or life totals (game 1093 lasted 24 turns single-threaded and 33 with 4 threads), the same winner in every case so far. Separate JVMs under the same CPU load reproduced exactly, so the cause is not timing or load. It is state shared between concurrent games inside one JVM. The shared state is not identified yet. Candidates seen in Forge: unsynchronized static caches such as `Card.cp2card`, and the non-atomic static `Game.maxId` counter, whose ids key AI bookkeeping (`AITimeoutTracker`, `SimAudit`). Until that is fixed, reproducible parallel runs need one JVM per worker.
+- **Multi-threaded batches are not reproducible.** With `--threads 4` in one JVM, games ended differently from the single-threaded run with the same seeds. Two runs on the current decks: in one, 10 of 100 games differed, all with the same winner but different turn counts or life totals (game 1042 lasted 13 turns single-threaded and 19 with 4 threads). In the other run the win split itself changed (22/78 against 21/79 single-threaded), so at least one game had a different winner. Runs with the earlier Burn list (with Fireblast) differed in 6 and 8 games. Separate JVMs under the same CPU load reproduced exactly, so the cause is not timing or load. It is state shared between concurrent games inside one JVM. The shared state is not identified yet. Candidates seen in Forge: unsynchronized static caches such as `Card.cp2card`, and the non-atomic static `Game.maxId` counter, whose ids key AI bookkeeping (`AITimeoutTracker`, `SimAudit`). Until that is fixed, reproducible parallel runs need one JVM per worker.
 
 ### Stability and throughput (AC-6, AC-7)
 
@@ -184,15 +184,17 @@ Further checks, beyond AC-5:
 
 | Run | Wins A (Burn) | Wins B (Stompy) | Timeouts | Crashes | Mean turns | Total | First 10 games | Remaining 90 games |
 |---|---|---|---|---|---|---|---|---|
-| 1 thread | 20 | 80 | 0 | 0 | 17.2 | 0.836 games/s (119.7 s) | 0.388 games/s (25.8 s) | 0.958 games/s (93.9 s) |
-| 4 threads, one JVM | 20 | 80 | 0 | 0 | 17.4 | 0.974 games/s (102.7 s) | 0.397 games/s (25.2 s) | 1.162 games/s (77.5 s) |
-| 4 JVMs × 25 games, 1 thread each (earlier build, same game code) | 20 | 80 | 0 | 0 | 17.2 | about 0.55 games/s combined (each 0.14 games/s) | n/a | n/a |
+| 1 thread | 21 | 79 | 0 | 0 | 16.8 | 0.866 games/s (115.5 s) | 0.385 games/s (26.0 s) | 1.006 games/s (89.5 s) |
+| 4 threads, one JVM | 22 | 78 | 0 | 0 | 17.0 | 1.050 games/s (95.3 s) | 0.416 games/s (24.0 s) | 1.263 games/s (71.3 s) |
+| 4 JVMs × 25 games, 1 thread each | 21 | 79 | 0 | 0 | 16.8 | about 0.59 games/s combined (100 games in 170 s; each JVM 0.15 to 0.16 games/s) | n/a | n/a |
 
-The 1- and 4-thread rows are the final runs on the final code. An earlier run of each, before the turn-cap fix (which only affects games that reach the cap; none did), gave identical single-threaded game results and 0.930 and 1.066 games/s after the first 10 games. Throughput varies by about 5 to 10% between runs.
+The 1- and 4-thread rows are the `--quiet` runs in Reproducing. A repeat of each without `--quiet` gave 0.995 and 1.242 games/s after the first 10 games, with the same 21/79 split single-threaded. Throughput varies by about 5 to 10% between runs.
 
-No run had an uncaught exception, JVM crash, or fallback use. "First 10" is the time until 10 games had completed, measured from the end of startup. The longest game took 33 turns.
+All figures in this section and the next are for the current, Modern-legal decks. An earlier Burn list had 4 Fireblast instead of 4 Play with Fire. Fireblast is not legal in Modern, and the independent review caught it. That list gave similar figures: 20/80 wins and 0.96 and 1.16 games/s after the first 10 games. Those figures are superseded.
 
-**Why 4 threads barely beat 1:** a "single-threaded" run already uses about 2.2 cores. Per-thread CPU time over the first 75 s of a 1-thread run (60-game batch) was:
+No run had an uncaught exception, JVM crash, or `PlayerController` fallback use. Each 100-game run logs four `AI failed to play` messages from Forge's AI mana payment (Blossoming Defense, Vines of Vastwood). The random player chose a spell that the payability check predicted it could pay for, the payment code then found no mana, and the spell was not cast. The game continues. These come from the unchanged Stompy list and appeared with the earlier Burn list too. "First 10" is the time until 10 games had completed, measured from the end of startup. The longest game took 38 turns.
+
+**Why 4 threads barely beat 1:** a "single-threaded" run already uses about 2.2 cores. Per-thread CPU time over the first 75 s of a 1-thread run (60-game batch, earlier Burn list) was:
 
 | Thread | CPU time |
 |---|---|
@@ -202,7 +204,7 @@ No run had an uncaught exception, JVM crash, or fallback use. "First 10" is the 
 | C1 JIT compiler | 8.4 s |
 | G1 GC (all threads) | about 5 s |
 
-Forge is a large code base, and on this CPU the C2 compiler is still compiling heavily after a minute of play. Throughput is still rising at the end of a 100-game run: 0.39 games/s over the first 10 games, 0.96 over the next 90. With 4 game threads, the JIT competes with the games for the same 4 cores. With 4 JVMs, each JVM compiles the same code separately, which is why that configuration was slowest. The steady-state rate after JIT warm-up has not been measured. A longer run (thousands of games) is needed for that.
+Forge is a large code base, and on this CPU the C2 compiler is still compiling heavily after a minute of play. Throughput is still rising at the end of a 100-game run: 0.39 games/s over the first 10 games, 1.0 over the next 90. With 4 game threads, the JIT competes with the games for the same 4 cores. With 4 JVMs, each JVM compiles the same code separately, which is why that configuration was slowest. The steady-state rate after JIT warm-up has not been measured. A longer run (thousands of games) is needed for that.
 
 ### Cloning a game mid-way (AC-8)
 
@@ -210,12 +212,22 @@ Forge is a large code base, and on this CPU the C2 compiler is still compiling h
 
 | Run | Samples | Failures | Source games | Mean | Median | p90 | Max | Copies played to the end |
 |---|---|---|---|---|---|---|---|---|
-| `--samples 200 --playouts 20` (seed 2000, final code) | 200 | 0 | 21 | 31.1 ms | 18.8 ms | 66.4 ms | 283 ms | 20 of 20 finished, 0 crashes, 0 timeouts |
-| `--samples 1000 --playouts 50` (seed 3000, earlier build) | 1000 | 0 | 101 | 15.6 ms | 11.3 ms | 25.6 ms | 243 ms | 50 of 50 finished, 0 crashes, 0 timeouts |
+| `--samples 200 --playouts 20` (seed 2000) | 200 | 0 | 20 | 30.2 ms | 20.7 ms | 54.1 ms | 284 ms | 20 of 20 finished, 0 crashes, 0 timeouts |
+| `--samples 1000 --playouts 50` (seed 3000) | 1000 | 0 | 102 | 15.6 ms | 11.1 ms | 24.9 ms | 286 ms | 50 of 50 finished, 0 crashes, 0 timeouts |
 
 So a mid-game `Game` can be copied, and the copies can be played to a finish. The cost is about 11 ms per copy once the JIT is warm, compared with about 1 s for a whole random game. Copying is cheap relative to playing a game out.
 
-Limitation: `GameCopier` copies the game state, not the decision in progress. A copy has no priority holder. To play it on, the program gives priority to the player whose turn it is, and the copy's current step then ends without anyone acting (Forge's loop advances to the next step). A search player needs a copy that resumes at exactly the decision being searched. Forge's `PhaseHandler` has no public way to re-enter the loop with priority already given. Forge's own simulation AI works around this with `devAdvanceToPhase` and its own stack resolution. This is the main gap between Forge and a "clone, then apply action" interface (next section).
+Limitation: `GameCopier` copies the game state, not the decision in progress. A copy has no priority holder. To play it on, `--clone-bench` gives priority to the player whose turn it is and calls `mainGameLoop`, so the copy's current step ends without anyone acting (Forge's loop advances to the next step). The playouts above measure that simpler continuation.
+
+**Resuming a copy at an ordinary priority decision is possible with public methods.** An earlier version of this document said otherwise; that was wrong. `PhaseHandler.setPriority(p)` sets the priority holder, `PhaseHandler.onStackResolved()` sets the private `givePriorityToPlayer` flag, and `mainLoopStep()` then gives `p` priority in the copy's current turn and step before doing anything else. Probe (independent review of this spike, re-run by the implementer on the same pin): copy a game at a turn-3 priority decision, map the deciding player into the copy by id, call `setPriority`, `onStackResolved`, `mainLoopStep`. The first priority event in the copy names the same player, turn 3, and step (`UPKEEP`), and the copy then plays to the end. No Forge patch is needed for this case.
+
+What this does not establish:
+
+- `setPriority` also resets `pFirstPriority`, which Forge uses to detect that every player passed in succession. If the original decision came after another player had already passed, the copy's pass round restarts. An adapter has to set this correctly. It may need reflection or a small patch.
+- Decisions other than priority (targets, attackers, blockers, modes, costs mid-payment) happen inside a call stack that `GameCopier` does not copy. Resuming a copy at one of those needs the copy to rebuild the point in that call stack, or a replay.
+- The copy's RNG state: `GameCopier` copies no random state. Forge's `MyRandom` is per thread, not per game, and the copy's players get new controllers. So a copy and its original diverge at the next random event unless the adapter gives each game its own RNG and carries its state into the copy.
+
+Forge's own simulation AI uses `devAdvanceToPhase` and its own stack resolution instead. Resuming at an arbitrary pending decision, with its RNG state, is the remaining gap between Forge and a "clone, then apply action" interface (next section).
 
 ## Interface question (AC-9)
 
@@ -226,7 +238,7 @@ brewbot's search players want four operations: get state, list legal actions, ap
 | Get state | Yes: the live, mutable `Game` (and per-player `GameView`). No immutable snapshot type; `GameSnapshot` and `GameState` (a text dump used by dev mode and puzzles) exist. | Yes: `GameState`. |
 | Legal actions | No API. Priority actions can be listed with AI helper code (`ComputerUtilAbility.getAvailableCards`, `getSpellAbilities`, then `canPlay` and `ComputerUtilCost.canPayCost`), as this spike does; cost payability is predicted, not exact. Every other decision (targets, attackers, blockers, modes, costs and so on) arrives as one of about 110 abstract `PlayerController` callbacks, each with its own option shape. | No API. Callback-driven: the `PlayerAgent` trait has about 90 decision methods. |
 | Apply action | No. `PhaseHandler.mainGameLoop` drives the game and calls the controllers. An outside caller can only answer inside a callback. | No. `GameLoop` drives the game and calls the agents. |
-| Clone | Yes: `GameCopier.makeCopy()` (about 11 ms warm, measured above) and `GameSnapshot`. Copies the state, not a paused decision. | Partly: `GameState` is `Clone`, `GameLoop` is not, so a game paused inside the loop cannot be cloned together with its continuation. |
+| Clone | Yes: `GameCopier.makeCopy()` (about 11 ms warm, measured above) and `GameSnapshot`. Copies the state, not a paused decision; an ordinary priority decision can be resumed in the copy with public `PhaseHandler` methods (see the limitation above). | Partly: `GameState` is `Clone`, `GameLoop` is not, so a game paused inside the loop cannot be cloned together with its continuation. |
 
 Neither engine has the step API. Both need control inverted, from "the engine calls the player" to "the caller asks for options and submits one".
 
@@ -243,7 +255,7 @@ The adapter brewbot's players will program against. "Decision" means any point w
 
 Required properties: games are fully reproducible from a seed plus the action sequence. Games in one process are independent of each other, including when run concurrently. Every game ends, by a turn cap if necessary, with the cap reported as a timeout.
 
-On Forge, the likely implementation is a game thread per game, parked at each decision as `forge-harness` does. `clone` is then the hard operation. Either (a) copy with `GameCopier` and re-enter the copy's loop at the pending decision, which needs a way to start the loop with priority already given (a small Forge patch or a re-entry helper), or (b) record actions and replay from the start (exact, but cost grows with game length). Measuring (a) against (b) is the first adapter task.
+On Forge, the likely implementation is a game thread per game, parked at each decision as `forge-harness` does. `clone` is then the hard operation. Either (a) copy with `GameCopier` and re-enter the copy's loop at the pending decision, which public `PhaseHandler` methods already do for ordinary priority decisions, but which also needs the pass-round state (`pFirstPriority`), the players' RNG state, and a way to resume non-priority decisions (possibly a small Forge patch for these), or (b) record actions and replay from the start (exact, but cost grows with game length). Measuring (a) against (b) is the first adapter task.
 
 ## When to consider a Rust backend
 
@@ -259,7 +271,7 @@ Paired seeds (common random numbers) can reduce this, but with random or samplin
 
 **Required throughput.** Target: 100 candidate changes per overnight run (12 h = 43,200 s). That is about 310,000 games, or **about 7.2 games/s**, for random-vs-random games. Search players multiply the cost of each game. A player that copies the game and plays k random rollouts at each of its d decisions costs about d × k × (clone + rollout) per game. With the measured 11 ms copies and roughly 0.5 s rollouts (half of a 1 s game), d = 30 and k = 20 give about 300 s per game, which is about 300 times a random game.
 
-**Measured throughput.** 0.96 games/s single-threaded and 1.16 games/s with 4 threads (after the first 10 games, not yet at JIT steady state) on a Raspberry Pi 5. For random-vs-random games, that is **about 6 to 8 times short** of the 7.2 games/s target on this machine. For Monte Carlo players, any engine is short by orders of magnitude at these settings. Search budgets, not engine speed alone, will decide feasibility there.
+**Measured throughput.** 1.0 games/s single-threaded and 1.26 games/s with 4 threads (after the first 10 games, not yet at JIT steady state) on a Raspberry Pi 5. For random-vs-random games, that is **about 6 to 7 times short** of the 7.2 games/s target on this machine. For Monte Carlo players, any engine is short by orders of magnitude at these settings. Search budgets, not engine speed alone, will decide feasibility there.
 
 **When a Rust backend would be justified.** Only if all of these hold:
 
