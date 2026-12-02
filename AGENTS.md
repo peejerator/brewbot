@@ -6,19 +6,21 @@ Project instructions for AI agents. Keep this file under about 150 lines; move r
 
 Name: `brewbot`
 
-A Magic: The Gathering deck optimizer that simulates games on the Manabrew engine with a Monte Carlo search AI.
+A Magic: The Gathering deck optimizer that simulates games on the Java Forge rules engine with a Monte Carlo search AI.
 
-License: AGPL-3.0-or-later (`LICENSE`), inherited from Manabrew (AGPL-3.0-or-later), which vendors Forge (GPL-3.0-or-later).
+License: AGPL-3.0-or-later (`LICENSE`). Forge (`vendor/forge`) is GPL-3.0-or-later, which the AGPL is compatible with.
 
-Architecture:
+Architecture (engine choice: D-001 in `docs/DECISIONS.md`):
 
-- Engine adapter (Rust): narrow interface over Manabrew: get state, legal actions, apply action, clone.
-- AI players (Rust): choose actions through the adapter, from random baselines to Monte Carlo search.
-- Simulation runner (Rust): seeded, reproducible headless game batches; writes results as Parquet.
+- Engine adapter (Java): narrow interface over Forge: get state, legal actions, apply action, clone. Specified in `docs/research/engine-spike.md`; not built yet.
+- AI players (Java): choose actions through the adapter, from random baselines to Monte Carlo search.
+- Simulation runner (Java): seeded, reproducible headless game batches; writes results as Parquet.
 - Evaluation (Python): DuckDB over the Parquet output; win rates, confidence intervals, matchups.
 - Deck optimizer (Python): proposes decklist changes and keeps those the evaluation supports.
 
-Stack: Rust for the adapter, players, and runner; Python with DuckDB over Parquet for analysis.
+Stack: Java 17 and Maven for the adapter, players, and runner; Python with DuckDB over Parquet for analysis. A Rust backend is a possible later decision, only on measurements (see the research doc).
+
+Layout: `vendor/forge` (Forge, git submodule pinned per D-002), `engine-spike/` (Maven module: headless random-player games and measurements), `decks/` (Forge `.dck` decklists), `scripts/`.
 
 ## Agent protocol
 
@@ -26,20 +28,23 @@ At the start of every session, read and follow `docs/AGENT_PROTOCOL.md`.
 
 ## Commands
 
-- Build: TODO
-- Test: TODO
-- Run: TODO
-- Lint and format: TODO (remove if not applicable)
+Run from the repository root.
+
+- Setup (once per clone, and after moving the Forge pin): `git submodule update --init --depth 1 vendor/forge` then `scripts/setup-forge.sh` (installs Forge's `forge-core`, `forge-game`, `forge-ai`, `forge-gui` into `~/.m2`; a few minutes).
+- Build: `mvn -B -q -f engine-spike/pom.xml package` (produces `engine-spike/target/engine-spike.jar` with its dependencies in `engine-spike/target/lib/`).
+- Run one game: `java -XX:+DisableExplicitGC -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1`. Add `--games N --threads N` for batches, `--clone-bench` for the clone measurement, `--list-fallbacks` for the decisions left to Forge's AI, `--help` for all options.
+- Test: `scripts/determinism-check.sh` (10 seeds, two JVMs each, about 6 minutes). There are no unit tests yet.
+- Lint and format: none configured.
 
 ## Environment
 
-Fill in only when the project has non-obvious requirements, so an agent can tell a check it cannot run from a check that failed:
-
-- runtime and toolchain versions, and the lockfiles that pin dependencies;
-- OS or hardware requirements;
-- required environment variables, by name only, never values;
-- external services, and the fixtures or test doubles that stand in for them;
-- what each environment (local machines, CI, remote agents) can and cannot run.
+- JDK 17 (tested with Temurin 17.0.21) and Maven 3.9+ (tested with 3.9.9). Installing them needs the user (sudo); agents record checks that need a missing toolchain as `NOT RUN`.
+- Forge is pinned by the `vendor/forge` submodule commit (D-002); Maven resolves Forge from `~/.m2`, filled by `scripts/setup-forge.sh` from that commit. Third-party versions are pinned by Forge's POMs; there is no lockfile.
+- Network access is needed for the submodule clone and the first Maven build (Maven Central).
+- Forge loads its card database at startup (about 12 s here) and creates `~/.forge/` and `~/.cache/forge/` on first run.
+- Measured on a Raspberry Pi 5 (aarch64, 4 cores, 15 GB RAM); timings elsewhere differ.
+- Reproducibility: single-threaded runs are reproducible from `--seed`; `--threads` > 1 in one JVM is not (shared state between concurrent games, see `docs/research/engine-spike.md`). For reproducible parallel runs, use one JVM per worker.
+- No CI is configured. Remote agents without the JDK, Maven, or network access cannot build or run anything here.
 
 A check an environment cannot run is recorded as `NOT RUN` with the reason, never as `FAIL`.
 

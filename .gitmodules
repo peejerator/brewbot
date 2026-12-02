@@ -1,0 +1,4 @@
+[submodule "vendor/forge"]
+	path = vendor/forge
+	url = https://github.com/Card-Forge/forge.git
+	shallow = true
