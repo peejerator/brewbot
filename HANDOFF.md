@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-02 by Claude Code (claude-opus-5-5)
+Last updated: 2026-12-02 by Codex/GPT-6.1-Sol
 Branch: engine-spike
 Task: standard
 Environment: other (Raspberry Pi 5, Linux aarch64, Temurin JDK 17.0.21, Maven 3.9.9)
@@ -17,14 +17,16 @@ complete
 - AC-4: headless games between two `RandomController` players; 100-turn cap reported as `timeout`.
 - AC-5 to AC-8: all measurements re-run on the Modern-legal decks; `docs/research/engine-spike.md` updated, earlier-list figures marked superseded.
 - AC-9: research doc corrected (review finding 2): ordinary priority re-entry into a `GameCopier` copy works with public `PhaseHandler` methods; remaining gaps (`pFirstPriority`, RNG state, non-priority decisions) stated; adapter option (a) reassessed.
+- AC-9 (P3 follow-up): zero-use claim narrowed to the explicit fallback counters; inherited `PlayerController` callbacks and AI payment fallbacks explicitly remain uncounted.
 - AC-10: no changes to `vendor/forge`; stated in the research doc.
 
 ## Current working area
 
-- `decks/modern/mono-red-burn.dck`, `docs/research/engine-spike.md`, `HANDOFF.md`
+- `docs/research/engine-spike.md`, `HANDOFF.md`
 
 ## Validation
 
+- PASS | wording compared with `RandomController.FALLBACK_USES`, its four increment sites, and the research fallback inventory; `git diff --check`; `state.py check` | counter scope matches the corrected claim; no whitespace errors or mechanical violations (AC-9, P3 follow-up) | documentation-only correction after review; runtime code and measurements unchanged | implementer
 - PASS | `scripts/setup-forge.sh; mvn -B -q -f engine-spike/pom.xml package`, then the AGENTS.md run command | builds and plays; seed 1: B wins, 15 turns, life -4,7 (AC-2, AC-4) | jar built at 1081f4e; no Java changed since | implementer
 - PASS | reviewer probe `BrewbotReviewProbe` compiled against the spike jar, run on both decklists | both decks count=60 modern=true; priority re-entry: turn 3 UPKEEP player 1 first-priority-matches=true, copy finishes (AC-3, AC-9) | implementer
 - PASS | engine-spike `--deck-a <bogus.dck>` with two invented names | both names listed, exit 1 (AC-3) | before the deck change; loader code unchanged | implementer
@@ -95,8 +97,8 @@ Findings:
 
 ## Exact next steps
 
-1. User: commit the staged review fixes (command printed in the session).
-2. Independent reviewer, in a different agent: re-review with the `review` skill, focusing on the two FAIL findings (AC-3 deck legality, AC-9 priority re-entry) and the re-run figures in `docs/research/engine-spike.md`.
+1. User: commit the staged P3 wording correction and handoff (command printed in the session).
+2. The review above remains the historical PASS for its recorded commit; the subsequent change only clarifies the scope of fallback counters. Acceptance remains the user's step through the `accept` skill.
 
 ## Blockers / open questions
 
