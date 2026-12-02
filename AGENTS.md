@@ -8,6 +8,18 @@ Name: `brewbot`
 
 A Magic: The Gathering deck optimizer that simulates games on the Manabrew engine with a Monte Carlo search AI.
 
+License: AGPL-3.0-or-later (`LICENSE`), inherited from Manabrew (AGPL-3.0-or-later), which vendors Forge (GPL-3.0-or-later).
+
+Architecture:
+
+- Engine adapter (Rust): narrow interface over Manabrew: get state, legal actions, apply action, clone.
+- AI players (Rust): choose actions through the adapter, from random baselines to Monte Carlo search.
+- Simulation runner (Rust): seeded, reproducible headless game batches; writes results as Parquet.
+- Evaluation (Python): DuckDB over the Parquet output; win rates, confidence intervals, matchups.
+- Deck optimizer (Python): proposes decklist changes and keeps those the evaluation supports.
+
+Stack: Rust for the adapter, players, and runner; Python with DuckDB over Parquet for analysis.
+
 ## Agent protocol
 
 At the start of every session, read and follow `docs/AGENT_PROTOCOL.md`.
@@ -42,6 +54,8 @@ A check an environment cannot run is recorded as `NOT RUN` with the reason, neve
 - Never commit secrets or credentials.
 - Never add Co-Authored-By trailers, "Generated with" footers, or other AI attribution to commits or pull requests.
 - Do not rewrite accepted entries in `docs/DECISIONS.md`; supersede them with new entries.
+- Do not modify the vendored engine without recording a decision in docs/DECISIONS.md.
+- The user makes every commit (signed, passphrase-protected key): never commit; stage the work and print the commit and push commands.
 - TODO: areas that always count as formal tier for this project, if any.
 
 ## Where to find more
