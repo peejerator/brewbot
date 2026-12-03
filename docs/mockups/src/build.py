@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Regenerates the mockup HTML files: python3 docs/mockups/src/build.py docs/mockups"""
+import sys
+from pathlib import Path
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
+import dir_a, dir_b, dir_c, data as D
+for m in (dir_a, dir_b, dir_c):
+    for fn, (_, name) in zip((m.status, m.batch), m.FILES):
+        (out / name).write_text(fn(), encoding="utf-8")
+        print(name, len((out / name).read_bytes()))
+print(D.C, round(D.RATE_ALL,3), round(D.ETA), round(D.ELAPSED))

@@ -14,6 +14,7 @@ ACLs are the access control. Pages:
   /run/<id>              batch view, or determinism view for runs/determinism-*
   /run/<id>/game?file=F&game=N   one game: life totals by turn and each turn's log lines
   /status                project status, rebuilt from the repository on each request
+  /mockups/              design mockups: static files directly inside docs/mockups/
 
 Browsers poll about once a second and fetch only bytes appended since their last request
 (/api/tail). Pages load nothing from outside this server.
@@ -45,6 +46,10 @@ ROOT = Path(__file__).resolve().parent.parent
 # writes can be served, minus "." and "..". Names never contain a path separator.
 NAME_RE = re.compile(r"^(?!\.\.?$)[A-Za-z0-9._-]{1,200}$")
 TAIL_CHUNK = 4 * 1024 * 1024
+# Mockup files: no leading dot (hidden files), no path separator, and one of these extensions.
+MOCKUP_RE = re.compile(r"^(?!\.)[A-Za-z0-9._-]{1,200}$")
+MOCKUP_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
+                ".png": "image/png", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
 LIVE_SECONDS = 120
 
 
@@ -520,6 +525,35 @@ class Handler(BaseHTTPRequestHandler):
         self.html(page("not found", f'<div class="phead"><h1>Not found</h1></div><p class="sub">{esc(what)}</p>'
                           '<p><a href="/">← Runs</a></p>'), 404)
 
+    def mockup_file(self, name: str) -> Path | None:
+        """A regular file directly inside docs/mockups/ (not a symlink, not hidden), else None."""
+        base = self.root / "docs" / "mockups"
+        if not MOCKUP_RE.match(name) or Path(name).suffix.lower() not in MOCKUP_TYPES:
+            return None
+        p = base / name
+        try:
+            if p.is_symlink() or not p.is_file() or p.resolve().parent != base.resolve():
+                return None
+        except OSError:
+            return None
+        return p
+
+    def mockups(self, parts: list[str]):
+        if len(parts) == 2:
+            p = self.mockup_file(parts[1])
+            if p is None:
+                return self.not_found("no such mockup")
+            return self.send(200, p.read_bytes(), MOCKUP_TYPES[p.suffix.lower()])
+        base = self.root / "docs" / "mockups"
+        names = sorted(p.name for p in base.iterdir() if self.mockup_file(p.name) and p.suffix == ".html") \
+            if base.is_dir() else []
+        items = "".join(f'<tr><td><a href="/mockups/{esc(n)}">{esc(n)}</a></td></tr>' for n in names)
+        return self.html(page("brewbot mockups",
+            '<div class="phead"><h1>Mockups</h1></div><p class="sub">Static design mockups with synthetic data, '
+            'from docs/mockups/.</p><div class="card">'
+            + (f"<table>{items}</table>" if items else '<div class="empty">No mockups in docs/mockups/.</div>')
+            + "</div>"))
+
     def run_dir(self, name: str) -> Path | None:
         if not NAME_RE.match(name):
             return None
@@ -552,6 +586,8 @@ class Handler(BaseHTTPRequestHandler):
                 '<p class="faint small">Event directories under runs/. Live runs update by themselves.</p>'))
         if parts == ["status"]:
             return self.html(statuspage.render(self.root, runs=self.runs))
+        if parts and parts[0] == "mockups" and len(parts) <= 2:
+            return self.mockups(parts)
         if parts == ["api", "runs"]:
             return self.json(list_runs(self.runs))
         if parts == ["api", "files"]:

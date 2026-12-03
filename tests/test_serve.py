@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import http.client
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -10,7 +12,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from helpers import run_events, write_jsonl
+from helpers import ROOT, run_events, write_jsonl
 
 import serve
 
@@ -123,6 +125,134 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.get("/run/nope")[0], 404)
         self.assertEqual(self.get("/run/batch-1/game?file=zz.jsonl&game=0")[0], 404)
         self.assertEqual(self.get("/elsewhere")[0], 404)
+
+
+class Served:
+    """A server on a free loopback port over the given repository root and runs directory."""
+
+    def __init__(self, root: Path, runs: Path):
+        self.srv = serve.make_server("127.0.0.1", 0, runs, root=root)
+        self.port = self.srv.server_address[1]
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+
+    def get(self, path):
+        """Sends `path` byte for byte (no client-side normalisation of `..` or escapes)."""
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            c.request("GET", path)
+            r = c.getresponse()
+            return r.status, dict(r.getheaders()), r.read()
+        finally:
+            c.close()
+
+    def close(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+
+class MockupsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp())
+        root = cls.tmp / "repo"
+        m = root / "docs" / "mockups"
+        (m / "sub").mkdir(parents=True)
+        (m / "a.html").write_text("<!doctype html><p>mockup a</p>")
+        (m / "style.css").write_text("p{}")
+        (m / ".hidden.html").write_text("hidden")
+        (m / "notes.py").write_text("print()")
+        (m / "sub" / "b.html").write_text("nested")
+        (root / "docs" / "secret.html").write_text("outside")
+        (root / "TASK.md").write_text("outside")
+        (cls.tmp / "outside.html").write_text("outside")
+        os.symlink(cls.tmp / "outside.html", m / "link.html")
+        cls.s = Served(root, cls.tmp / "runs")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.s.close()
+        shutil.rmtree(cls.tmp)
+
+    def test_serves_files_directly_inside(self):
+        status, headers, body = self.s.get("/mockups/a.html")
+        self.assertEqual((status, body), (200, b"<!doctype html><p>mockup a</p>"))
+        self.assertTrue(headers["Content-Type"].startswith("text/html"))
+        status, headers, _ = self.s.get("/mockups/style.css")
+        self.assertEqual(status, 200)
+        self.assertTrue(headers["Content-Type"].startswith("text/css"))
+
+    def test_index_lists_html_mockups(self):
+        for path in ("/mockups/", "/mockups"):
+            status, _, body = self.s.get(path)
+            self.assertEqual(status, 200, path)
+            self.assertIn(b'href="/mockups/a.html"', body)
+            self.assertNotIn(b".hidden.html", body)
+            self.assertNotIn(b"link.html", body)
+
+    def test_everything_else_is_404(self):
+        for path in ("/mockups/../TASK.md", "/mockups/..%2FTASK.md", "/mockups/%2e%2e/TASK.md",
+                     "/mockups/%2E%2E%2Fsecret.html", "/mockups/..%2f..%2foutside.html", "/mockups/..",
+                     "/mockups/%2e%2e", "/mockups/.", "/mockups/sub/b.html", "/mockups/sub%2Fb.html",
+                     "/mockups/sub", "/mockups/.hidden.html", "/mockups/notes.py", "/mockups/link.html",
+                     "/mockups/missing.html", "/mockups/a.html%00.css", "/mockups/%252e%252e%252fTASK.md",
+                     "/mockups/..\\TASK.md", "/mockups/%5c..%5cTASK.md"):
+            status, _, body = self.s.get(path)
+            self.assertEqual(status, 404, path)
+            self.assertNotIn(b"outside", body, path)
+
+    def test_missing_directory(self):
+        tmp = Path(tempfile.mkdtemp())
+        s = Served(tmp, tmp / "runs")
+        try:
+            status, _, body = s.get("/mockups/")
+            self.assertEqual(status, 200)
+            self.assertIn(b"No mockups", body)
+            self.assertEqual(s.get("/mockups/a.html")[0], 404)
+        finally:
+            s.close()
+            shutil.rmtree(tmp)
+
+
+class RouteMatrixTest(unittest.TestCase):
+    """Every HTML route renders for neutral, active, and missing task files, and empty or missing runs/."""
+
+    NEUTRAL = ROOT / ".agents" / "skills" / "handoff" / "neutral"
+
+    def test_every_html_route(self):
+        from test_statuspage import ACTIVE_HANDOFF, ACTIVE_TASK
+        for files in ("neutral", "active", "missing"):
+            for runs_state in ("populated", "empty", "missing"):
+                with self.subTest(files=files, runs=runs_state):
+                    tmp = Path(tempfile.mkdtemp())
+                    try:
+                        root, runs = tmp / "repo", tmp / "runs"
+                        (root / "docs" / "mockups").mkdir(parents=True)
+                        (root / "docs" / "mockups" / "m.html").write_text("<!doctype html>")
+                        if files == "neutral":
+                            shutil.copy(self.NEUTRAL / "TASK.md", root / "TASK.md")
+                            shutil.copy(self.NEUTRAL / "HANDOFF.md", root / "HANDOFF.md")
+                        elif files == "active":
+                            (root / "TASK.md").write_text(ACTIVE_TASK)
+                            (root / "HANDOFF.md").write_text(ACTIVE_HANDOFF)
+                        paths = ["/", "/status", "/mockups/", "/mockups/m.html"]
+                        if runs_state == "populated":
+                            write_jsonl(runs / "b" / "a.jsonl", run_events(games=2, end=False))
+                            write_jsonl(runs / "determinism-x" / "seed1-run1.jsonl", run_events(seed=1))
+                            paths += ["/run/b", "/run/determinism-x", "/run/b/game?file=a.jsonl&game=1",
+                                      "/run/determinism-x/game?file=seed1-run1.jsonl&game=0"]
+                        elif runs_state == "empty":
+                            runs.mkdir()
+                        s = Served(root, runs)
+                        try:
+                            for path in paths:
+                                status, _, body = s.get(path)
+                                self.assertEqual(status, 200, path)
+                                self.assertIsNone(EXTERNAL.search(body.decode()), path)
+                            self.assertEqual(s.get("/api/runs")[0], 200)
+                        finally:
+                            s.close()
+                    finally:
+                        shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

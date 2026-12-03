@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>brewbot status</title><style>
+.mk { position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:6px 14px;
+  font:12px/1.4 system-ui, sans-serif; background:#2b2b2b; color:#f2f2f2; letter-spacing:0; text-transform:none; }
+.mk b { color:#fff; } .mk a { color:#9cc7ff; text-decoration:underline; } .mk a.on { color:#fff; font-weight:700; text-decoration:none; }
+.mk .sp { flex:1; } .mk button { font:inherit; color:#f2f2f2; background:#3d3d3d; border:1px solid #5a5a5a; border-radius:4px; padding:1px 8px; cursor:pointer; }
+.mk button[aria-pressed=true] { background:#f2f2f2; color:#1a1a1a; }
+:root { color-scheme:light; --bg:#f4f2ea; --panel:#fbfaf5; --sunk:#ebe8dd; --line:#d6d2c4; --fg:#1c1c19; --muted:#5b5a52; --faint:#8b897e;--a:#0a6b94; --b:#a3367f; --good:#1d7a31; --bad:#b3261e; --warn:#8a5a00; --other:#6f6d64; --hl:#0a6b94; --sel:#0a6b9422; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme:dark; --bg:#0a0c0b; --panel:#0f1311; --sunk:#151a17; --line:#24302a; --fg:#d5e0d8; --muted:#8c9a91; --faint:#5d6a62;--a:#5cc8f2; --b:#f07ccd; --good:#5ee08a; --bad:#ff6e66; --warn:#f2bd4b; --other:#8c9a91; --hl:#5ee08a; --sel:#5ee08a1f; } }
+:root[data-theme=dark] { color-scheme:dark; --bg:#0a0c0b; --panel:#0f1311; --sunk:#151a17; --line:#24302a; --fg:#d5e0d8; --muted:#8c9a91; --faint:#5d6a62;--a:#5cc8f2; --b:#f07ccd; --good:#5ee08a; --bad:#ff6e66; --warn:#f2bd4b; --other:#8c9a91; --hl:#5ee08a; --sel:#5ee08a1f; }
+
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.5 ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace; }
+a { color:var(--hl); text-decoration:none; } a:hover { text-decoration:underline; }
+.top { display:flex; align-items:center; gap:18px; padding:8px 16px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+.top .p { color:var(--good); font-weight:700; } .top nav { display:flex; gap:4px; }
+.top nav a { color:var(--muted); padding:1px 8px; } .top nav a.on { color:var(--bg); background:var(--fg); }
+.top .clk { margin-left:auto; color:var(--muted); white-space:nowrap; } .top .clk b { color:var(--good); }
+main { max-width:1280px; margin:0 auto; padding:14px 16px 48px; }
+.hdr { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; margin-bottom:12px; }
+.hdr h1 { font-size:15px; margin:0; font-weight:700; } .hdr .m { color:var(--muted); }
+.tag { padding:0 6px; font-weight:700; white-space:nowrap; } .tag::before { content:"["; color:var(--muted); font-weight:400; } .tag::after { content:"]"; color:var(--muted); font-weight:400; }
+.tag.ok { color:var(--good); } .tag.err { color:var(--bad); } .tag.wrn { color:var(--warn); } .tag.dim { color:var(--muted); }
+.tag.live { color:var(--good); animation:blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity:.55 } }
+.box { border:1px solid var(--line); background:var(--panel); position:relative; margin-bottom:14px; min-width:0; }
+.box > .t { position:absolute; top:-9px; left:10px; padding:0 6px; background:var(--panel); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
+.box > .t b { color:var(--fg); font-weight:700; }
+.box > .t .r { position:static; }
+.box .in { padding:14px 14px 12px; }
+.row { display:grid; gap:14px; } .r2 { grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); } .r3 { grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+.a { color:var(--a); } .b { color:var(--b); } .ok { color:var(--good); } .err { color:var(--bad); } .wrn { color:var(--warn); } .dim { color:var(--muted); } .fnt { color:var(--faint); }
+.hb { white-space:pre; overflow-x:auto; line-height:1.45; margin:0; font:inherit; }
+.kv { display:grid; grid-template-columns:max-content 1fr; gap:2px 14px; } .kv > span:nth-child(odd) { color:var(--muted); }
+.bignum { font-size:30px; font-weight:700; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.bignum small { font-size:13px; font-weight:400; color:var(--muted); letter-spacing:0; }
+.meter { display:flex; height:16px; margin:8px 0 6px; border:1px solid var(--line); padding:2px; gap:1px; }
+.meter i { display:block; }
+svg.chart { display:block; width:100%; height:auto; overflow:visible; }
+.c-grid { stroke:var(--line); stroke-dasharray:1 3; } .c-t { fill:var(--muted); font:11px ui-monospace, Menlo, Consolas, monospace; }
+.c-area { fill:var(--sel); } .c-line { stroke:var(--hl); stroke-width:1.5; } .c-ref { stroke:var(--warn); stroke-dasharray:2 3; } .c-reft { fill:var(--warn); }
+svg.spark { width:100%; height:30px; display:block; } .c-sa { stroke:var(--a); stroke-width:1.5; } .c-sb { stroke:var(--b); stroke-width:1.5; }
+.grid-games { font-size:14px; line-height:1.35; letter-spacing:.12em; overflow-x:auto; white-space:nowrap; }
+.grid-games a { color:inherit; } .grid-games a:hover { background:var(--sel); text-decoration:none; }
+.gA { color:var(--a); } .gB { color:var(--b); } .gO { color:var(--other); } .gX { color:#fff; background:var(--bad); } .gR { color:var(--good); animation:blink 1s steps(1) infinite; } .gQ { color:var(--faint); }
+.lg { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--muted); margin-bottom:8px; }
+table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:3px 10px 3px 0; white-space:nowrap; vertical-align:top; } th { color:var(--muted); font-weight:400; border-bottom:1px solid var(--line); }
+td.r, th.r { text-align:right; } td.wrap { white-space:normal; }
+tr.sel td { background:var(--sel); }
+.alert { border:1px solid var(--bad); color:var(--fg); padding:8px 12px; margin-bottom:14px; display:flex; gap:12px; flex-wrap:wrap; align-items:baseline;
+  background:color-mix(in srgb, var(--bad) 8%, var(--panel)); }
+.scroll { overflow-x:auto; }
+details > summary { cursor:pointer; list-style:none; color:var(--muted); } details > summary::-webkit-details-marker { display:none; }
+details > summary::before { content:"[+] "; color:var(--hl); } details[open] > summary::before { content:"[-] "; }
+.keys { position:fixed; bottom:0; left:0; right:0; display:flex; gap:18px; padding:4px 16px; border-top:1px solid var(--line); background:var(--panel); color:var(--muted); font-size:12px; overflow-x:auto; white-space:nowrap; }
+.keys b { color:var(--bg); background:var(--muted); padding:0 4px; margin-right:4px; font-weight:400; }
+@media (max-width:560px) { main { padding:12px 8px 48px; } .r2, .r3 { grid-template-columns:1fr; } .bignum { font-size:24px; } .grid-games { font-size:12.5px; letter-spacing:.06em; } }
+</style></head><body><div class="mk" role="note"><span>Mockup · round 1 · <b>Direction C — &quot;Ops console&quot;</b> · synthetic data</span><span><a href="r1-c-console-status.html" class=on>/status</a> <a href="r1-c-console-batch.html">batch view (live)</a></span><span class="sp"></span><span>theme <button data-t="auto" aria-pressed="true">auto</button> <button data-t="light" aria-pressed="false">light</button> <button data-t="dark" aria-pressed="false">dark</button></span><a href="./">all mockups</a></div><header class="top"><span><span class="p">brewbot@pi5</span><span class="dim">:~/brewbot$</span></span><nav><a href="#">runs</a><a href="#" class=on>status</a></nav><span class="clk">generated 12:04:31</span></header><main><div class="hdr"><h1>project status</h1><span class="m">branch ui-polish · rebuilt from the repo on each request</span></div><div class="row r2"><div class="box"><span class="t"><b>checks</b></span><div class="in scroll"><table><tr><td class="dim">task</td><td><span class="tag ok">ACTIVE</span></td><td class="wrap">standard · ui-polish</td></tr><tr><td class="dim">handoff</td><td><span class="tag ok">IN PROGRESS</span></td><td class="wrap">2026-12-03</td></tr><tr><td class="dim">review</td><td><span class="tag dim">NONE</span></td><td class="wrap">no review recorded</td></tr><tr><td class="dim">acceptance</td><td><span class="tag err">5/9</span></td><td class="wrap">1 fail · 1 not run · 2 open</td></tr><tr><td class="dim">determinism</td><td><span class="tag ok">PASS</span></td><td class="wrap">10/10 seeds · determinism-20261202-230648</td></tr><tr><td class="dim">build</td><td><span class="tag ok">READY</span></td><td class="wrap">engine-spike.jar · forge 2.0.17-SNAPSHOT ×4</td></tr><tr><td class="dim">tree</td><td><span class="tag wrn">DIRTY</span></td><td class="wrap">3 changed</td></tr></table></div></div><div class="box"><span class="t"><b>task</b> TASK.md</span><div class="in"><div style="margin-bottom:8px">Make brewbot&#x27;s web UI look better and easier to read at a glance, designed through mockups the user approves first.</div><div class="bignum" style="font-size:22px"><span class="ok" title="AC-1">█</span><span class="dim" title="AC-2">░</span><span class="ok" title="AC-3">█</span><span class="ok" title="AC-4">█</span><span class="wrn" title="AC-5">█</span><span class="ok" title="AC-6">█</span><span class="ok" title="AC-7">█</span><span class="dim" title="AC-8">░</span><span class="err" title="AC-9">█</span> <small>5/9 criteria passing</small></div><details style="margin-top:8px"><summary>acceptance criteria</summary><div class="scroll"><table><tr><td>AC-1</td><td><span class="tag ok"> PASS  </span></td><td class="wrap">Round-1 and approved round-2 mockups in docs/mockups/; approval recorded in HANDOFF.md.</td><td class="dim">implementer</td></tr><tr><td>AC-2</td><td><span class="tag dim"> ----  </span></td><td class="wrap">Each served page follows its approved mockup; differences listed and justified.</td><td class="dim"></td></tr><tr><td>AC-3</td><td><span class="tag ok"> PASS  </span></td><td class="wrap">Routes, query parameters, and /api/* formats unchanged; live views update about every second.</td><td class="dim">implementer</td></tr><tr><td>AC-4</td><td><span class="tag ok"> PASS  </span></td><td class="wrap">No resources from outside the server; scripts/ uses only the standard library.</td><td class="dim">implementer</td></tr><tr><td>AC-5</td><td><span class="tag wrn">NOT RUN</span></td><td class="wrap">Light and dark themes; WCAG AA contrast; no horizontal scroll at 390 px.</td><td class="dim">implementer</td></tr><tr><td>AC-6</td><td><span class="tag ok"> PASS  </span></td><td class="wrap">/mockups/&lt;file&gt; serves only files directly inside docs/mockups/; traversal returns 404.</td><td class="dim">implementer</td></tr><tr><td>AC-7</td><td><span class="tag ok"> PASS  </span></td><td class="wrap">Unit tests pass, including every HTML route for neutral and active task files.</td><td class="dim">implementer</td></tr><tr><td>AC-8</td><td><span class="tag dim"> ----  </span></td><td class="wrap">AGENTS.md mentions docs/mockups/ and /mockups/ and stays under 150 lines.</td><td class="dim"></td></tr><tr><td>AC-9</td><td><span class="tag err"> FAIL  </span></td><td class="wrap">Engine, runner, determinism script, and template files unchanged.</td><td class="dim">implementer</td></tr></table></div></details></div></div></div><div class="row r2"><div class="box"><span class="t"><b>throughput</b> games/s · pi5</span><div class="in"><pre class="hb">1 thread   █████████████████░░░░░░░░░░░ 0.866
+           <span class="dim">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░ 1.006 after 10</span>
+4 threads  █████████████████████░░░░░░░ 1.050
+           <span class="dim">▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░ 1.263 after 10</span>
+4 JVMs     ████████████░░░░░░░░░░░░░░░░ 0.590</pre></div></div><div class="box"><span class="t"><b>clone</b> ms</span><div class="in"><pre class="hb"><span class="dim">seed 2000 · 200 samples</span>
+  p50  20.7  mean  30.2  p90  54.1  max <span class="wrn">284</span>
+  ──────────<span class="ok">●</span>━━━━━━━━━━━━━━━━━<span class="dim">┤</span>
+<span class="dim">seed 3000 · 1000 samples</span>
+  p50  11.1  mean  15.6  p90  24.9  max <span class="wrn">286</span>
+  ──────<span class="ok">●</span>━━━━━━━<span class="dim">┤</span></pre></div></div></div><div class="row r2"><div class="box"><span class="t"><b>git log</b> --oneline</span><div class="in scroll"><table><tr><td class="wrn">15079be</td><td class="wrap">Start UI polish: mockups and redesign of run views and status page</td><td class="dim r">2026-12-03</td></tr><tr><td class="wrn">ad6ee0e</td><td class="wrap">Accept live run views and project status</td><td class="dim r">2026-12-03</td></tr><tr><td class="wrn">4b850fe</td><td class="wrap">Record observability re-review: PASS</td><td class="dim r">2026-12-02</td></tr><tr><td class="wrn">9d29b35</td><td class="wrap">Fix observability review findings and redesign the run and status pages</td><td class="dim r">2026-12-02</td></tr><tr><td class="wrn">6ea2fcc</td><td class="wrap">Record observability review: FAIL</td><td class="dim r">2026-12-02</td></tr><tr><td class="wrn">1c0b7aa</td><td class="wrap">Add live run views and the project status page</td><td class="dim r">2026-12-02</td></tr></table><details style="margin-top:6px"><summary>git status --short (3)</summary><pre class="hb"> <span class="wrn">M</span> scripts/serve.py
+ <span class="wrn">M</span> tests/test_serve.py
+<span class="err">??</span> docs/mockups/</pre></details></div></div><div class="box"><span class="t"><b>decisions</b></span><div class="in scroll"><table><tr><td>D-001</td><td><span class="tag ok">ACCEPTED</span></td><td class="wrap">Use Java Forge as the game engine instead of Manabrew&#x27;s Rust engine</td></tr><tr><td>D-002</td><td><span class="tag ok">ACCEPTED</span></td><td class="wrap">Vendor Forge as a shallow git submodule pinned to a commit</td></tr></table></div></div></div></main><script>
+document.querySelectorAll('.mk button').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.mk button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+</script></body></html>
