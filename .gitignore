@@ -2,6 +2,9 @@
 # Add project entries anywhere; keep the environment section last so its
 # rules take precedence.
 
+# brewbot: run event files (engine-spike --events, scripts/determinism-check.sh)
+/runs/
+
 # Python
 # Vendored from https://github.com/github/gitignore/blob/0e5d690153ca3da8a4a1aef2d053406f408f531c/Python.gitignore
 # Byte-compiled / optimized / DLL files

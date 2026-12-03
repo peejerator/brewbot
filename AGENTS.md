@@ -20,7 +20,7 @@ Architecture (engine choice: D-001 in `docs/DECISIONS.md`):
 
 Stack: Java 17 and Maven for the adapter, players, and runner; Python with DuckDB over Parquet for analysis. A Rust backend is a possible later decision, only on measurements (see the research doc).
 
-Layout: `vendor/forge` (Forge, git submodule pinned per D-002), `engine-spike/` (Maven module: headless random-player games and measurements), `decks/` (Forge `.dck` decklists), `scripts/`.
+Layout: `vendor/forge` (Forge, git submodule pinned per D-002), `engine-spike/` (Maven module: headless random-player games and measurements), `decks/` (Forge `.dck` decklists), `scripts/` (shell and standard-library Python tools), `tests/` (Python `unittest`), `runs/` (event files, git-ignored), `docs/research/measurements.csv` (recorded measurements).
 
 ## Agent protocol
 
@@ -33,7 +33,11 @@ Run from the repository root.
 - Setup (once per clone, and after moving the Forge pin): `git submodule update --init --depth 1 vendor/forge` then `scripts/setup-forge.sh` (installs Forge's `forge-core`, `forge-game`, `forge-ai`, `forge-gui` into `~/.m2`; a few minutes).
 - Build: `mvn -B -q -f engine-spike/pom.xml package` (produces `engine-spike/target/engine-spike.jar` with its dependencies in `engine-spike/target/lib/`).
 - Run one game: `java -XX:+DisableExplicitGC -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1`. Add `--games N --threads N` for batches, `--clone-bench` for the clone measurement, `--list-fallbacks` for the decisions left to Forge's AI, `--help` for all options.
-- Test: `scripts/determinism-check.sh` (10 seeds, two JVMs each, about 6 minutes). There are no unit tests yet.
+- Events: add `--events runs/<run-id>` (and optionally `--label NAME`) to write run, game, and per-turn events as JSON Lines, one new file per JVM (`<label>.jsonl`, else `seed<N>-pid<PID>.jsonl`). Off by default; stdout is the same either way. Format: `EventLog.java`; overhead: `docs/research/observability.md`.
+- Serve the live run views and project status page: `scripts/serve.py`. It listens only on the Pi's Tailscale address (`tailscale ip -4`), port 8000; without `tailscale` it falls back to `127.0.0.1` and says so. `--host`/`--port` override; all interfaces only with `--host 0.0.0.0`. No login: tailnet ACLs are the access control. Never use `tailscale serve`.
+- Record a finished run's throughput: `scripts/record-measurement.py runs/<run-id>` appends to `docs/research/measurements.csv` (refuses unfinished runs; `--dry-run` prints instead). Run it only when asked.
+- Unit tests: `python3 -m unittest discover tests` (standard library only, a few seconds).
+- Determinism test: `scripts/determinism-check.sh` (10 seeds, two JVMs each, about 6 minutes; compares `game=` lines and per-turn event streams, writes `runs/determinism-<time>/`).
 - Lint and format: none configured.
 
 ## Environment

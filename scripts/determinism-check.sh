@@ -1,26 +1,37 @@
 #!/usr/bin/env bash
-# AC-5: for each of 10 seeds, play one game in two separate JVMs and compare winner, turns, and final life totals.
+# For each of 10 seeds, play one game in two separate JVMs and compare them: the game= line (winner, turns,
+# final life totals) and the full per-turn event streams, timings excluded (scripts/runevents.py compare).
+# Both runs of every seed write their events into one run directory, runs/determinism-<time>/seed<N>-run<K>.jsonl,
+# and this script's output is copied to determinism.log there (shown by scripts/serve.py).
 # Usage: scripts/determinism-check.sh [first-seed]   (run from the repository root after building)
 set -euo pipefail
 first=${1:-1}
 jar=engine-spike/target/engine-spike.jar
 deck_a=decks/modern/mono-red-burn.dck
 deck_b=decks/modern/mono-green-stompy.dck
+run_dir=runs/determinism-$(date +%Y%m%d-%H%M%S)
+mkdir -p "$run_dir"
+log=$run_dir/determinism.log
+say() { printf '%s\n' "$*" | tee -a "$log"; }
+say "events: $run_dir"
 fail=0
 for seed in $(seq "$first" $((first + 9))); do
   out=()
   for run in 1 2; do
-    line=$(java -XX:+DisableExplicitGC -jar "$jar" --deck-a "$deck_a" --deck-b "$deck_b" --seed "$seed" --games 1 2>/dev/null \
-      | grep '^game=' | sed -E 's/ ms=[0-9]+//')
+    line=$(java -XX:+DisableExplicitGC -jar "$jar" --deck-a "$deck_a" --deck-b "$deck_b" --seed "$seed" --games 1 \
+        --events "$run_dir" --label "seed$seed-run$run" 2>/dev/null \
+      | grep '^game=' | sed -E 's/ ms=[0-9]+//') || true
     out+=("$line")
   done
-  if [[ -n "${out[0]}" && "${out[0]}" == "${out[1]}" ]]; then
-    echo "SAME  ${out[0]}"
+  cmp=$(python3 scripts/runevents.py compare "$run_dir/seed$seed-run1.jsonl" "$run_dir/seed$seed-run2.jsonl" 2>&1) || true
+  if [[ -n "${out[0]}" && "${out[0]}" == "${out[1]}" && "$cmp" == "same" ]]; then
+    say "SAME  ${out[0]}"
   else
-    echo "DIFF  run1: ${out[0]}"
-    echo "      run2: ${out[1]}"
+    say "DIFF  seed=$seed events: $cmp"
+    say "      run1: ${out[0]}"
+    say "      run2: ${out[1]}"
     fail=1
   fi
 done
-if [[ $fail -eq 0 ]]; then echo "determinism: PASS (10 seeds)"; else echo "determinism: FAIL"; fi
+if [[ $fail -eq 0 ]]; then say "determinism: PASS (10 seeds)"; else say "determinism: FAIL"; fi
 exit $fail

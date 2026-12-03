@@ -173,6 +173,8 @@ determinism: PASS (10 seeds)
 
 No patch to Forge was needed. Seeding `MyRandom` and the players' RNGs is enough for single-threaded games.
 
+Since the observability task, the script also compares the full per-turn event streams of the two runs, and the runner can record events (`--events`). The event format, the comparison, and the measured overhead of recording events are in `observability.md`.
+
 Further checks, beyond AC-5:
 
 - **Single-threaded batches are reproducible.** A game's result does not depend on the games played before it in the same JVM. For example, seed 1010 gives the same result as game 10 of a batch starting at seed 1000 and as a single game in a fresh JVM. Four separate JVMs each playing 25 of the 100 seeds in parallel reproduced the single-threaded 100-game run exactly.

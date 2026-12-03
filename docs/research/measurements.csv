@@ -1,0 +1,19 @@
+date,forge_commit,machine,metric,value,unit,source
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,init,12,s,engine-spike.md: JVM start plus card database and decks (approximate)
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_threads1,0.866,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_first10_threads1,0.385,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_after10_threads1,1.006,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_after10_threads1,0.995,games/s,engine-spike.md: seeds 1000-1099 repeat without --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_threads4,1.050,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_first10_threads4,0.416,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_after10_threads4,1.263,games/s,engine-spike.md: seeds 1000-1099 --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_after10_threads4,1.242,games/s,engine-spike.md: seeds 1000-1099 repeat without --quiet
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,throughput_4jvms_combined,0.59,games/s,engine-spike.md: 4 JVMs x 25 games of seeds 1000-1099 (approximate)
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_mean,30.2,ms,engine-spike.md: --clone-bench seed 2000 200 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_median,20.7,ms,engine-spike.md: --clone-bench seed 2000 200 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_p90,54.1,ms,engine-spike.md: --clone-bench seed 2000 200 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_max,284,ms,engine-spike.md: --clone-bench seed 2000 200 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_mean,15.6,ms,engine-spike.md: --clone-bench seed 3000 1000 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_median,11.1,ms,engine-spike.md: --clone-bench seed 3000 1000 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_p90,24.9,ms,engine-spike.md: --clone-bench seed 3000 1000 samples
+2026-12-02,f6a508a01a341f906ca986c2f4fdbcce11440533,Raspberry Pi 5 Model B Rev 1.1 aarch64,clone_max,286,ms,engine-spike.md: --clone-bench seed 3000 1000 samples
