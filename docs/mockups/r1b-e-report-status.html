@@ -1,0 +1,116 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>brewbot status</title><style>
+.mk { position:sticky; top:0; z-index:50; display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:6px 14px;
+  font:12px/1.4 system-ui, sans-serif; background:#2b2b2b; color:#f2f2f2; letter-spacing:0; text-transform:none; }
+.mk b { color:#fff; } .mk a { color:#9cc7ff; text-decoration:underline; } .mk a.on { color:#fff; font-weight:700; text-decoration:none; }
+.mk .sp { flex:1; } .mk button { font:inherit; color:#f2f2f2; background:#3d3d3d; border:1px solid #5a5a5a; border-radius:4px; padding:1px 8px; cursor:pointer; }
+.mk button[aria-pressed=true] { background:#f2f2f2; color:#1a1a1a; }
+:root { color-scheme:light; --bg:#f6f4ef; --card:#ffffff; --sunk:#ece9e1; --line:#dcd7cc; --line2:#c2bba9; --fg:#191714; --muted:#5c574d;--a:#1f5fa8; --b:#6d4a91; --a-deep:#18487f; --b-deep:#54366f; --ink:#1d1a16;--good:#2d7a45; --good-fg:#236338; --bad:#b9322a; --bad-fg:#a1281f; --warn:#a87200; --warn-fg:#7a5600; --other:#857b68; --gold:#7e621c; --accent:#1f5fa8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme:dark; --bg:#101215; --card:#171a1e; --sunk:#20242a; --line:#2a2f36; --line2:#3e454e; --fg:#eceef0; --muted:#a7adb5;--a:#5c9be6; --b:#b48be0; --a-deep:#18487f; --b-deep:#54366f; --ink:#06070a;--good:#4fb56e; --good-fg:#72cf8e; --bad:#ec5f52; --bad-fg:#ff8a7e; --warn:#e2b24a; --warn-fg:#e8bd5c; --other:#6f7680; --gold:#d0ad5c; --accent:#7fb0ee; } }
+:root[data-theme=dark] { color-scheme:dark; --bg:#101215; --card:#171a1e; --sunk:#20242a; --line:#2a2f36; --line2:#3e454e; --fg:#eceef0; --muted:#a7adb5;--a:#5c9be6; --b:#b48be0; --a-deep:#18487f; --b-deep:#54366f; --ink:#06070a;--good:#4fb56e; --good-fg:#72cf8e; --bad:#ec5f52; --bad-fg:#ff8a7e; --warn:#e2b24a; --warn-fg:#e8bd5c; --other:#6f7680; --gold:#d0ad5c; --accent:#7fb0ee; }
+
+* { box-sizing:border-box; }
+body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; background:var(--bg); color:var(--fg); -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.88em; }
+.num { font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); } .small { font-size:13px; } .bad { color:var(--bad-fg); } .good { color:var(--good-fg); } .warn { color:var(--warn-fg); }
+.top { display:flex; align-items:center; gap:4px; height:50px; padding:0 22px; background:var(--ink); color:#e9e6df; }
+.brand { display:flex; align-items:center; gap:9px; color:#fff; font-weight:850; font-size:17px; letter-spacing:-.02em; margin-right:16px; }
+.brand i { width:20px; height:20px; border-radius:4px; background:linear-gradient(90deg, #3f86d8 0 50%, #9a73c8 50%); transform:skewX(-12deg); }
+.top nav a { color:#bdb7ab; padding:14px 12px; font-weight:650; font-size:14px; border-bottom:3px solid transparent; } .top nav a:hover { color:#fff; text-decoration:none; }
+.top nav a.on { color:#fff; border-bottom-color:#e9c25a; }
+.clock { margin-left:auto; font-size:12.5px; color:#bdb7ab; white-space:nowrap; }
+/* scoreboard */
+.board { color:#fff; background:var(--ink); }
+.score { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr auto 1fr; align-items:stretch; }
+.side { padding:22px 26px 20px; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.side.a { background:linear-gradient(100deg, var(--a-deep), #1f5fa8); clip-path:polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); padding-right:44px; }
+.side.b { background:linear-gradient(260deg, var(--b-deep), #6d4a91); clip-path:polygon(22px 0, 100% 0, 100% 100%, 0 100%); padding-left:44px; text-align:right; align-items:flex-end; }
+.side .who { font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#ffffffc9; }
+.side .deck { font-size:21px; font-weight:800; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.side .pct { font-size:14px; color:#ffffffd9; }
+.mid { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:10px 18px; gap:2px; }
+.mid .nums { display:flex; align-items:center; gap:14px; font-size:68px; font-weight:850; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+.mid .nums span.dash { font-size:36px; color:#ffffff66; }
+.mid .st { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#ffffffd9; }
+.mid .st i { width:8px; height:8px; border-radius:50%; background:#4aa86a; box-shadow:0 0 0 3px #4aa86a55; }
+.prog { max-width:1200px; margin:0 auto; padding:10px 26px 14px; display:flex; align-items:center; gap:14px; font-size:13px; color:#d9d4ca; }
+.prog .track { flex:1; display:flex; height:8px; border-radius:4px; overflow:hidden; background:#ffffff1f; gap:1px; } .prog .track i { display:block; }
+.prog b { color:#fff; font-variant-numeric:tabular-nums; }
+main { max-width:1200px; margin:0 auto; padding:8px 22px 64px; }
+.crumbs { max-width:1200px; margin:0 auto; padding:14px 22px 0; font-size:13px; color:var(--muted); display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
+.crumbs a { color:var(--muted); } .crumbs h1 { font-size:15px; margin:0; color:var(--fg); font-weight:750; }
+/* editorial sections */
+section.s { padding:26px 0 6px; border-top:2px solid var(--fg); margin-top:22px; }
+.sh { display:flex; align-items:baseline; gap:12px; margin-bottom:14px; flex-wrap:wrap; }
+.sh .n { font-size:13px; font-weight:850; color:var(--gold); font-variant-numeric:tabular-nums; letter-spacing:.04em; }
+.sh h2 { font-size:22px; font-weight:850; letter-spacing:-.025em; margin:0; } .sh .aside { margin-left:auto; color:var(--muted); font-size:13px; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:28px; }
+h3 { font-size:14px; font-weight:800; margin:0 0 8px; }
+.lede { font-size:17px; line-height:1.45; max-width:62ch; margin:0 0 14px; }
+.lede b { font-weight:800; }
+/* alert */
+.flash { display:flex; align-items:center; gap:12px; padding:10px 16px; margin:18px 0 0; background:#b9322a; color:#fff; border-radius:4px; flex-wrap:wrap; font-size:14px; }
+.flash b { font-weight:850; letter-spacing:.06em; text-transform:uppercase; font-size:12px; padding:2px 8px; background:#0003; border-radius:3px; }
+.flash a { color:#fff; text-decoration:underline; margin-left:auto; } .flash code { color:#fff; }
+/* now playing rows */
+.now { display:grid; gap:0; }
+.np { display:grid; grid-template-columns:90px 54px 1fr 54px minmax(90px, auto); align-items:center; gap:14px; padding:10px 4px; border-bottom:1px solid var(--line); color:var(--fg); }
+.np:hover { background:var(--sunk); text-decoration:none; }
+.np .g b { font-weight:800; } .np .g div { font-size:12.5px; color:var(--muted); }
+.np .l { font-size:30px; font-weight:850; letter-spacing:-.03em; font-variant-numeric:tabular-nums; text-align:center; line-height:1; }
+.np .l.a { color:var(--a); } .np .l.b { color:var(--b); }
+.np .t { text-align:right; font-size:13px; color:var(--muted); } .np .t b { color:var(--fg); font-size:16px; }
+svg.spark { width:100%; height:40px; display:block; } .c-sa { stroke:var(--a); stroke-width:2.4; stroke-linejoin:round; } .c-sb { stroke:var(--b); stroke-width:2.4; stroke-linejoin:round; }
+/* charts */
+svg.chart { width:100%; height:auto; display:block; overflow:visible; }
+.c-grid { stroke:var(--line); } .c-t { fill:var(--muted); font:11.5px system-ui, sans-serif; } .c-zero { stroke:var(--muted); stroke-width:1; }
+.c-area { fill:color-mix(in srgb, var(--gold) 24%, transparent); } .c-line { stroke:var(--gold); stroke-width:2.4; stroke-linejoin:round; }
+.c-ref { stroke:var(--muted); stroke-dasharray:5 4; } .c-reft { fill:var(--muted); } .c-a { fill:var(--a); } .c-b { fill:var(--b); }
+.c-pa { fill:color-mix(in srgb, var(--a) 30%, transparent); } .c-pb { fill:color-mix(in srgb, var(--b) 30%, transparent); } .c-worm { stroke:var(--fg); stroke-width:2; fill:none; stroke-linejoin:round; }
+.c-o { fill:var(--other); } .c-x { fill:var(--bad); } .c-r { fill:var(--good); } .c-q { fill:var(--sunk); }
+.legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--muted); margin-bottom:8px; } .legend span { display:inline-flex; align-items:center; gap:7px; }
+.sw { display:inline-block; width:11px; height:11px; border-radius:2px; flex:none; }
+.scroll { overflow-x:auto; }
+details > summary { cursor:pointer; list-style:none; padding:10px 0; display:flex; gap:10px; align-items:baseline; color:var(--muted); font-size:14px; }
+details > summary::-webkit-details-marker { display:none; } details > summary::before { content:"+"; font-weight:850; color:var(--gold); width:12px; } details[open] > summary::before { content:"–"; }
+table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); } th { color:var(--muted); font-weight:650; font-size:12.5px; } .r { text-align:right; }
+/* status */
+.hero2 { max-width:1200px; margin:0 auto; padding:22px 26px 20px; display:grid; grid-template-columns:1fr auto; gap:20px; align-items:center; }
+.hero2 .kicker { font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#e9c25a; }
+.hero2 .title { font-size:28px; font-weight:850; letter-spacing:-.03em; line-height:1.15; margin:4px 0; }
+.hero2 .goal { color:#d9d4ca; max-width:64ch; }
+.hero2 .big { text-align:right; } .hero2 .big b { font-size:68px; font-weight:850; letter-spacing:-.04em; line-height:1; font-variant-numeric:tabular-nums; }
+.hero2 .big b small { font-size:28px; color:#ffffff88; } .hero2 .big div { font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#d9d4ca; }
+.ticker { max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; border-top:1px solid #ffffff22; }
+.ticker span { display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 26px; font-size:13.5px; color:#d9d4ca; border-right:1px solid #ffffff22; }
+.ticker b { color:#fff; } .ticker i { width:18px; height:18px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; font-weight:850; font-style:normal; color:#fff; }
+.ticker i.good { background:#3f9a5c; } .ticker i.bad { background:#d0463c; } .ticker i.warn { background:#a87200; } .ticker i.info { background:#3f86d8; } .ticker i.none { background:#ffffff2b; }
+.acgrid { display:grid; grid-template-columns:repeat(9, 1fr); gap:4px; margin-bottom:14px; }
+.acgrid div { padding:8px 6px; border-radius:4px; text-align:center; font-size:12px; font-weight:800; color:#fff; }
+.acgrid .good { background:var(--good); } .acgrid .bad { background:var(--bad); } .acgrid .warn { background:var(--warn); } .acgrid .none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.aclist { list-style:none; margin:0; padding:0; } .aclist li { display:grid; grid-template-columns:52px 1fr auto; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.aclist li b { font-weight:800; } .aclist li .who { font-size:12.5px; white-space:nowrap; font-weight:700; }
+.hb { display:grid; grid-template-columns:minmax(80px, 110px) 1fr; gap:9px 12px; align-items:center; font-size:14px; }
+.hb .bar { height:22px; background:var(--sunk); position:relative; border-radius:3px; }
+.hb .bar i { position:absolute; inset:0 auto 0 0; background:var(--gold); border-radius:3px; } .hb .bar i.l { background:color-mix(in srgb, var(--gold) 45%, transparent); }
+.hb .bar span { position:absolute; right:10px; top:2px; font-size:12.5px; font-weight:800; font-variant-numeric:tabular-nums; }
+.rng { position:relative; height:24px; } .rng .t { position:absolute; left:0; right:0; top:11px; height:2px; background:var(--line); }
+.rng .q { position:absolute; top:6px; height:12px; background:color-mix(in srgb, var(--gold) 40%, transparent); } .rng .m { position:absolute; top:2px; width:4px; height:20px; margin-left:-2px; background:var(--gold); }
+.log { list-style:none; margin:0; padding:0; } .log li { display:grid; grid-template-columns:76px 1fr auto; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.log li .d { color:var(--muted); font-size:12.5px; white-space:nowrap; }
+.pill { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border-radius:3px; white-space:nowrap; }
+.pill.good { color:var(--good-fg); background:color-mix(in srgb, var(--good) 15%, transparent); } .pill.warn { color:var(--warn-fg); background:color-mix(in srgb, var(--warn) 18%, transparent); }
+@media (max-width:640px) { .top { padding:0 12px; } main, .crumbs { padding-left:12px; padding-right:12px; }
+  .score { grid-template-columns:1fr 1fr; } .mid { grid-column:1 / -1; grid-row:1; padding:16px 10px 12px; } .mid .nums { font-size:52px; }
+  .side { padding:14px 16px !important; clip-path:none !important; } .side .deck { font-size:16px; } .prog { padding:10px 12px 12px; flex-wrap:wrap; }
+  .np { grid-template-columns:1fr 44px 44px; } .np svg, .np .t { display:none; } .np .l { font-size:24px; }
+  .hero2 { grid-template-columns:1fr; padding:18px 12px; } .hero2 .big { text-align:left; } .ticker span { padding:8px 12px; flex:1 1 45%; }
+  .acgrid { grid-template-columns:repeat(5, 1fr); } .aclist li { grid-template-columns:48px 1fr; } .aclist li .who { grid-column:2; } .hb { grid-template-columns:1fr; gap:4px; }
+  .log li { grid-template-columns:70px 1fr; } .log li .d { display:none; } }
+</style></head><body><div class="mk" role="note"><span>Mockup · round 1b · <b>Direction E — &quot;Match report&quot;</b> · synthetic data</span><span><a href="r1b-e-report-status.html" class=on>/status</a> <a href="r1b-e-report-batch.html">batch view (live)</a></span><span class="sp"></span><span>theme <button data-t="auto" aria-pressed="true">auto</button> <button data-t="light" aria-pressed="false">light</button> <button data-t="dark" aria-pressed="false">dark</button></span><a href="./">all mockups</a></div><header class="top"><a class="brand" href="#"><i></i>brewbot</a><nav><a href="#">Runs</a><a href="#" class=on>Status</a></nav><span class="clock">generated 12:04:31</span></header><div class="board"><div class="hero2"><div><div class="kicker">Current task · ui-polish</div><div class="title">UI polish</div><div class="goal">Make brewbot&#x27;s web UI look better and easier to read at a glance, designed through mockups the user approves first.</div></div><div class="big"><b>5<small>/9</small></b><div>criteria passing</div></div></div><div class="ticker"><span><i class="info" aria-hidden="true">●</i>Task <b>active · standard</b></span><span><i class="info" aria-hidden="true">●</i>Handoff <b>in progress</b></span><span><i class="none" aria-hidden="true">–</i>Review <b>none</b></span><span><i class="good" aria-hidden="true">✓</i>Determinism <b>PASS 10/10</b></span><span><i class="good" aria-hidden="true">✓</i>Build <b>ready</b></span><span><i class="warn" aria-hidden="true">!</i>Tree <b>3 changed</b></span></div></div><main><section class="s" style="border-top:0;margin-top:0"><div class="sh"><span class="n">01</span><h2>Acceptance criteria</h2><span class="aside">5 pass · 1 fail · 1 not run · 2 open</span></div><div class="acgrid"><div class="good" title="AC-1: PASS">1<br>✓</div><div class="none" title="AC-2: no entry">2<br>·</div><div class="good" title="AC-3: PASS">3<br>✓</div><div class="good" title="AC-4: PASS">4<br>✓</div><div class="warn" title="AC-5: NOT RUN">5<br>!</div><div class="good" title="AC-6: PASS">6<br>✓</div><div class="good" title="AC-7: PASS">7<br>✓</div><div class="none" title="AC-8: no entry">8<br>·</div><div class="bad" title="AC-9: FAIL">9<br>✕</div></div><details><summary>All nine, with who checked them</summary><ul class="aclist"><li><b>AC-1</b><span>Round-1 and approved round-2 mockups in docs/mockups/; approval recorded in HANDOFF.md.</span><span class="who good">✓ PASS</span></li><li><b>AC-2</b><span>Each served page follows its approved mockup; differences listed and justified.</span><span class="who muted">no entry</span></li><li><b>AC-3</b><span>Routes, query parameters, and /api/* formats unchanged; live views update about every second.</span><span class="who good">✓ PASS</span></li><li><b>AC-4</b><span>No resources from outside the server; scripts/ uses only the standard library.</span><span class="who good">✓ PASS</span></li><li><b>AC-5</b><span>Light and dark themes; WCAG AA contrast; no horizontal scroll at 390 px.</span><span class="who warn">! NOT RUN</span></li><li><b>AC-6</b><span>/mockups/&lt;file&gt; serves only files directly inside docs/mockups/; traversal returns 404.</span><span class="who good">✓ PASS</span></li><li><b>AC-7</b><span>Unit tests pass, including every HTML route for neutral and active task files.</span><span class="who good">✓ PASS</span></li><li><b>AC-8</b><span>AGENTS.md mentions docs/mockups/ and /mockups/ and stays under 150 lines.</span><span class="who muted">no entry</span></li><li><b>AC-9</b><span>Engine, runner, determinism script, and template files unchanged.</span><span class="who bad">✕ FAIL</span></li></ul></details></section><section class="s"><div class="cols"><div><div class="sh"><span class="n">02</span><h2>Throughput</h2><span class="aside">games/s · Pi 5</span></div><div class="legend"><span><span class="sw" style="background:var(--gold)"></span>whole run</span><span><span class="sw" style="background:color-mix(in srgb, var(--gold) 45%, transparent)"></span>after the first 10</span></div><div class="hb"><div>1 thread</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:62%"></i><span>0.87</span></div><div class="bar"><i class="l" style="width:72%"></i><span>1.01</span></div></div><div>4 threads</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:75%"></i><span>1.05</span></div><div class="bar"><i class="l" style="width:90%"></i><span>1.26</span></div></div><div>4 JVMs</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:42%"></i><span>0.59</span></div></div></div></div><div><div class="sh"><span class="n">03</span><h2>Clone time</h2><span class="aside">ms · median to p90</span></div><div class="hb"><div class="small">seed 2000 · 200 samples</div><div class="rng" title="median 20.7 · mean 30.2 · p90 54.1 · max 284 ms"><div class="t"></div><div class="q" style="left:34.5%;width:55.7%"></div><div class="m" style="left:34.5%"></div></div><div class="small">seed 3000 · 1000 samples</div><div class="rng" title="median 11.1 · mean 15.6 · p90 24.9 · max 286 ms"><div class="t"></div><div class="q" style="left:18.5%;width:23.0%"></div><div class="m" style="left:18.5%"></div></div></div><p class="small muted">Max 284–286 ms, off the scale. Startup 12 s per JVM.</p></div></div></section><section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Recent commits</h2><span class="pill warn">3 uncommitted</span></div><ul class="log"><li><code>15079be</code><span>Start UI polish: mockups and redesign of run views and status page</span><span class="d">2026-12-03</span></li><li><code>ad6ee0e</code><span>Accept live run views and project status</span><span class="d">2026-12-03</span></li><li><code>4b850fe</code><span>Record observability re-review: PASS</span><span class="d">2026-12-02</span></li><li><code>9d29b35</code><span>Fix observability review findings and redesign the run and status pages</span><span class="d">2026-12-02</span></li><li><code>6ea2fcc</code><span>Record observability review: FAIL</span><span class="d">2026-12-02</span></li></ul><details><summary>3 earlier commits</summary></details></div><div><div class="sh"><span class="n">05</span><h2>Decisions</h2></div><ul class="log"><li><b>D-001</b><span>Use Java Forge as the game engine instead of Manabrew&#x27;s Rust engine</span><span class="pill good">Accepted</span></li><li><b>D-002</b><span>Vendor Forge as a shallow git submodule pinned to a commit</span><span class="pill good">Accepted</span></li></ul></div></div></section></main><script>
+document.querySelectorAll('.mk button').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t; if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.dataset.theme = t;
+  document.querySelectorAll('.mk button').forEach(x => x.setAttribute('aria-pressed', x === b));
+}));
+</script></body></html>

@@ -3,8 +3,8 @@
 import sys
 from pathlib import Path
 out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
-import dir_a, dir_b, dir_c, data as D
-for m in (dir_a, dir_b, dir_c):
+import dir_a, dir_b, dir_c, dir_d, dir_e, data as D
+for m in (dir_a, dir_b, dir_c, dir_d, dir_e):
     for fn, (_, name) in zip((m.status, m.batch), m.FILES):
         (out / name).write_text(fn(), encoding="utf-8")
         print(name, len((out / name).read_bytes()))
