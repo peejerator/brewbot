@@ -141,7 +141,7 @@ th { font-weight:550; color:var(--muted); font-size:13px; } .r { text-align:righ
 {
 const S = JSON.parse(document.getElementById('data').textContent);
 const css = n => `var(--${n})`;
-const tick = (lo, hi, n) => { const r = (hi - lo) / n, m = 10 ** Math.floor(Math.log10(r)); const s = [1, 2, 5, 10].map(k => k * m).find(k => (hi - lo) / k <= n); const o = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) o.push(+v.toFixed(6)); return o; };
+const tick = (lo, hi, n) => { const r = (hi - lo) / n, m = 10 ** Math.floor(Math.log10(r)); const s = [1, 2, 5, 10].map(k => k * m).find(k => (hi - lo) / k <= n); const o = []; const top = Math.ceil(hi / s - 1e-9) * s; for (let v = Math.floor(lo / s + 1e-9) * s; v <= top + 1e-9; v += s) o.push(+v.toFixed(6)); return o; };
 function mount(el, draw){ const ro = new ResizeObserver(() => draw(el.clientWidth, el.clientHeight)); ro.observe(el); }
 
 // The picture: the lead in wins as games finish, and every result as a bar beneath it on the same axis.
