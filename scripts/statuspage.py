@@ -21,40 +21,133 @@ import runevents  # noqa: E402
 
 FORGE_MODULES = ("forge-core", "forge-game", "forge-ai", "forge-gui")
 
-# Shared look for every page (light and dark; colours from the validated reference palette).
+# Shared look for every page. Light and dark are each selected, not flipped; series and status
+# colours come from the validated reference palette (series 1 blue = player A, series 2 orange = B).
 CSS = """
-:root { --bg:#ffffff; --fg:#191919; --muted:#666666; --line:#e2e2e2; --card:#f6f6f6;
-  --s1:#257de0; --s2:#f47230; --good:#0aac23; --bad:#dc3c3d; --warn:#b07800; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg:#191919; --fg:#efefef; --muted:#9c9c9c; --line:#383838;
-  --card:#222222; --s1:#338ced; --s2:#e76624; --warn:#fbb315; } }
-* { box-sizing: border-box; }
-body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--fg); }
-header.top { display:flex; gap:1.2em; align-items:baseline; padding:.7em 1.2em; border-bottom:1px solid var(--line); }
-header.top b { font-size:1.05em; } header.top a { color:var(--fg); }
-main { max-width:1200px; margin:0 auto; padding:1em 1.2em 3em; }
-h1 { font-size:1.35em; margin:.2em 0 .6em; } h2 { font-size:1.1em; margin:1.6em 0 .5em; border-bottom:1px solid var(--line); padding-bottom:.2em; }
-a { color:var(--s1); }
-table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:.25em .6em .25em 0; vertical-align:top; border-bottom:1px solid var(--line); }
-th { color:var(--muted); font-weight:600; }
-code, pre, .mono { font-family:ui-monospace, "SFMono-Regular", Menlo, monospace; font-size:12.5px; }
-pre { background:var(--card); padding:.6em .8em; overflow-x:auto; border-radius:6px; margin:.3em 0; }
-.muted { color:var(--muted); } .small { font-size:12px; }
-.pill { display:inline-block; padding:0 .55em; border-radius:999px; font-size:12px; font-weight:600; border:1px solid currentColor; }
-.good { color:var(--good); } .bad { color:var(--bad); } .warn { color:var(--warn); }
-.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(330px, 1fr)); gap:1em; }
-.card { background:var(--card); border-radius:8px; padding:.7em .9em; }
-svg text { fill:var(--muted); font-size:11px; font-family:system-ui, sans-serif; }
-svg .grid-line { stroke:var(--line); stroke-width:1; }
+:root { color-scheme: light;
+  --bg:#f4f4f1; --card:#ffffff; --sunk:#f7f7f5; --line:#e3e3de; --line2:#d2d2cc;
+  --fg:#191919; --muted:#6b6b6b; --faint:#9a9a96;
+  --s1:#257de0; --s2:#f47230; --s1-soft:#257de022; --s2-soft:#f4723022;
+  --good:#0aac23; --good-fg:#006c10; --bad:#dc3c3d; --bad-fg:#b42324; --warn:#fbb315; --warn-fg:#8a5a00;
+  --accent:#257de0; --shadow:0 1px 2px #0000000d; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark;
+  --bg:#121212; --card:#1b1b1b; --sunk:#161616; --line:#2b2b2b; --line2:#3a3a3a;
+  --fg:#ececec; --muted:#a0a0a0; --faint:#6f6f6f;
+  --s1:#338ced; --s2:#e76624; --s1-soft:#338ced33; --s2-soft:#e7662433;
+  --good:#0aac23; --good-fg:#3fd158; --bad:#dc3c3d; --bad-fg:#f07475; --warn:#fbb315; --warn-fg:#fbb315;
+  --accent:#338ced; --shadow:none; } }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--fg);
+  -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+code, pre, .mono { font-family:ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; font-size:12.5px; }
+.num { font-variant-numeric:tabular-nums; }
+
+/* top bar */
+header.top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:4px; height:48px; padding:0 20px;
+  background:var(--card); border-bottom:1px solid var(--line); }
+.brand { display:flex; align-items:center; gap:8px; font-weight:700; font-size:15px; letter-spacing:-.01em; margin-right:18px; color:var(--fg); }
+.brand:hover { text-decoration:none; }
+.brand i { width:18px; height:18px; border-radius:5px; background:linear-gradient(135deg, var(--s1) 0 50%, var(--s2) 50% 100%); }
+header.top nav a { color:var(--muted); padding:6px 10px; border-radius:6px; font-weight:500; }
+header.top nav a:hover { background:var(--sunk); color:var(--fg); text-decoration:none; }
+header.top nav a.on { color:var(--fg); background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line); }
+#clock { margin-left:auto; color:var(--muted); font-size:12px; display:flex; align-items:center; gap:6px; }
+#clock.ok::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--good); animation:pulse 2s infinite; }
+#clock.err { color:var(--bad-fg); }
+@keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.35 } }
+
+main { max-width:1240px; margin:0 auto; padding:22px 20px 60px; }
+.crumbs { font-size:12.5px; color:var(--muted); margin-bottom:6px; } .crumbs a { color:var(--muted); } .crumbs span { margin:0 6px; color:var(--faint); }
+.phead { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:4px; }
+h1 { font-size:22px; letter-spacing:-.015em; margin:0; font-weight:650; }
+h1 code { font-size:17px; font-weight:600; }
+.sub { color:var(--muted); margin:0 0 20px; }
+h2 { font-size:13px; font-weight:650; margin:0; }
+
+/* cards */
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); margin-bottom:16px; min-width:0; }
+.card-h { display:flex; align-items:center; gap:10px; padding:11px 16px; border-bottom:1px solid var(--line); }
+.card-h .aside { margin-left:auto; color:var(--muted); font-size:12px; font-weight:400; }
+.card-b { padding:14px 16px; } .card-b.flush { padding:0; }
+.cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:16px; } .cols > .card { margin-bottom:0; }
+.cols + .card, .cols + .cols { margin-top:16px; }
+
+/* stat tiles */
+.stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:16px; }
+.stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; box-shadow:var(--shadow); min-width:0; }
+.stat .k { font-size:11.5px; color:var(--muted); font-weight:550; display:flex; align-items:center; gap:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.stat .v { font-size:24px; font-weight:650; letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-top:2px; line-height:1.25; }
+.stat .v small { font-size:13px; font-weight:500; color:var(--muted); letter-spacing:0; }
+.stat .d { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sw { display:inline-block; width:10px; height:10px; border-radius:3px; flex:none; }
+
+/* tables */
+table { border-collapse:collapse; width:100%; }
+td, th { text-align:left; padding:8px 16px; vertical-align:top; border-top:1px solid var(--line); }
+tr:first-child > td, tr:first-child > th { border-top:0; }
+th { color:var(--muted); font-weight:550; font-size:12px; background:var(--sunk); }
+tbody tr:hover td { background:var(--sunk); }
+td.nw, th.nw { white-space:nowrap; } td.r, th.r { text-align:right; }
+
+/* badges: status is always icon + label, never colour alone */
+.pill { display:inline-flex; align-items:center; gap:5px; padding:1px 9px 1px 7px; border-radius:999px; font-size:12px; font-weight:600;
+  white-space:nowrap; background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); vertical-align:middle; line-height:20px; }
+.pill::before { content:"○"; font-size:10px; }
+.pill.good { color:var(--good-fg); background:color-mix(in srgb, var(--good) 12%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--good) 35%, transparent); }
+.pill.good::before { content:"✓"; font-size:11px; }
+.pill.bad { color:var(--bad-fg); background:color-mix(in srgb, var(--bad) 12%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bad) 40%, transparent); }
+.pill.bad::before { content:"✕"; font-size:10px; }
+.pill.warn { color:var(--warn-fg); background:color-mix(in srgb, var(--warn) 14%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent); }
+.pill.warn::before { content:"!"; font-weight:800; }
+.pill.live { color:var(--good-fg); background:color-mix(in srgb, var(--good) 12%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--good) 35%, transparent); }
+.pill.live::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--good); animation:pulse 1.6s infinite; }
+.pill.info { color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+.pill.info::before { content:"●"; font-size:8px; }
+.pill.plain::before { content:none; } .pill.plain { padding:1px 9px; }
+.tag { display:inline-block; padding:0 6px; border-radius:4px; font-size:11.5px; background:var(--sunk); color:var(--muted);
+  box-shadow:inset 0 0 0 1px var(--line); font-weight:550; }
+
+.muted { color:var(--muted); } .faint { color:var(--faint); } .small { font-size:12px; }
+.good { color:var(--good-fg); } .bad { color:var(--bad-fg); } .warn { color:var(--warn-fg); }
+.empty { padding:28px 16px; text-align:center; color:var(--muted); }
+pre { background:var(--sunk); border:1px solid var(--line); padding:10px 12px; overflow-x:auto; border-radius:8px; margin:0; white-space:pre-wrap; word-break:break-word; }
+details > summary { cursor:pointer; list-style:none; } details > summary::-webkit-details-marker { display:none; }
+details > summary::before { content:"▸"; display:inline-block; width:14px; color:var(--faint); transition:transform .12s; }
+details[open] > summary::before { transform:rotate(90deg); }
+.more { color:var(--muted); font-size:12px; }
+
+/* charts */
+.chart { position:relative; }
+.chart svg { display:block; width:100%; height:auto; overflow:visible; }
+svg text { fill:var(--muted); font-size:11px; font-family:system-ui, sans-serif; font-variant-numeric:tabular-nums; }
+svg .grid-line { stroke:var(--line); stroke-width:1; } svg .axis { stroke:var(--line2); stroke-width:1; }
+svg .xh { stroke:var(--faint); stroke-width:1; stroke-dasharray:3 3; }
+.legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:8px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; }
+.tip { position:absolute; pointer-events:none; background:var(--card); border:1px solid var(--line2); border-radius:8px; padding:6px 9px;
+  font-size:12px; box-shadow:0 4px 14px #0000001f; white-space:nowrap; z-index:3; display:none; }
+.tip b { font-weight:650; } .tip .row { display:flex; align-items:center; gap:6px; }
+.hbar { display:grid; grid-template-columns:minmax(140px, 300px) minmax(0, 1fr); gap:6px 14px; align-items:center; font-size:12.5px; }
+.hbar > div { min-width:0; } .hbar .lab { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.hbar svg { height:18px; width:100%; min-width:0; display:block; }
+.chips { display:flex; flex-wrap:wrap; gap:4px; } .chips .pill { font-size:11.5px; }
+.chips .pill small { font-weight:500; opacity:.8; }
 """
 
-NAV = ('<header class="top"><b>brewbot</b><a href="/">Runs</a><a href="/status">Project status</a>'
-       '<span class="muted small" id="clock"></span></header>')
+NAV_ITEMS = (("runs", "/", "Runs"), ("status", "/status", "Project status"))
 
 
-def page(title: str, body: str, script: str = "") -> str:
+def nav(active: str) -> str:
+    links = "".join(f'<a href="{href}"{" class=on" if key == active else ""}>{label}</a>' for key, href, label in NAV_ITEMS)
+    return (f'<header class="top"><a class="brand" href="/"><i></i>brewbot</a><nav>{links}</nav>'
+            f'<span id="clock"></span></header>')
+
+
+def page(title: str, body: str, script: str = "", active: str = "") -> str:
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{html.escape(title)}</title><style>{CSS}</style></head><body>{NAV}<main>{body}</main>'
+            f'<title>{html.escape(title)}</title><style>{CSS}</style></head><body>{nav(active)}<main>{body}</main>'
             + (f"<script>{script}</script>" if script else "") + "</body></html>")
 
 
@@ -184,53 +277,88 @@ def last_determinism(runs: Path) -> dict | None:
 
 # ------------------------------------------------------------------ charts
 
-def bar_chart(rows: list[dict], unit: str) -> str:
-    """Horizontal bars, one per measurement row, single series; a <title> on each bar is its tooltip."""
-    vals = []
-    for r in rows:
-        try:
-            vals.append(float(r["value"]))
-        except (KeyError, ValueError):
-            vals.append(0.0)
-    vmax = max(vals + [1e-9])
-    label_w, bar_w, row_h = 150, 150, 22
-    h = row_h * len(rows) + 6
-    parts = [f'<svg role="img" width="100%" viewBox="0 0 {label_w + bar_w + 70} {h}" preserveAspectRatio="xMinYMin meet">']
-    for i, (r, v) in enumerate(zip(rows, vals)):
-        y = 3 + i * row_h
-        w = max(2.0, v / vmax * bar_w)
-        lab = f"{r.get('date', '')} {r.get('source', '')}"
-        short = lab if len(lab) <= 26 else lab[:25] + "…"
-        tip = f"{r.get('value')} {unit} · {r.get('date')} · {r.get('machine')} · forge {r.get('forge_commit', '')[:9]} · {r.get('source')}"
-        parts.append(f'<g><title>{esc(tip)}</title>'
-                     f'<text x="0" y="{y + 14}">{esc(short)}</text>'
-                     f'<rect x="{label_w}" y="{y + 3}" width="{w:.1f}" height="{row_h - 8}" rx="3" fill="var(--s1)"/>'
-                     f'<text x="{label_w + w + 5:.1f}" y="{y + 14}" style="fill:var(--fg)">{esc(r.get("value"))}</text></g>')
-    parts.append("</svg>")
-    return "".join(parts)
-
-
 def measurement_charts(rows: list[dict]) -> str:
+    """One card per unit; one horizontal bar per CSV row on a shared scale. A <title> on each bar is its tooltip."""
     if not rows:
-        return '<p class="muted">No measurements (docs/research/measurements.csv missing or empty).</p>'
-    groups: dict[tuple[str, str], list[dict]] = {}
+        return '<div class="card"><div class="empty">No measurements (docs/research/measurements.csv missing or empty).</div></div>'
+    groups: dict[str, list[dict]] = {}
     for r in rows:
-        groups.setdefault((r.get("metric", "?"), r.get("unit", "")), []).append(r)
+        groups.setdefault(r.get("unit", "") or "-", []).append(r)
     cards = []
-    for (metric, unit), rs in groups.items():
-        cards.append(f'<div class="card"><b>{esc(metric)}</b> <span class="muted small">{esc(unit)}, '
-                     f'{len(rs)} row{"s" if len(rs) != 1 else ""}</span>{bar_chart(rs, unit)}</div>')
-    table = "".join(f"<tr><td>{esc(r.get('date'))}</td><td>{esc(r.get('metric'))}</td><td>{esc(r.get('value'))} "
-                    f"{esc(r.get('unit'))}</td><td class='small'>{esc(r.get('machine'))}</td>"
+    for unit, rs in groups.items():
+        vals = []
+        for r in rs:
+            try:
+                vals.append(float(r["value"]))
+            except (KeyError, ValueError, TypeError):
+                vals.append(0.0)
+        vmax = max(vals + [1e-9])
+        cells = []
+        for r, v in zip(rs, vals):
+            tip = (f"{r.get('metric')} = {r.get('value')} {unit} · {r.get('date')} · {r.get('machine')} · "
+                   f"forge {str(r.get('forge_commit', ''))[:9]} · {r.get('source')}")
+            pct = max(0.6, v / vmax * 100)
+            cells.append(f'<div class="lab" title="{esc(tip)}">{esc(r.get("metric"))}'
+                         f'<div class="faint small lab">{esc(r.get("source"))}</div></div>'
+                         f'<div style="display:flex;align-items:center;gap:8px"><svg role="img" aria-label="{esc(tip)}" style="flex:1">'
+                         f'<title>{esc(tip)}</title><rect x="0" y="3" width="{pct:.2f}%" height="12" rx="3" fill="var(--s1)"/></svg>'
+                         f'<span class="num" style="min-width:3.5em;text-align:right">{esc(r.get("value"))}</span></div>')
+        cards.append(f'<div class="card"><div class="card-h"><h2>{esc(unit)}</h2><span class="aside">{len(rs)} '
+                     f'row{"s" if len(rs) != 1 else ""}</span></div><div class="card-b"><div class="hbar">{"".join(cells)}</div></div></div>')
+    table = "".join(f"<tr><td class='nw'>{esc(r.get('date'))}</td><td>{esc(r.get('metric'))}</td><td class='r num nw'>{esc(r.get('value'))} "
+                    f"{esc(r.get('unit'))}</td><td class='small muted'>{esc(r.get('machine'))}</td>"
                     f"<td class='small'>{esc(r.get('source'))}</td></tr>" for r in rows)
-    return (f'<div class="grid">{"".join(cards)}</div><details><summary class="small">Table view</summary>'
-            f'<table><tr><th>Date</th><th>Metric</th><th>Value</th><th>Machine</th><th>Source</th></tr>{table}</table></details>')
+    return (f'{"".join(cards)}'
+            f'<div class="card"><details><summary class="card-h"><h2>Table view</h2>'
+            f'<span class="aside">{len(rows)} rows · docs/research/measurements.csv</span></summary>'
+            f'<table><tr><th>Date</th><th>Metric</th><th class="r">Value</th><th>Machine</th><th>Source</th></tr>{table}</table></details></div>')
 
 
 # ------------------------------------------------------------------ page
 
 def pill(text: str, kind: str = "") -> str:
     return f'<span class="pill {kind}">{esc(text)}</span>'
+
+
+def verdict_kind(v: str) -> str:
+    return {"PASS": "good", "VERIFIED": "good", "FAIL": "bad", "UNSATISFIED": "bad", "NOT RUN": "warn"}.get(v.strip().upper(), "")
+
+
+def verdict_pill(entry: str) -> str:
+    v = entry.split("|", 1)[0].strip()
+    kind = {"PASS": "good", "FAIL": "bad", "NOT RUN": "warn"}.get(v)
+    return pill(v, kind) if kind else ""
+
+
+def entry_parts(entry: str) -> tuple[str, str, str]:
+    """(verdict, provenance, the entry without them) for a `VERDICT | ... | provenance` validation line."""
+    parts = [p.strip() for p in entry.split("|")]
+    if len(parts) >= 3:
+        return parts[0], parts[-1], " | ".join(parts[1:-1])
+    return (parts[0] if parts else ""), "", entry
+
+
+def review_parts(review: str) -> tuple[dict[str, tuple[str, str]], list[str]]:
+    """Per-criterion verdicts (`- AC-n: VERDICT | note`) and the other bullets (findings) of a review."""
+    per_ac: dict[str, tuple[str, str]] = {}
+    other = []
+    for item in bullets(review):
+        m = re.match(r"(AC-\d+):\s*([A-Z ]+?)\s*(?:\|\s*(.*))?$", item)
+        if m:
+            per_ac[m.group(1)] = (m.group(2), m.group(3) or "")
+        else:
+            other.append(item)
+    return per_ac, other
+
+
+def chip(verdict: str, who: str, title: str) -> str:
+    """A verdict pill naming who produced it; the full entry is its tooltip."""
+    return (f'<span class="pill {verdict_kind(verdict)}" title="{esc(title)}">{esc(verdict)}'
+            f'{(" <small>" + esc(who) + "</small>") if who else ""}</span>')
+
+
+def stat(label: str, value: str, detail: str = "") -> str:
+    return f'<div class="stat"><div class="k">{label}</div><div class="v">{value}</div><div class="d">{detail}</div></div>'
 
 
 def render(root: Path, m2: Path | None = None, runs: Path | None = None) -> str:
@@ -243,72 +371,126 @@ def render(root: Path, m2: Path | None = None, runs: Path | None = None) -> str:
     build = build_state(root, m2)
     det = last_determinism(runs)
     meas = read_measurements(root / "docs" / "research" / "measurements.csv")
-
-    out = ["<h1>Project status</h1>"]
-    # Task
+    review_ac, findings = review_parts(ho["review"])
     active = task["status"] not in ("none", "missing", "")
-    out.append(f"<h2>Task</h2><p>TASK.md {pill(task['status'], 'good' if task['status'] == 'active' else '')} "
-               f"{('tier ' + esc(task['tier'])) if task['tier'] else ''} · HANDOFF.md {pill(ho['status'])} "
-               f"· review {pill(ho['review_outcome'], {'PASS': 'good', 'FAIL': 'bad'}.get(ho['review_outcome'], ''))}"
-               f"{(' · <span class=muted>handoff updated ' + esc(ho['updated']) + '</span>') if ho['updated'] else ''}</p>")
-    if not active:
-        out.append('<p class="muted">No active task.</p>')
-    if task["goal"]:
-        out.append(f"<p><b>Goal.</b> {esc(task['goal'])}</p>")
-    if task["acs"]:
-        rows = []
-        for ac, text in task["acs"]:
-            ents = [v for v in ho["validation"] if ac and re.search(rf"\b{re.escape(ac)}\b", v)]
-            ev = "".join(f'<div class="small">{verdict_pill(v)} {esc(v)}</div>' for v in ents) or \
-                '<span class="muted small">no validation entry</span>'
-            rows.append(f"<tr><td><b>{esc(ac)}</b></td><td class='small'>{esc(text)}</td><td>{ev}</td></tr>")
-        out.append("<table><tr><th>ID</th><th>Criterion</th><th>Validation (HANDOFF.md)</th></tr>"
-                   + "".join(rows) + "</table>")
-    if ho["validation"]:
-        out.append("<details><summary class='small'>All validation entries</summary>"
-                   + "".join(f"<div class='small'>{verdict_pill(v)} {esc(v)}</div>" for v in ho["validation"])
-                   + "</details>")
 
-    # Health: build, determinism
+    # Per-criterion state: failing if any validation entry or the review fails it.
+    ac_state = {}
+    for ac, _ in task["acs"]:
+        ents = [v for v in ho["validation"] if ac and re.search(rf"\b{re.escape(ac)}\b", v)]
+        verdicts = [entry_parts(v)[0] for v in ents] + ([review_ac[ac][0]] if ac in review_ac else [])
+        kinds = [verdict_kind(v) for v in verdicts]
+        ac_state[ac] = (ents, "bad" if "bad" in kinds else "good" if "good" in kinds else "")
+    n_ok = sum(1 for _, k in ac_state.values() if k == "good")
+    n_bad = sum(1 for _, k in ac_state.values() if k == "bad")
     forge_ok = all(build["forge"].values())
-    out.append("<h2>Build and checks</h2><table>")
-    out.append(f"<tr><td>Java build</td><td>{pill('present', 'good') if build['jar'] else pill('missing', 'bad')} "
-               f"<code>{esc(build['jar_path'])}</code></td></tr>")
-    out.append(f"<tr><td>Forge in ~/.m2</td><td>{pill('present', 'good') if forge_ok else pill('incomplete', 'bad')} "
-               + ", ".join(f"<code>{esc(k)}</code> {esc(v or 'missing')}" for k, v in build["forge"].items())
-               + "</td></tr>")
+
+    out = ['<div class="phead"><h1>Project status</h1></div>'
+           f'<p class="sub">Branch <code>{esc(gi["branch"])}</code> · generated {esc(time.strftime("%H:%M:%S"))} '
+           f'from the repository on each request</p>']
+
+    # Headline tiles
+    tiles = [
+        stat("Task", pill(task["status"], "info" if task["status"] == "active" else ""),
+             f"tier {esc(task['tier'])}" if task["tier"] else "TASK.md"),
+        stat("Handoff", pill(ho["status"], {"complete": "good", "blocked": "bad", "in progress": "info"}.get(ho["status"], "")),
+             esc(ho["updated"].split(" by ")[0]) if ho["updated"] else "HANDOFF.md"),
+        stat("Review", pill(ho["review_outcome"], {"PASS": "good", "FAIL": "bad", "INCONCLUSIVE": "warn"}.get(ho["review_outcome"], "")),
+             esc(header_field(ho["review"], "Reviewer")) or "no review recorded"),
+    ]
+    if task["acs"]:
+        tiles.append(stat("Acceptance criteria", f'{n_ok}<small> / {len(task["acs"])}</small>',
+                          (f'<span class="bad">{n_bad} failing</span>' if n_bad else "passing, none failing")))
+    tiles.append(stat("Determinism", pill(det["result"], {"PASS": "good", "FAIL": "bad"}.get(det["result"], "warn")) if det
+                      else pill("none"), esc(det["name"]) if det else "none in runs/"))
+    tiles.append(stat("Build", pill("ready", "good") if build["jar"] and forge_ok else pill("incomplete", "bad"),
+                      "jar and Forge in ~/.m2" if build["jar"] and forge_ok else "see Build and checks"))
+    out.append('<div class="stats">' + "".join(tiles) + "</div>")
+
+    # Task and criteria
+    head = '<div class="card-h"><h2>Task</h2><span class="aside">TASK.md · HANDOFF.md</span></div>'
+    if not active:
+        out.append(f'<div class="card">{head}<div class="empty">No active task.</div></div>')
+    else:
+        body = f'<div class="card-b"><b>Goal.</b> {esc(task["goal"])}</div>' if task["goal"] else ""
+        if task["acs"]:
+            rows = []
+            for ac, text in task["acs"]:
+                ents, _ = ac_state[ac]
+                chips = "".join(chip(entry_parts(v)[0], entry_parts(v)[1], v) for v in ents)
+                if ac in review_ac:
+                    rv, note = review_ac[ac]
+                    chips += chip(rv, "review", note)
+                ev = f'<div class="chips">{chips}</div>' if chips else '<span class="muted small">no validation entry</span>'
+                detail = ""
+                if ents or ac in review_ac:
+                    lines = "".join(f'<li>{esc(v)}</li>' for v in ents)
+                    if ac in review_ac:
+                        lines += f'<li><b>Review:</b> {esc(review_ac[ac][0])} | {esc(review_ac[ac][1])}</li>'
+                    detail = (f'<details class="more"><summary>evidence</summary><ul style="margin:4px 0 0;padding-left:18px">'
+                              f'{lines}</ul></details>')
+                rows.append(f"<tr><td class='nw'><b>{esc(ac)}</b></td><td>{esc(text)}{detail}</td><td>{ev}</td></tr>")
+            body += ('<table><tr><th>ID</th><th>Criterion</th><th style="width:30%">Validation and review</th></tr>'
+                     + "".join(rows) + "</table>")
+        out.append(f'<div class="card">{head}{body}</div>')
+    if ho["validation"]:
+        out.append('<div class="card"><details><summary class="card-h"><h2>All validation entries</h2>'
+                   f'<span class="aside">{len(ho["validation"])} entries</span></summary><table>'
+                   + "".join(f"<tr><td class='nw'>{pill(entry_parts(v)[0], verdict_kind(entry_parts(v)[0]))}</td>"
+                             f"<td class='small'>{esc(entry_parts(v)[2])}</td><td class='small muted nw'>{esc(entry_parts(v)[1])}</td></tr>"
+                             for v in ho["validation"])
+                   + "</table></details></div>")
+
+    # Review
+    if ho["review_outcome"] != "none" or findings:
+        meta = " · ".join(f"{k} {esc(header_field(ho['review'], k))}" for k in ("Reviewer", "Reviewed at")
+                          if header_field(ho["review"], k))
+        items = "".join(f"<li style='margin-bottom:6px'>{esc(f)}</li>" for f in findings)
+        out.append(f'<div class="card"><div class="card-h"><h2>Review</h2>'
+                   f'{pill(ho["review_outcome"], {"PASS": "good", "FAIL": "bad", "INCONCLUSIVE": "warn"}.get(ho["review_outcome"], ""))}'
+                   f'<span class="aside">{meta}</span></div>'
+                   + (f'<div class="card-b"><ul style="margin:0;padding-left:18px">{items}</ul></div>' if items else "")
+                   + "</div>")
+
+    # Build and checks; decisions
+    rows = [f"<tr><td class='nw'>Java build</td><td>{pill('present', 'good') if build['jar'] else pill('missing', 'bad')} "
+            f"<code>{esc(build['jar_path'])}</code></td></tr>",
+            f"<tr><td class='nw'>Forge in ~/.m2</td><td>{pill('present', 'good') if forge_ok else pill('incomplete', 'bad')}"
+            + "".join(f"<div class='small'><code>{esc(k)}</code> <span class='muted'>{esc(v or 'missing')}</span></div>"
+                      for k, v in build["forge"].items()) + "</td></tr>"]
     if det is None:
-        out.append('<tr><td>Last determinism run</td><td class="muted">none in runs/</td></tr>')
+        rows.append('<tr><td class="nw">Last determinism run</td><td class="muted">none in runs/</td></tr>')
     else:
         kind = {"PASS": "good", "FAIL": "bad"}.get(det["result"], "warn")
-        out.append(f'<tr><td>Last determinism run</td><td>{pill(det["result"], kind)} '
-                   f'<a href="/run/{esc(det["name"])}">{esc(det["name"])}</a>'
-                   f'{(" · " + esc(det["summary"])) if det["summary"] else ""}</td></tr>')
-    out.append("</table>")
+        rows.append(f'<tr><td class="nw">Last determinism run</td><td>{pill(det["result"], kind)} '
+                    f'<a href="/run/{esc(det["name"])}">{esc(det["name"])}</a>'
+                    f'{("<div class=small>" + esc(det["summary"]) + "</div>") if det["summary"] else ""}</td></tr>')
+    build_card = (f'<div class="card"><div class="card-h"><h2>Build and checks</h2></div><table>{"".join(rows)}</table></div>')
+    if decisions:
+        dec = "<table>" + "".join(f"<tr><td class='nw'><b>{esc(i)}</b></td><td>{esc(t)}</td>"
+                                  f"<td class='nw'>{pill(s, 'good' if s.lower() == 'accepted' else '')}</td></tr>"
+                                  for i, t, s in decisions) + "</table>"
+    else:
+        dec = '<div class="empty">No decisions recorded.</div>'
+    dec_card = (f'<div class="card"><div class="card-h"><h2>Decisions</h2><span class="aside">docs/DECISIONS.md</span></div>{dec}</div>')
+    out.append(f'<div class="cols">{build_card}{dec_card}</div>')
 
     # Measurements
-    out.append("<h2>Measurements</h2>" + measurement_charts(meas))
+    out.append('<h2 style="margin:24px 0 10px;font-size:15px">Measurements</h2>' + measurement_charts(meas))
 
-    # Decisions
-    out.append("<h2>Decisions</h2>")
-    if decisions:
-        out.append("<table>" + "".join(f"<tr><td><b>{esc(i)}</b></td><td>{esc(t)}</td><td class='muted small'>{esc(s)}</td></tr>"
-                                       for i, t, s in decisions) + "</table>")
-    else:
-        out.append('<p class="muted">No decisions recorded.</p>')
-
-    # Git
-    out.append(f"<h2>Repository</h2><p>Branch <code>{esc(gi['branch'])}</code> · working tree "
-               + (pill("clean", "good") if not gi["status"] else pill(f"{len(gi['status'])} changed", "warn")) + "</p>")
+    # Repository
+    tree = pill("clean", "good") if not gi["status"] else pill(f"{len(gi['status'])} changed", "warn")
+    repo = f'<div class="card" style="margin-top:16px"><div class="card-h"><h2>Repository</h2>{tree}' \
+           f'<span class="aside">branch <code>{esc(gi["branch"])}</code> · last {len(gi["commits"])} commits</span></div>'
     if gi["status"]:
-        out.append("<pre>" + esc("\n".join(gi["status"])) + "</pre>")
-    out.append("<table>" + "".join(f"<tr><td><code>{esc(h)}</code></td><td class='muted small'>{esc(d)}</td><td>{esc(s)}</td></tr>"
-                                   for h, d, s in gi["commits"]) + "</table>")
-    out.append(f'<p class="muted small">Generated from the repository at {esc(root)} on each request.</p>')
-    return page("brewbot status", "".join(out))
+        repo += f'<div class="card-b"><pre>{esc(chr(10).join(gi["status"]))}</pre></div>'
+    repo += ("<table>" + "".join(f"<tr><td class='nw'><code>{esc(h)}</code></td><td>{esc(sub)}</td>"
+                                 f"<td class='muted small nw r'>{esc(d)}</td></tr>" for h, d, sub in gi["commits"])
+             + "</table></div>") if gi["commits"] else '<div class="empty">No git history.</div></div>'
+    out.append(repo)
+    out.append(f'<p class="faint small">Generated from the repository at {esc(root)}.</p>')
+    return page("brewbot status", "".join(out), STATUS_JS, active="status")
 
 
-def verdict_pill(entry: str) -> str:
-    v = entry.split("|", 1)[0].strip()
-    kind = {"PASS": "good", "FAIL": "bad", "NOT RUN": "warn"}.get(v)
-    return pill(v, kind) if kind else ""
+# Marks the page as freshly generated in the top bar; the page itself is static.
+STATUS_JS = "const c=document.getElementById('clock');c.className='ok';c.textContent='generated '+new Date().toLocaleTimeString();"

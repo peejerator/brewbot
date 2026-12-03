@@ -19,6 +19,9 @@ complete
 - AC-8: `/status` from `scripts/statuspage.py`.
 - AC-9: `docs/research/measurements.csv` backfilled; `scripts/record-measurement.py`.
 - AC-10, AC-11: 33 unit tests in `tests/`; `runs/` ignored; `AGENTS.md` updated (76 lines).
+- Review FAIL follow-up (P2, AC-7): `scripts/serve.py` `NAME_RE` now accepts every name the runner's `--label` accepts (`[A-Za-z0-9._-]`), excluding `.` and `..`; regression tests for `-review`, `.review` and `.` labels and for dot-name rejection (35 tests).
+- Review FAIL follow-up (AC-2 contract mismatch): the documented launch commands (`AGENTS.md`, `README.md`, `scripts/determinism-check.sh`) add `-XX:-UsePerfData`, so the JVM no longer creates `/tmp/hsperfdata_<user>/<pid>`; recorded in `docs/research/observability.md`. TASK.md not changed.
+- UI redesign at the user's request (2026-12-02, "the UI looks horrible"): shared stylesheet in `scripts/statuspage.py` (top bar with active tab, cards, stat tiles, icon+label status badges, selected light and dark themes); batch view with stat tiles, outcome progress bar, game tiles with life bars; game view with player panels, life chart with crosshair tooltip, turn list with life deltas and typed log lines; determinism view with stat tiles; status page with headline tiles, per-criterion verdict chips (validation and review), review findings, measurement bars per unit.
 
 ## Current working area
 
@@ -53,6 +56,10 @@ complete
 - PASS | `scripts/record-measurement.py runs/review-browser-1796264576834 --dry-run` and measurement unit tests | three throughput rows; temporary CSV appends and unfinished-run refusal pass; 18 repository backfill rows checked against engine-spike.md; AC-9 | Pi 5 | reviewer
 - PASS | `git check-ignore runs/x`; `wc -l AGENTS.md`; complete base-to-HEAD diff inspection | runs ignored, AGENTS.md 76 lines with required commands; AC-11 | repository | reviewer
 - PASS | `git diff 80e8e33c65b9e44648be409c1940ba79e9fa455f -- vendor/forge docs/AGENT_PROTOCOL.md docs/PROMPTS.md .githooks .agents/skills .claude/skills docs/DECISIONS.md`; `git -C vendor/forge status --short` | both empty; AC-12 | repository | reviewer
+- PASS | AC-7 label fix: `python3 -m unittest discover tests` | 35 tests OK, including `-review.jsonl`, `.review.jsonl` and `..jsonl` served by `/api/tail` and the game route, and `.`/`..` rejected | Python 3.13.5 | implementer
+- PASS | AC-7: `--events runs/ui-check --label -review --games 20 --threads 4`, pages in headless Chromium (playwright-core), light and dark | live and finished batch, game view of `-review.jsonl`, determinism view, run list and status page render with no page errors; screenshots inspected | Pi 5, Chromium 1234 | implementer
+- PASS | AC-2: `strace -f -e trace=openat,creat,mkdir,mkdirat,rename,renameat,renameat2,unlink,unlinkat java -XX:+DisableExplicitGC -XX:-UsePerfData -jar ... --seed 1 --games 1` | exit 0, stdout formats unchanged; no hsperfdata file; no file created or opened for writing outside `~/.forge`/`~/.cache/forge` except `/proc/self/coredump_filter` | Pi 5, Temurin 17.0.21 | implementer
+- PASS | `scripts/determinism-check.sh` with `-XX:-UsePerfData` | `determinism: PASS (10 seeds)` (exit code not captured), events in `runs/determinism-20261202-225318/`; AC-5 | Pi 5 | implementer
 
 ## Review
 
@@ -85,12 +92,13 @@ Findings:
 
 ## Exact next steps
 
-1. User commits the staged work, then runs the `review` skill in a different agent.
+1. User commits the staged work, then runs the `review` skill in a different agent for a re-review of the two findings and the UI redesign.
 2. Reviewer: open the views in a real browser on the tailnet (`scripts/serve.py`, then `http://100.112.206.5:8000/`) while a run is in progress.
 
 ## Blockers / open questions
 
-- Not verified in a real browser (none installed on the Pi): the page scripts were run in node against the live server with a stub DOM, so layout and CSS were not seen.
+- AC-2 was met by changing the documented launch command (`-XX:-UsePerfData`), one of the two options the review named; the other, treating JVM runtime files as outside AC-2, is the user's call and was not taken.
+- The redesign was checked in headless Chromium only, not on a tailnet client's browser.
 - Not exercised for real: the fallback when `tailscale` is unavailable (unit test with a stubbed lookup only) and `--host ::` (IPv6 path untested).
 - The `Match Duration` exclusion matches Forge's English log text; another Forge locale would need its prefix added (`docs/research/observability.md`).
 

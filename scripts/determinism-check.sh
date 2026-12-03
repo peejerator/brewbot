@@ -18,7 +18,7 @@ fail=0
 for seed in $(seq "$first" $((first + 9))); do
   out=()
   for run in 1 2; do
-    line=$(java -XX:+DisableExplicitGC -jar "$jar" --deck-a "$deck_a" --deck-b "$deck_b" --seed "$seed" --games 1 \
+    line=$(java -XX:+DisableExplicitGC -XX:-UsePerfData -jar "$jar" --deck-a "$deck_a" --deck-b "$deck_b" --seed "$seed" --games 1 \
         --events "$run_dir" --label "seed$seed-run$run" 2>/dev/null \
       | grep '^game=' | sed -E 's/ ms=[0-9]+//') || true
     out+=("$line")

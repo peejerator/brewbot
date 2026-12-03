@@ -6,6 +6,7 @@ import tempfile
 import threading
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -45,6 +46,9 @@ class ServerTest(unittest.TestCase):
         write_jsonl(cls.runs / "batch-1" / "a.jsonl", run_events(games=3), partial='{"type":"turn","t":1')
         write_jsonl(cls.runs / "determinism-20261202-000000" / "seed1-run1.jsonl", run_events(seed=1))
         (cls.runs / "determinism-20261202-000000" / "determinism.log").write_text("SAME\n")
+        # Labels the runner accepts (Main.java: [A-Za-z0-9._-]{1,100}) may start with '-' or '.'.
+        for label in ("-review", ".review", "."):
+            write_jsonl(cls.runs / "labels" / f"{label}.jsonl", run_events(games=2))
         cls.srv = serve.make_server("127.0.0.1", 0, cls.runs)
         cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
         threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
@@ -79,6 +83,22 @@ class ServerTest(unittest.TestCase):
                   "run=nope&file=a.jsonl"):
             self.assertEqual(self.get("/api/tail?" + q)[0], 404, q)
         self.assertEqual(self.get("/api/tail?run=batch-1&file=a.jsonl&offset=99999999")[0], 409)
+
+    def test_labels_starting_with_dash_or_dot_are_served(self):
+        _, _, body = self.get("/api/files?run=labels")
+        files = json.loads(body)["files"]
+        self.assertEqual(sorted(files), ["-review.jsonl", "..jsonl", ".review.jsonl"])
+        for name in files:
+            q = urllib.parse.quote(name)
+            status, _, body = self.get(f"/api/tail?run=labels&file={q}&offset=0")
+            self.assertEqual(status, 200, name)
+            self.assertEqual(json.loads(body.splitlines()[0])["type"], "run_start")
+            self.assertEqual(self.get(f"/run/labels/game?file={q}&game=1")[0], 200, name)
+
+    def test_dot_names_are_not_runs_or_files(self):
+        for q in ("run=.&file=a.jsonl", "run=..&file=a.jsonl", "run=batch-1&file=.", "run=batch-1&file=.."):
+            self.assertEqual(self.get("/api/tail?" + q)[0], 404, q)
+        self.assertEqual(self.get("/api/files?run=..")[0], 404)
 
     def test_run_list(self):
         status, _, body = self.get("/api/runs")
