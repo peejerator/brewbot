@@ -180,6 +180,15 @@ dialog .track .lo { background:var(--raised); }
 .wk .bar2 { height:8px; border-radius:4px; background:var(--sunk); overflow:hidden; } .wk .bar2 i { display:block; height:100%; background:var(--good); border-radius:4px; }
 .wk .val { color:var(--muted); font-variant-numeric:tabular-nums; } .wk .val b { color:var(--ink); }
 .plate.full { grid-column:1 / -1; }
+.art:not(.hastog) .zoom { display:none; } /* the whole box opens larger; no corner icon over the criteria */
+.plate.full .plot { height:210px; }
+.plate .t, .sh { flex-wrap:wrap; }
+.mini .frame { position:relative; }
+@media (max-width:600px) {
+  .mtg { aspect-ratio:auto; padding-bottom:30px; } .mtg .frame { height:auto; gap:8px; grid-template-rows:auto 250px auto auto; }
+  .mini .turn { position:absolute; z-index:2; right:7px; top:31px; } .mini .bar .nm { overflow:visible; }
+  .plate .t .key, .sh .key { order:3; width:100%; margin-left:0; }
+}
 @media (max-width:860px) { .below { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:860px) {
   .hero { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "card" "rest"; grid-template-rows:none; gap:24px; padding-top:24px; }
@@ -247,7 +256,7 @@ C.pace = (el, W, H, big) => {
   g += `<path d="${d} L${sx(xm)},${sy(0)} Z" fill="var(--gold)" fill-opacity=".22"/><path d="${d}" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round"/>`;
   g += `<line x1="${L}" x2="${W - R}" y1="${sy(S.mean)}" y2="${sy(S.mean)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W - R}" y="${sy(S.mean) - 7}" text-anchor="end" style="fill:var(--ink)" font-weight="700">mean ${S.mean.toFixed(2)}</text>`;
   const step = xm / 60 > (big ? 8 : 3) ? 120 : 60;
-  for (let x = 0; x <= xm; x += step) g += `<text x="${sx(x)}" y="${H - 4}" text-anchor="${x ? 'middle' : 'start'}">${x / 60} min</text>`;
+  for (let x = 0; x <= xm; x += step) g += `<text x="${sx(x)}" y="${H - 4}" text-anchor="${x ? (sx(x) > W - R - 24 ? 'end' : 'middle') : 'start'}">${x / 60} min</text>`;
   el.innerHTML = g + '</svg>';
 };
 C.spark = (el, W, H) => { const s = JSON.parse(el.dataset.s), n = s.length, sx = i => 4 + i / (n - 1) * (W - 8), sy = v => 6 + (1 - v / 20) * (H - 12);

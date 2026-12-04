@@ -192,6 +192,15 @@ dialog .track .lo { background:var(--raised); }
 .wk .bar2 { height:8px; border-radius:4px; background:var(--sunk); overflow:hidden; } .wk .bar2 i { display:block; height:100%; background:var(--good); border-radius:4px; }
 .wk .val { color:var(--muted); font-variant-numeric:tabular-nums; } .wk .val b { color:var(--ink); }
 .plate.full { grid-column:1 / -1; }
+.art:not(.hastog) .zoom { display:none; } /* the whole box opens larger; no corner icon over the criteria */
+.plate.full .plot { height:210px; }
+.plate .t, .sh { flex-wrap:wrap; }
+.mini .frame { position:relative; }
+@media (max-width:600px) {
+  .mtg { aspect-ratio:auto; padding-bottom:30px; } .mtg .frame { height:auto; gap:8px; grid-template-rows:auto 250px auto auto; }
+  .mini .turn { position:absolute; z-index:2; right:7px; top:31px; } .mini .bar .nm { overflow:visible; }
+  .plate .t .key, .sh .key { order:3; width:100%; margin-left:0; }
+}
 @media (max-width:860px) { .below { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:860px) {
   .hero { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "card" "rest"; grid-template-rows:none; gap:24px; padding-top:24px; }
@@ -280,7 +289,8 @@ C.trend = (el, W, H, big) => {
 
 # The dialog also opens a larger HTML view when the source carries one in a <template class="big">.
 JS = (H.JS.replace("zb.innerHTML = p.innerHTML;", "zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p.innerHTML;")
-        .replace("// HTML charts (rows of tracks)", JS_ADD + "// HTML charts (rows of tracks)"))
+        .replace("// HTML charts (rows of tracks)", JS_ADD + "// HTML charts (rows of tracks)")
+        .replace("text-anchor=\"${x ? 'middle' : 'start'}\">${x / 60} min", "text-anchor=\"${x ? (sx(x) > W - R - 24 ? 'end' : 'middle') : 'start'}\">${x / 60} min"))
 
 # The page and header are F's; only the shell around the card changes.
 top = H.top
