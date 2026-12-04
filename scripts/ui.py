@@ -339,6 +339,13 @@ details.files { overflow:hidden; } .scroll { max-width:100%; }
 [hidden] { display:none !important; }
 .nochart { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:12px; color:var(--muted); font-size:14px; }
 .live.err { color:var(--bad); } .live:empty { display:none; }
+/* pointer tracing: crosshair and one tooltip per chart */
+.tip { position:absolute; z-index:6; pointer-events:none; min-width:120px; padding:7px 11px 8px; border-radius:10px; background:var(--raised); color:var(--ink);
+  box-shadow:0 0 0 1px var(--line2), 0 8px 22px #0003; font-size:13px; line-height:1.35; white-space:nowrap; }
+.tip .tt { color:var(--muted); font-size:12.5px; margin-bottom:3px; } .tip .tf { color:var(--muted); font-size:12px; margin-top:4px; }
+.tip > div:not(.tt):not(.tf) { display:flex; align-items:center; gap:7px; } .tip i { width:12px; height:3px; border-radius:2px; flex:none; }
+.tip i.nk { background:color-mix(in srgb, var(--ink) 16%, transparent); height:8px; } .tip b { font-weight:800; font-variant-numeric:tabular-nums; } .tip span { color:var(--muted); }
+.plot { touch-action:pan-y; }
 .empty { padding:24px 0; color:var(--muted); }
 """
 
@@ -371,6 +378,8 @@ C.wr = (el, W, H, big, d) => {
   g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
   g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${lead} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
   g += side(ex + 10, T + 12, H - B - 4, ey);
+  el._hov = { T, B, xs: pts.map(p => sx(p[0])), at: i => { const p = pts[i]; return { title: `After ${p[0]} decisive games`, dots: [[sy(p[1]), 'var(--ink)']],
+    rows: [['var(--ink)', `${Math.round(p[1] * 100)}%`, 'A share'], ['', `${Math.round(p[2] * 100)}–${Math.round(p[3] * 100)}%`, '95% range']] }; } };
   const wide = big && W > 640;
   g += `<text x="${L}" y="${H - 4}">${wide ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
   if (wide) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
@@ -395,6 +404,10 @@ C.lead = (el, W, H, big, d) => {
   g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="${ex + 10}" y="${ey + 4}" style="fill:${col}" font-weight="800">${e > 0 ? 'A +' + e : e < 0 ? 'B +' + (-e) : 'level'}</text>`;
   g += side(ex + 10, T + 12, H - B - 4, ey);
   g += `<text x="${L}" y="${H - 4}">${big ? 'games played' : '0'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${fin}</text>`;
+  el._hov = { T, B, xs: pts.slice(1).map(p => sx(p[0])), at: i => { const v = pts[i + 1][1], r = order[i];
+    return { title: `After game ${i + 1}`, dots: [[sy(v), v > 0 ? 'var(--a)' : v < 0 ? 'var(--b)' : 'var(--ink)']],
+      rows: [[v > 0 ? 'var(--a)' : v < 0 ? 'var(--b)' : 'var(--ink)', v > 0 ? 'A +' + v : v < 0 ? 'B +' + (-v) : 'level', 'lead'],
+             [r[0] === 'A' ? 'var(--a)' : r[0] === 'B' ? 'var(--b)' : '', r[0] === 'A' || r[0] === 'B' ? r[0] + ' won' : String(r[0]), r[1] != null ? `game ${i + 1}, ${r[1]} turns` : `game ${i + 1}`]] }; } };
   el.innerHTML = g + '</svg>';
 };
 // Finished games by length in two-turn bins: A wins above the line, B wins below. d.hist: [[from, A, B], ...].
@@ -408,6 +421,8 @@ C.len = (el, W, H, big, d) => {
     if (b[2]) g += `<rect x="${x}" y="${mid + 1}" width="${w}" height="${b[2] / mx * half}" rx="2" fill="var(--b)"><title>${b[0]}–${b[0] + 1} turns: ${b[2]} B wins</title></rect>`;
     if ((b[0] - bins[0][0]) % (W < 420 ? 12 : big ? 4 : 8) === 0) g += `<text x="${x + w / 2}" y="${H - 4}" text-anchor="middle">${b[0]}</text>`; });
   g += `<line class="zero" x1="${L}" x2="${W - R}" y1="${mid + .5}" y2="${mid + .5}"/>`;
+  el._hov = { T, B, band: bw, xs: bins.map((b, i) => L + i * bw + bw / 2), at: i => { const b = bins[i];
+    return { title: `${b[0]}–${b[0] + 1} turns`, rows: [['var(--a)', String(b[1]), 'A wins'], ['var(--b)', String(b[2]), 'B wins']] }; } };
   g += `<text x="${W - R}" y="${T - 6}" text-anchor="end" style="fill:var(--a)" font-weight="700">A · median ${d.medA ?? '–'}</text>`;
   g += `<text x="${W - R}" y="${H - B - 2}" text-anchor="end" style="fill:var(--b)" font-weight="700">B · median ${d.medB ?? '–'}</text>`;
   el.innerHTML = g + '</svg>';
@@ -422,6 +437,8 @@ C.pace = (el, W, H, big, d) => {
   let g = '<svg role="img" aria-label="Games finished per second over the run">';
   for (const v of yt) g += `<line class="rule" x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L - 7}" y="${sy(v) + 4}" text-anchor="end">${v}</text>`;
   g += `<path d="${p} L${sx(xm)},${sy(0)} Z" fill="var(--gold)" fill-opacity=".22"/><path d="${p}" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linejoin="round"/>`;
+  el._hov = { T, B, band: 0, xs: P.map((p, i) => sx(((i ? P[i - 1][0] : 0) + p[0]) / 2)), at: i => { const a = i ? P[i - 1][0] : 0, b = P[i][0], u = x => mins ? `${+(x / 60).toFixed(1)} min` : `${Math.round(x)} s`;
+    return { title: `${u(a)} – ${u(b)}`, dots: [[sy(P[i][1]), 'var(--gold)']], rows: [['var(--gold)', P[i][1].toFixed(2), 'games/s'], ...(d.mean ? [['var(--ink)', d.mean.toFixed(2), 'run mean']] : [])] }; } };
   if (d.mean) g += `<line x1="${L}" x2="${W - R}" y1="${sy(d.mean)}" y2="${sy(d.mean)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W - R}" y="${sy(d.mean) - 7}" text-anchor="end" style="fill:var(--ink)" font-weight="700">mean ${d.mean.toFixed(2)}</text>`;
   const unit = mins ? 60 : 1, step = tick(0, xm / unit, big ? 8 : 3)[1] * unit || xm;
   for (let x = 0; x <= xm + 1e-9; x += step) g += `<text x="${sx(x)}" y="${H - 4}" text-anchor="${x ? (sx(x) > W - R - 24 ? 'end' : 'middle') : 'start'}">${+(x / unit).toFixed(1)} ${mins ? 'min' : 's'}</text>`;
@@ -447,6 +464,11 @@ C.life = (el, W, H, big, d) => {
   if (d.live) g += `<line x1="${ex}" x2="${ex}" y1="${T}" y2="${H - B}" stroke="var(--good)" stroke-dasharray="3 3"/>`;
   g += `<text x="${L}" y="${H - 4}">${big ? 'turn 0' : '0'}</text><text x="${ex}" y="${H - 4}" text-anchor="middle">${n}</text>`;
   if (big) for (const v of tick(0, n, 6)) if (v > 1 && v < n - 1) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
+  if (d.sel != null) { const s = P.findIndex(p => p[0] === d.sel); if (s > 0) g += `<rect x="${sx(P[s - 1][0])}" y="${T}" width="${sx(P[s][0]) - sx(P[s - 1][0])}" height="${H - T - B}" fill="var(--gold)" fill-opacity=".16"/>`
+    + `<line x1="${sx(P[s][0])}" x2="${sx(P[s][0])}" y1="${T}" y2="${H - B}" stroke="var(--gold)" stroke-width="2"/>`; }
+  el._hov = { T, B, pick: d.pick, xs: P.slice(1).map(p => sx(p[0])), at: i => { const p = P[i + 1], q = P[i], dl = k => p[k] - q[k];
+    const row = (k, nm) => [`var(--${nm.toLowerCase()})`, String(p[k]), `${nm}${dl(k) ? ` (${dl(k) > 0 ? '+' : '−'}${Math.abs(dl(k))})` : ''}`];
+    return { title: `After turn ${p[0]}${d.active && d.active[i] ? `, ${d.active[i]}'s turn` : ''}`, dots: [[sy(p[1]), 'var(--a)'], [sy(p[2]), 'var(--b)']], rows: [row(1, 'A'), row(2, 'B')] }; } };
   el.innerHTML = g + '</svg>';
 };
 // Recorded throughput per run (measurements.csv), one line per thread count; a run more than 10% slower than
@@ -468,13 +490,44 @@ C.trend = (el, W, H, big, d) => {
   P.forEach((p, i) => { if (!i) return; const drops = S.map(s => p[1][s[0]] != null && P[i - 1][1][s[0]] ? 1 - p[1][s[0]] / P[i - 1][1][s[0]] : 0), dr = Math.max(...drops); if (dr <= .1) return;
     g += `<rect x="${sx(i) - 9}" y="${T}" width="18" height="${H - T - B}" rx="4" fill="var(--bad)" fill-opacity=".12"><title>${p[0]}: ${Math.round(dr * 100)}% slower than the run before</title></rect>`
       + `<text x="${sx(i)}" y="${T - 4}" text-anchor="middle" style="fill:var(--bad)" font-weight="800">−${Math.round(dr * 100)}%</text>`; });
+  el._hov = { T, B, xs: P.map((p, i) => sx(i)), at: i => ({ title: P[i][0], dots: S.filter(s => P[i][1][s[0]] != null).map(s => [sy(P[i][1][s[0]]), s[2]]),
+    rows: S.filter(s => P[i][1][s[0]] != null).map(s => [s[2], String(P[i][1][s[0]]), `${s[1]}, games/s`]) }) };
   P.forEach((p, i) => { if (big ? (i === 0 || p[0] !== P[i - 1][0]) : (i === 0 || i === n - 1)) g += `<text x="${sx(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p[0]}</text>`; });
   el.innerHTML = g + '</svg>';
 };
 
-function redraw(el){ const W = el.clientWidth, H = el.clientHeight; if (W && H && C[el._kind]) C[el._kind](el, W, H, !!el._big, el._d || {}); }
+function redraw(el){ const W = el.clientWidth, H = el.clientHeight; el._hov = null; if (W && H && C[el._kind]) { C[el._kind](el, W, H, !!el._big, el._d || {}); if (el._hx != null) trace(el, el._hx); } }
+// Pointer tracing: a chart sets el._hov = { xs: [x of each data position], at(i) -> { title, rows: [[colour, value, label]], dots: [[y, colour]] },
+// T, B (plot top and bottom margins), band (width of a highlighted column, for bars), pick(i) (optional: a click selects position i) }.
+// A crosshair snaps to the nearest position and one tooltip lists every series there.
+function near(h, x){ let b = 0; h.xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(h.xs[b] - x)) b = i; }); return b; }
+function trace(el, x){
+  const h = el._hov, svg = el.querySelector(':scope > svg'); el.querySelector(':scope > .tip')?.remove(); svg?.querySelector('.hov')?.remove();
+  if (!h || !h.xs.length || !svg) return;
+  const i = near(h, x), px = h.xs[i], W = el.clientWidth, H = el.clientHeight, a = h.at(i), NS = 'http://www.w3.org/2000/svg';
+  const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'hov');
+  const mk = (t, at) => { const n = document.createElementNS(NS, t); for (const k in at) n.setAttribute(k, at[k]); g.appendChild(n); };
+  if (h.band) mk('rect', { x: px - h.band / 2, y: h.T || 0, width: h.band, height: H - (h.T || 0) - (h.B || 0), fill: 'var(--ink)', 'fill-opacity': .07 });
+  else mk('line', { x1: px, x2: px, y1: h.T || 0, y2: H - (h.B || 0), stroke: 'var(--ink)', 'stroke-opacity': .45, 'stroke-width': 1 });
+  for (const [y, c] of a.dots || []) mk('circle', { cx: px, cy: y, r: 5, fill: c, stroke: 'var(--surface)', 'stroke-width': 2 });
+  svg.appendChild(g);
+  const tip = document.createElement('div'); tip.className = 'tip';
+  const hd = document.createElement('div'); hd.className = 'tt'; hd.textContent = a.title; tip.appendChild(hd);
+  for (const [c, v, l] of a.rows || []) { const r = document.createElement('div'), k = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span');
+    if (c) k.style.background = c; else k.className = 'nk'; b.textContent = v; s.textContent = l; r.append(k, b, s); tip.appendChild(r); }
+  if (h.pick) { const f = document.createElement('div'); f.className = 'tf'; f.textContent = 'Click to show this turn'; tip.appendChild(f); }
+  el.appendChild(tip);
+  const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - tw, px + 14 + tw > W ? px - 14 - tw : px + 14)) + 'px'; tip.style.top = (h.T || 0) + 'px';
+}
+function untrace(el){ el._hx = null; el.querySelector(':scope > .tip')?.remove(); el.querySelector(':scope > svg .hov')?.remove(); }
+function hoverable(el){
+  if (el._hl) return; el._hl = true;
+  el.addEventListener('pointermove', e => { if (!el._hov) return; el._hx = e.clientX - el.getBoundingClientRect().left; trace(el, el._hx); });
+  el.addEventListener('pointerleave', () => untrace(el));
+  el.addEventListener('click', e => { const h = el._hov; if (!h || !h.pick || !h.xs.length) return; e.stopPropagation(); h.pick(near(h, e.clientX - el.getBoundingClientRect().left)); }, true);
+}
 // Draws (or redraws with new data) one chart and keeps it sized to its element.
-function chart(el, kind, data){ if (!el) return; el._kind = kind; el._d = data; if (!el._ro) { el._ro = new ResizeObserver(() => redraw(el)); el._ro.observe(el); } redraw(el); }
+function chart(el, kind, data){ if (!el) return; el._kind = kind; el._d = data; hoverable(el); if (!el._ro) { el._ro = new ResizeObserver(() => redraw(el)); el._ro.observe(el); } redraw(el); }
 
 // Any .chart opens larger: JS charts are redrawn at dialog size, HTML charts (or a <template class="big">) are copied in.
 const dlg = document.getElementById('zoom'), zb = document.getElementById('zb'); let zro = null;
@@ -482,8 +535,8 @@ function open(tile){
   if (!dlg) return;
   const p = tile.querySelector('.plot'); document.getElementById('zt').textContent = tile.dataset.title || '';
   document.getElementById('zk').innerHTML = tile.querySelector('.key')?.innerHTML || '';
-  zb.innerHTML = ''; zb.style.height = ''; zro?.disconnect(); zro = null;
-  if (p && p._kind) { zb._kind = p._kind; zb._d = p._d; zb._big = true; dlg.showModal(); zro = new ResizeObserver(() => redraw(zb)); zro.observe(zb); }
+  zb.innerHTML = ''; zb.style.height = ''; zb._hov = null; zb._hx = null; zro?.disconnect(); zro = null;
+  if (p && p._kind) { zb._kind = p._kind; zb._d = p._d; zb._big = true; hoverable(zb); dlg.showModal(); zro = new ResizeObserver(() => redraw(zb)); zro.observe(zb); }
   else { zb._kind = null; zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p?.innerHTML || ''; zb.style.height = 'auto'; dlg.showModal(); }
 }
 const HK = { wr: '<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span><span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>',
@@ -498,7 +551,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.chart[tabindex]')) { e.preventDefault(); open(e.target); } });
 dlg?.querySelector('.close').addEventListener('click', () => dlg.close());
 dlg?.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-dlg?.addEventListener('close', () => { zro?.disconnect(); zro = null; });
+dlg?.addEventListener('close', () => { zro?.disconnect(); zro = null; untrace(zb); });
 // Charts whose data the server wrote into the page: <div class="plot" data-chart="trend" data-src="id of a JSON script">.
 document.querySelectorAll('[data-chart]').forEach(el => chart(el, el.dataset.chart, JSON.parse(document.getElementById(el.dataset.src)?.textContent || '{}')));
 return { chart, tick, wilson };

@@ -24,6 +24,10 @@ validating
 - AC-2: pages follow `r2-*`. Differences: the batch headline says "won the run" (mockup "won the sweep"; a batch is not always a sweep) and the type line says "Batch — N games"; the status card is named after the git branch (TASK.md has no title); the status trend groups measurements.csv rows into runs by date and source, uses `throughput_after10_threadsN` (else `throughput_threadsN`), and says so in place of a chart until there are two runs; the win-rate range widens past 15–85% when the line goes further (found with a real 85% matchup); "A ahead"/"B ahead" labels are left out where they would overlap the end label; at most 8 games in play are shown, with "and N more"; the games-by-worker rows size to each file's game count (mockup: always 50).
 - AC-3: routes, query parameters and /api/* unchanged (no handler or API code changed besides page bodies); batch, determinism and game views poll every 1000 ms and the run list every 2000 ms through the same `Tailer` (only appended bytes).
 - AC-5: contrast pairs of `ui.py` (light / dark): ink on bg 15.1 / 16.4; muted on bg 5.97 / 8.18; muted on art 6.85 / 7.74; A on bg 5.52 / 7.45; B on bg 5.92 / 7.82; A on art 6.34 / 7.04; B on art 6.80 / 7.40; good on bg 4.52 / 8.25; bad on bg 5.07 / 6.21; ink on raised 17.7 / 14.0; muted on box 6.45 / 7.45; bad on box 5.48 / 5.65; on-colour on good 5.27 / 8.25, on warn 5.00 / 9.88, on bad 5.91 / 6.21; muted on sunk 5.55 / 6.73; log cast label 5.75 / 11.0; collector on border 11.9 / 13.0.
+- Additions requested by the user on 2026-12-04 after the implementation commit ("when looking at a game it would be nice to visually go through each turn rather than just reading the logs"; "use the mouse to trace the graphs"). Both are new presentation features beyond Context decision 6, derived only from existing event data (no new data sources, routes or API changes):
+  - Pointer tracing (`scripts/ui.py`): every chart (win rate, lead, game length, pace, life, throughput trend) sets a hover descriptor; one shared layer draws a crosshair snapped to the nearest data position (a column highlight for the length bars), dots on each series, and one tooltip listing every series there (text via `textContent`). Works in the art box, plates and the enlarged dialog, and survives each poll's redraw. A chart may also take `pick(i)` so a click selects a position (used by the replay timeline).
+  - Turn replay (`scripts/serve.py`, game page, a section between the hero and the turn log): first/previous/play/next/last controls, arrow keys, play at 1.2 s per turn, and a life timeline to trace and click; the table shows B across and A near, each with life and its change, hand/library/graveyard piles, permanents as small cards (new this turn in gold, attackers tilted toward the opponent, blockers and damage badged, auras with their host), lands grouped by name with basic-land pips, and what left play; between them the turn's actions as chips (land, cast, attack, block, damage, died). A live game follows the latest turn until the user steps back; "Log lines" opens that turn in the log below.
+  - The board is rebuilt from the log lines (lands played, creature spells resolving, aura attachments, ids bound from combat and damage lines, "from Battlefield" zone changes), then reconciled with each turn's authoritative `battlefield` count: unnamed permanents show face down. Over the stored determinism runs: 9,171 of 9,203 permanents named, 32 face down (for example Undying returns, which the log does not show), none dropped.
 - AC-8: `AGENTS.md` names `scripts/ui.py`, `docs/mockups/` and `/mockups/`; 77 lines.
 
 ## Current working area
@@ -33,6 +37,9 @@ validating
 - `docs/mockups/`, `AGENTS.md`
 
 ## Validation
+
+- PASS | python3 -m unittest discover tests after the replay and tracing additions | 42 tests OK, includes ReplayTest (page markers; board reconstruction run in Node v20.19.2) | Pi 5 | implementer
+- PASS | Playwright (system Chromium) against a scratch serve.py on 127.0.0.1:8001: game page (seed3-run1 of determinism-20261202-230648) at 1280 px light and dark and 390 px: timeline tooltip, click-to-turn, step controls, board layout; hero life chart hover; a 30-game batch: hover on win rate, lead, game length, pace and the pace dialog; /status renders; no page errors; no horizontal scroll at 390 px | Pi 5 | implementer
 
 - PASS | python3 -m unittest discover tests | 40 tests OK after the implementation, includes MockupsTest (AC-6), RouteMatrixTest (AC-7) and the pages' no-external-resource check (AC-4) | Pi 5 | implementer
 - PASS | fetch /mockups/ and each mockup from scripts/serve.py, test_serve EXTERNAL regex | all 200, no external URLs (AC-4, all round-1 files through 1f) | Pi 5 | implementer
@@ -51,7 +58,7 @@ Outcome: none
 
 ## Exact next steps
 
-1. The user commits the implementation (staged).
+1. The user looks at a game page and a batch page, then commits the replay and tracing additions (staged).
 2. Independent review in another agent (recommended for standard work), then acceptance by the user.
 
 ## Blockers / open questions

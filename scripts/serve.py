@@ -12,11 +12,12 @@ ACLs are the access control. Pages:
 
   /                      runs in runs/ (live and past)
   /run/<id>              batch view, or determinism view for runs/determinism-*
-  /run/<id>/game?file=F&game=N   one game: life totals by turn and each turn's log lines
+  /run/<id>/game?file=F&game=N   one game: life totals by turn, a turn-by-turn replay of the board
+                                 (rebuilt from the log lines), and each turn's log lines
   /status                project status, rebuilt from the repository on each request
   /mockups/              design mockups: static files directly inside docs/mockups/
 
-Browsers poll about once a second and fetch only bytes appended since their last request
+Every chart traces the pointer (crosshair and tooltip). Browsers poll about once a second and fetch only bytes appended since their last request
 (/api/tail). Pages load nothing from outside this server.
 """
 
@@ -409,9 +410,125 @@ function logRow(l){
   const i = l.indexOf(': '), k = i > 0 && i < 24 ? l.slice(0, i) : '', t = k ? l.slice(i + 2) : l;
   return `<div class="ll ${KIND[k] || ''}"><span class="lk">${esc(k)}</span><span class="tx">${cards(t)}</span></div>`;
 }
+// Board after each turn, rebuilt from the log lines; the event's battlefield counts stay authoritative.
+function replay(turns, names){
+  const P = n => names.indexOf(n), board = [[], []], states = []; let pending = [];
+  const idn = /^(.+?) \((\d+)\)$/;
+  const find = (nm, id) => { for (const s of [0, 1]) { const c = board[s].find(c => c.id === id); if (c) return [s, c]; }
+    for (const s of [0, 1]) { const c = board[s].find(c => c.id == null && c.name === nm); if (c) { c.id = id; return [s, c]; } } return null; };
+  const list = s => s.replace(/\.$/, '').split(/, | and /).map(x => x.trim().match(idn)).filter(Boolean).map(m => [m[1], m[2]]);
+  for (const e of turns) {
+    for (const s of [0, 1]) for (const c of board[s]) { c.isNew = false; c.att = false; c.blk = false; c.dmg = 0; }
+    const acts = [], gone = [[], []];
+    const lines = e.log.flatMap(l => l.split('\n'));
+    let k = '';
+    for (const raw of lines) {
+      const i = raw.indexOf(': '); let t = raw;
+      if (i > 0 && i < 24) { k = raw.slice(0, i); t = raw.slice(i + 2); }  // continuation lines keep the previous key
+      let m;
+      if (k === 'Land' && (m = t.match(/^(\S+) played (.+) \((\d+)\)$/))) {
+        const s = P(m[1]); if (s < 0) continue; board[s].push({ name: m[2], id: m[3], land: true, isNew: true }); acts.push({ k: 'land', s, name: m[2] });
+      } else if (k === 'Add To Stack' && (m = t.match(/^(\S+) cast (.+?)(?: targeting \[(.*)\])?$/))) {
+        const s = P(m[1]); if (s < 0) continue; pending.push({ s, name: m[2] }); acts.push({ k: 'cast', s, name: m[2], target: m[3] ? m[3].replace(/ \(\d+\)/g, '') : '' });
+      } else if (k === 'Resolve Stack' && (m = t.match(/^([^()\[]+?) - (Creature|Artifact|Enchantment|Planeswalker|Legendary)\b\s*(.*)$/))) {
+        const j = pending.findIndex(p => p.name === m[1]); const s = j >= 0 ? pending[j].s : -1; if (j >= 0) pending.splice(j, 1);
+        if (s >= 0) { const pt = (m[3].match(/(\d+) \/ (\d+)/) || []).slice(1).join('/'); board[s].push({ name: m[1], id: null, pt, isNew: true }); }
+      } else if (k === 'Resolve Stack' && (m = t.match(/^(.+?) \((\d+)\) - Attach .+? \((\d+)\) to (.+?) \((\d+)\)\.?$/))) {
+        const j = pending.findIndex(p => p.name === m[1]); const s = j >= 0 ? pending[j].s : -1; if (j >= 0) pending.splice(j, 1);
+        if (s >= 0 && !find(m[1], m[2])) board[s].push({ name: m[1], id: m[2], aura: m[4], isNew: true });
+      } else if (k === 'Combat' && (m = t.match(/^(\S+) assigned (.+) to attack (\S+?)\.?$/))) {
+        const s = P(m[1]); const xs = list(m[2]); for (const [nm, id] of xs) { const f = find(nm, id); if (f) f[1].att = true; }
+        acts.push({ k: 'attack', s, names: xs.map(x => x[0]), target: m[3] });
+      } else if (k === 'Combat' && (m = t.match(/^(\S+) assigned (.+) to block (.+) \((\d+)\)\.?$/))) {
+        const s = P(m[1]); const xs = list(m[2]); for (const [nm, id] of xs) { const f = find(nm, id); if (f) f[1].blk = true; }
+        acts.push({ k: 'block', s, names: xs.map(x => x[0]), target: m[3] });
+      } else if (k === 'Damage' && (m = t.match(/^(.+?) \((\d+)\) deals (\d+) (combat |non-combat )?damage to (.+?)\.?$/))) {
+        const f = find(m[1], m[2]); const tm = m[5].match(idn); let ts = P(m[5]);
+        if (tm) { const g = find(tm[1], tm[2]); if (g) { g[1].dmg += +m[3]; ts = g[0]; } }
+        acts.push({ k: 'dmg', s: f ? f[0] : -1, name: m[1], n: +m[3], combat: m[4] === 'combat ', target: tm ? tm[1] : m[5], ts, player: !tm });
+      } else if (k === 'Zone Change' && (m = t.match(/^(.+?) \((\d+)\) was put into (\w+) from Battlefield/))) {
+        const f = find(m[1], m[2]); if (f) { board[f[0]].splice(board[f[0]].indexOf(f[1]), 1); gone[f[0]].push(f[1].name); }
+        acts.push({ k: 'die', s: f ? f[0] : -1, name: m[1], to: m[3] });
+      } else if (k === 'Life' && (m = t.match(/^(?:Life: )?(\S+) (-?\d+) > (-?\d+)$/))) {
+        acts.push({ k: 'life', s: P(m[1]), from: +m[2], to: +m[3] });
+      }
+    }
+    pending = [];  // spells resolve within the turn they are cast
+    // Reconcile with the authoritative count: drop unidentified creatures first, then the oldest; pad with unknown cards.
+    const st = e.players.map((p, s) => {
+      const want = p.battlefield; let cards = board[s];
+      while (cards.length > want) { let j = cards.findIndex(c => !c.land && c.id == null); if (j < 0) j = cards.findIndex(c => !c.land); if (j < 0) j = 0; cards.splice(j, 1); }
+      const unknown = Math.max(0, want - cards.length);
+      return { cards: cards.map(c => ({ ...c })), unknown, gone: gone[s] };
+    });
+    states.push({ turn: e.turn, active: e.active, players: e.players, sides: st, acts });
+  }
+  return states;
+}
+
+// ---- turn replay: the board after each turn, step by step
+const BASIC = { Mountain: 'pR', Forest: 'pG', Island: 'pU', Plains: 'pW', Swamp: 'pB' };
+const ACT = { land: ['◆', 'played'], cast: ['✦', 'cast'], attack: ['⚔', ''], block: ['⛊', ''], dmg: ['✸', ''], die: ['✕', ''] };
+function actChip(a, names){
+  const who = a.s === 0 || a.s === 1 ? a.s : -1, c = who < 0 ? 'n' : who ? 'b' : 'a', nm = who < 0 ? '' : `<b>${esc(names[who])}</b> `;
+  let t = '';
+  if (a.k === 'land') t = `${nm}played <span class="cn">${esc(a.name)}</span>`;
+  else if (a.k === 'cast') t = `${nm}cast <span class="cn">${esc(a.name)}</span>${a.target ? ` → ${esc(a.target)}` : ''}`;
+  else if (a.k === 'attack') t = `${a.names.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')} attack${a.names.length === 1 ? 's' : ''} ${esc(a.target)}`;
+  else if (a.k === 'block') t = `${a.names.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')} block${a.names.length === 1 ? 's' : ''} ${esc(a.target)}`;
+  else if (a.k === 'dmg') t = `<span class="cn">${esc(a.name)}</span> deals <b class="dn">${a.n}</b> to ${a.player ? `<b>${esc(a.target)}</b>` : `<span class="cn">${esc(a.target)}</span>`}`;
+  else if (a.k === 'die') t = `<span class="cn">${esc(a.name)}</span> ${a.to === 'Graveyard' ? 'died' : `went to ${esc(a.to.toLowerCase())}`}`;
+  else return '';
+  return `<li class="act ${a.k} s${c}"><span class="ai" aria-hidden="true">${ACT[a.k][0]}</span><span>${t}</span></li>`;
+}
+function permCard(c, s){
+  const st = [c.isNew ? 'new' : '', c.att ? 'att' : '', c.blk ? 'blk' : ''].filter(Boolean).join(' ');
+  const badges = (c.att ? '<i class="bd att" title="attacking">⚔</i>' : '') + (c.blk ? '<i class="bd blk" title="blocking">⛊</i>' : '') + (c.dmg ? `<i class="bd dmg" title="damage taken this turn">−${c.dmg}</i>` : '');
+  const tip = `${c.name}${c.pt ? ` ${c.pt}` : ''}${c.aura ? `, on ${c.aura}` : ''}${c.isNew ? ', new this turn' : ''}${c.att ? ', attacked' : ''}${c.blk ? ', blocked' : ''}${c.dmg ? `, took ${c.dmg} damage` : ''}`;
+  return `<div class="pc ${st}" title="${esc(tip)}"><span class="pn">${esc(c.name)}</span>${c.aura ? `<span class="on">on ${esc(c.aura)}</span>` : ''}${c.pt ? `<span class="pp">${esc(c.pt)}</span>` : ''}${badges}</div>`;
+}
+function sideHtml(st, s, prev, names, decks, live, active){
+  const side = st.sides[s], p = st.players[s], was = prev ? prev.players[s].life : 20, d = p.life - was;
+  const perms = side.cards.filter(c => !c.land), lands = {};
+  for (const c of side.cards.filter(c => c.land)) { const l = lands[c.name] ??= { n: 0, nw: 0 }; l.n++; if (c.isNew) l.nw++; }
+  const backs = (n, cls) => Array.from({ length: Math.min(n, 8) }, (_, k) => `<i class="cb" style="--i:${k}"></i>`).join('');
+  const zone = (k, n, cls) => `<div class="zn ${cls}" title="${n} card${n === 1 ? '' : 's'} in ${k}"><span class="stk">${n ? backs(n) : '<i class="cb none"></i>'}</span><span class="zc"><b>${n}</b> ${k}</span></div>`;
+  return `<div class="side s${s ? 'b' : 'a'}${active ? ' turn' : ''}" style="--pc:var(--${s ? 'b' : 'a'})">
+    <div class="seat"><div class="who"><b>${esc(names[s])}</b><span>${esc(decks[s] || '')}</span>${active ? '<span class="tag">active</span>' : ''}</div>
+      <div class="lf"><span class="v${p.life <= 0 ? ' dead' : ''}">${p.life}</span>${d ? `<span class="${d < 0 ? 'dn' : 'up'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}<small>life</small></div>
+      <div class="zns">${zone('hand', p.hand, 'zh')}${zone('library', p.library, 'zl')}${zone('graveyard', p.graveyard, 'zg')}</div></div>
+    <div class="field"><div class="perms">${perms.map(c => permCard(c, s)).join('')}${Array.from({ length: side.unknown }, () => '<div class="pc unk" title="A permanent the log does not name"><span class="pn">?</span></div>').join('')}${perms.length || side.unknown ? '' : '<span class="nil">no creatures or other permanents</span>'}</div>
+      <div class="lands">${Object.entries(lands).map(([n, l]) => `<span class="ld${l.nw ? ' new' : ''}" title="${esc(n)}: ${l.n}${l.nw ? `, ${l.nw} played this turn` : ''}"><i class="pip ${BASIC[n] || 'pN'}"></i>${esc(n)} <b>×${l.n}</b>${l.nw ? '<em>+1</em>' : ''}</span>`).join('') || '<span class="nil">no lands</span>'}</div>
+      ${side.gone.length ? `<div class="gone">left play: ${side.gone.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')}</div>` : ''}</div></div>`;
+}
 async function gameView(){
   const id = body.run, file = body.file, idx = +body.game, t = new Tailer(id, file);
   let g = { turns: [] }, start = null; const open = new Set(); let touched = false;
+  let sel = null, timer = null, states = [];  // sel: index into states, null follows the latest turn
+  const go = i => { if (!states.length) return; i = Math.max(0, Math.min(states.length - 1, i)); sel = i === states.length - 1 && !g.end ? null : i; drawReplay(); };
+  const cur = () => sel ?? states.length - 1;
+  const stop = () => { clearInterval(timer); timer = null; drawReplay(); };
+  const play = () => { if (timer) return stop(); if (cur() >= states.length - 1) go(0); timer = setInterval(() => { if (cur() >= states.length - 1) return stop(); go(cur() + 1); }, 1200); drawReplay(); };
+  $('#replay').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (!b) return; const v = b.dataset.go;
+    if (v === 'play') return play(); if (timer) stop();
+    if (v === 'log') { const d = $(`#turns details[data-turn="${states[cur()].turn}"]`); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
+    go(v === 'first' ? 0 : v === 'last' ? states.length - 1 : cur() + (+v)); });
+  document.addEventListener('keydown', e => { if (e.target.closest?.('input, textarea, select, dialog') || e.altKey || e.ctrlKey || e.metaKey || !states.length || $('#replay-s').hidden) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (timer) stop(); go(cur() + (e.key === 'ArrowLeft' ? -1 : 1)); } });
+  function drawReplay(){
+    if (!states.length) { show('replay-s', false); return; } show('replay-s', true);
+    const i = cur(), st = states[i], names = st.players.map(p => p.name), decks = names.map(n => start ? (n === 'A' ? start.deck_a : start.deck_b) : '');
+    const ai = names.indexOf(st.active), latest = i === states.length - 1;
+    put('rp-now', `<b>Turn ${st.turn}</b> <span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(st.active)}'s turn <span class="muted">· ${i + 1} of ${states.length}${latest && !g.end ? ' · following live' : ''}</span>`);
+    $('#rp-play').textContent = timer ? '❚❚' : '▶'; $('#rp-play').setAttribute('aria-label', timer ? 'Pause' : 'Play from here');
+    $('#replay').querySelector('[data-go="-1"]').disabled = $('#replay').querySelector('[data-go="first"]').disabled = i === 0;
+    $('#replay').querySelector('[data-go="1"]').disabled = $('#replay').querySelector('[data-go="last"]').disabled = latest;
+    UI.chart($('#rp-tl'), 'life', { life: states.map(s => [s.turn, s.players[0].life, s.players[1].life]), active: states.map(s => s.active), sel: st.turn, pick: j => { if (timer) stop(); go(j); } });
+    const acts = st.acts.map(a => actChip(a, names)).filter(Boolean);
+    put('rp-board', sideHtml(st, 1, states[i - 1], names, decks, !g.end, ai === 1)
+      + `<div class="mid"><ol class="acts">${acts.join('') || '<li class="act none"><span class="ai">·</span><span>Nothing cast, played or attacked.</span></li>'}</ol></div>`
+      + sideHtml(st, 0, states[i - 1], names, decks, !g.end, ai === 0));
+  }
   $('#hidephase').addEventListener('change', e => $('#turns').classList.toggle('nophase', e.target.checked));
   $('#turns').addEventListener('toggle', e => { const n = e.target.dataset.turn; if (n === undefined) return; touched = true; e.target.open ? open.add(n) : open.delete(n); }, true);
   function render(){
@@ -435,7 +552,7 @@ async function gameView(){
     put('c-pt', `<span class="a">${lives[0]}</span><span class="s">/</span><span class="b">${lives[1]}</span>`);
     put('c-col', esc(id));
     $('#c-art').closest('.chart').querySelector('.key').innerHTML = start ? `<span><i style="background:var(--a)"></i>A · ${esc(start.deck_a)}</span><span><i style="background:var(--b)"></i>B · ${esc(start.deck_b)}</span>` : '';
-    UI.chart($('#c-art'), 'life', { life: g.turns.map(e => [e.turn, e.players[0].life, e.players[1].life]), crash: crashed, live: !end });
+    UI.chart($('#c-art'), 'life', { life: g.turns.map(e => [e.turn, e.players[0].life, e.players[1].life]), active: g.turns.map(e => e.active), crash: crashed, live: !end });
     put('seats', names.map((n, i) => { const p = last ? last.players[i] : null;
       const tags = (end && end.result === n ? '<span class="tag win">winner</span>' : '') + (!end && next === n ? '<span class="tag">to play</span>' : '');
       return `<div class="seatrow" style="--pc:var(--${i ? 'b' : 'a'})"><div class="who"><b>${esc(n)}</b>${esc(deck(n))}${tags}</div><div class="life">${lives[i] ?? '–'}<small>life</small></div>
@@ -449,6 +566,7 @@ async function gameView(){
     if (crashed) rows.push(`<details data-turn="crash"${open.has('crash') ? ' open' : ''}><summary><span class="tn" style="color:var(--bad)">Crash</span><span class="ta">after turn ${end.turns}</span><span class="tl"></span><span class="tc"></span></summary>
       <div class="log"><div class="ll dmg"><span class="lk">error</span><span class="tx" style="word-break:break-word">${esc(end.error || 'crash')}</span></div></div></details>`);
     put('turns', rows.reverse().join('') || '<p class="empty">No completed turn yet.</p>');
+    states = replay(g.turns, names); drawReplay();
   }
   await every(1000, async () => {
     const evs = await t.poll(); let changed = false;
@@ -470,6 +588,58 @@ EXTRA_CSS = """
 @media (max-width:860px) { .wrow .library { grid-template-columns:repeat(var(--colsm), minmax(0,1fr)); max-width:calc(var(--colsm) * 22px); } }
 .library .Q { aspect-ratio:5/7; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line2); }
 .errline { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+/* game replay: controls, a life timeline to click along, then the table: B across, the turn's actions, A near */
+.replay { display:grid; gap:12px; }
+.ctl { display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; }
+.btns { display:flex; gap:4px; padding:3px; border-radius:999px; background:color-mix(in srgb, var(--ink) 7%, transparent); }
+.btns button, .ctl .lg { font:600 14px system-ui, sans-serif; color:var(--ink); background:none; border:0; border-radius:999px; min-width:36px; height:32px; padding:0 10px; cursor:pointer; }
+.btns button:hover:not(:disabled), .ctl .lg:hover { background:var(--raised); box-shadow:0 1px 3px #0002; }
+.btns [data-go="-1"], .btns [data-go="1"] { font-size:20px; line-height:1; }
+.btns button:disabled { color:var(--muted); opacity:.45; cursor:default; } .btns .pl { background:var(--raised); box-shadow:0 1px 3px #0002; min-width:44px; }
+.btns button:focus-visible, .ctl .lg:focus-visible { outline:2px solid var(--a); outline-offset:1px; }
+.ctl .now { font-size:15px; display:flex; align-items:center; gap:7px; flex-wrap:wrap; } .ctl .lg { margin-left:auto; color:var(--muted); font-size:13.5px; }
+.plot.tl { height:96px; cursor:pointer; --surface:var(--bg); }
+.board { display:grid; gap:0; border-radius:18px; padding:6px; background:var(--border); box-shadow:0 20px 40px -24px var(--glowA), 0 10px 24px -12px #0005; }
+.board > * { background:var(--surface); } .board > :first-child { border-radius:13px 13px 0 0; } .board > :last-child { border-radius:0 0 13px 13px; }
+.side { display:grid; grid-template-columns:220px minmax(0,1fr); gap:16px 22px; padding:16px 18px; box-shadow:inset 3px 0 0 var(--pc); }
+.side.turn { background:linear-gradient(90deg, color-mix(in srgb, var(--pc) 9%, var(--surface)), var(--surface) 60%); }
+.side .who { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13.5px; color:var(--muted); } .side .who b { color:var(--ink); font-size:16px; }
+.side .lf { display:flex; align-items:baseline; gap:8px; margin:4px 0 10px; } .side .lf .v { font-size:44px; font-weight:850; letter-spacing:-.04em; line-height:1; color:var(--pc); font-variant-numeric:tabular-nums; }
+.side .lf .v.dead { color:var(--bad); } .side .lf small { font-size:13px; color:var(--muted); } .side .lf .dn, .side .lf .up { font-size:17px; }
+.zns { display:flex; gap:16px; }
+.zn { display:grid; justify-items:start; font-size:12.5px; color:var(--muted); } .zn b { color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums; } .zn .zc { white-space:nowrap; }
+.stk { display:flex; height:26px; align-items:flex-end; margin-bottom:3px; }
+.cb { display:block; width:15px; height:21px; border-radius:2.5px; background:radial-gradient(ellipse at 50% 45%, #c79a52, #6a4220 70%); box-shadow:0 0 0 1px #2a170b, 0 1px 2px #0004; flex:none; }
+.zh .cb + .cb { margin-left:-9px; } .zh .cb { transform:rotate(calc((var(--i, 0) - 3) * 4deg)); }
+.zl .cb + .cb, .zg .cb + .cb { margin-left:-14px; margin-bottom:1px; } .zg .cb { background:var(--sunk); box-shadow:0 0 0 1px var(--line2); } .cb.none { background:none; box-shadow:inset 0 0 0 1px var(--line2); }
+.field { display:grid; gap:10px; align-content:start; }
+.perms { display:flex; flex-wrap:wrap; gap:8px; min-height:92px; align-items:flex-start; }
+.pc { position:relative; width:84px; height:92px; padding:6px 6px 22px; border-radius:7px; font-size:11.5px; line-height:1.2; font-weight:700; color:var(--ink);
+  background:linear-gradient(165deg, color-mix(in srgb, var(--pc) 22%, var(--raised)), var(--raised) 70%); box-shadow:0 0 0 1.5px var(--border), 0 3px 8px -2px #0004;
+  transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+.pc .pn { overflow-wrap:anywhere; hyphens:auto; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; } .pc .on { display:block; font-weight:500; color:var(--muted); font-size:10.5px; margin-top:2px; }
+.pc .pp { position:absolute; right:5px; bottom:4px; padding:0 5px; border-radius:5px; background:var(--box); box-shadow:0 0 0 1px var(--line2); font-size:11.5px; font-variant-numeric:tabular-nums; }
+.pc.new { box-shadow:0 0 0 2px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 55%, transparent); }
+.sa .pc.att { transform:translateY(-8px) rotate(-6deg); } .sb .pc.att { transform:translateY(8px) rotate(6deg); }
+.pc .bd { position:absolute; left:5px; bottom:4px; font-style:normal; font-size:11px; font-weight:850; padding:0 5px; border-radius:5px; color:var(--on); background:var(--pc); }
+.pc .bd.dmg { left:auto; right:5px; top:-7px; bottom:auto; background:var(--bad); } .pc .bd.blk { background:var(--neutral); }
+.pc.unk { display:grid; place-items:center; padding:6px; background:radial-gradient(ellipse at 50% 45%, #c79a52, #6a4220 70%); color:#f3e3c0; font-size:20px; }
+.lands { display:flex; flex-wrap:wrap; gap:6px; }
+.ld { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 6px; border-radius:999px; font-size:13px; background:color-mix(in srgb, var(--ink) 6%, transparent); }
+.ld .pip { width:13px; height:13px; } .ld b { font-variant-numeric:tabular-nums; } .ld.new { box-shadow:inset 0 0 0 1.5px var(--gold); } .ld em { font-style:normal; font-size:11.5px; font-weight:800; color:var(--gold); }
+.pN { background:radial-gradient(circle at 35% 30%, #eee, #9b9283 60%); }
+.nil { font-size:13px; color:var(--muted); align-self:center; } .gone { font-size:13px; color:var(--muted); } .gone .cn { text-decoration:line-through; color:var(--ink); }
+.cn { font-weight:700; }
+.mid { padding:10px 18px; border-top:1px dashed var(--line2); border-bottom:1px dashed var(--line2); background:var(--sunk) !important; }
+.acts { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.act { display:inline-flex; align-items:baseline; gap:7px; padding:4px 11px 4px 8px; border-radius:9px; font-size:13.5px; background:var(--raised); box-shadow:inset 3px 0 0 var(--sc, var(--neutral)), 0 1px 2px #0001; }
+.act.sa { --sc:var(--a); } .act.sb { --sc:var(--b); } .act .ai { color:var(--sc, var(--muted)); font-weight:900; width:14px; text-align:center; } .act.none { color:var(--muted); box-shadow:none; background:none; }
+.act.die .ai, .act.dmg .ai { color:var(--bad); }
+@media (prefers-reduced-motion:reduce) { .pc { transition:none; } }
+@media (max-width:700px) {
+  .side { grid-template-columns:minmax(0,1fr); padding:12px; } .side .lf .v { font-size:36px; } .side .lf { margin-bottom:6px; }
+  .pc { width:74px; height:84px; font-size:11px; } .perms { min-height:0; } .mid { padding:8px 12px; } .ctl .lg { margin-left:0; }
+}
 """
 
 RUNS_EMPTY = ('<section class="hero">' + ui.back("No runs yet", bid="runs-back") +
@@ -525,6 +695,13 @@ def game_body(name: str, f: str, g: str) -> str:
             f'<div class="head">{crumb(f"<a href={chr(34)}/run/{esc(name)}{chr(34)}>{esc(name)}</a>", esc(f), f"game {esc(g)}")}'
             f'<h1 id="h1">Game {esc(g)}</h1><div class="sub" id="sub"></div><p class="note" id="note">Waiting for the game to start.</p></div>'
             '<div class="rest"><div class="seats" id="seats"></div></div></section>'
+            '<section id="replay-s" hidden><div class="sh"><h2>Replay</h2><span class="aside">board after each turn, rebuilt from the log · ← → to step</span></div>'
+            '<div class="replay" id="replay"><div class="ctl"><div class="btns" role="group" aria-label="Replay">'
+            '<button data-go="first" aria-label="First turn">⏮</button><button data-go="-1" aria-label="Previous turn">‹</button>'
+            '<button data-go="play" id="rp-play" class="pl" aria-label="Play from here">▶</button>'
+            '<button data-go="1" aria-label="Next turn">›</button><button data-go="last" aria-label="Last turn">⏭</button></div>'
+            '<div class="now" id="rp-now" aria-live="polite"></div><button class="lg" data-go="log">Log lines ↓</button></div>'
+            '<div class="plot tl" id="rp-tl"></div><div class="board" id="rp-board"></div></div></section>'
             '<section><div class="sh"><h2>Turns</h2><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
             '<div class="turnlist nophase" id="turns"></div></section>')
 

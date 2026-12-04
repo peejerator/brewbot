@@ -255,5 +255,48 @@ class RouteMatrixTest(unittest.TestCase):
                         shutil.rmtree(tmp)
 
 
+class ReplayTest(unittest.TestCase):
+    """The game page's turn replay rebuilds the board from log lines; run its JavaScript in Node when available."""
+
+    def test_game_page_has_replay_and_chart_tracing(self):
+        page = serve.view_page("g", "game", serve.game_body("r", "f.jsonl", "0"))
+        for marker in ('id="replay"', 'id="rp-tl"', 'id="rp-board"', "function replay(", "function trace("):
+            self.assertIn(marker, page)
+
+    @unittest.skipUnless(shutil.which("node"), "node not installed")
+    def test_board_reconstruction(self):
+        src = "//" + serve.JS.split("// Board after each turn", 1)[1].split("// ---- turn replay", 1)[0]
+        P = lambda a, b: [dict(name="A", life=20, library=50, hand=5, graveyard=0, **a), dict(name="B", life=20, library=50, hand=5, graveyard=0, **b)]
+        turns = [
+            {"turn": 1, "active": "A", "players": P({"battlefield": 2}, {"battlefield": 0}),
+             "log": ["Land: A played Mountain (30)", "Add To Stack: A cast Goblin Guide", "Resolve Stack: Goblin Guide - Creature 2 / 2"]},
+            {"turn": 2, "active": "B", "players": P({"battlefield": 2}, {"battlefield": 2}),
+             "log": ["Land: B played Forest (80)", "Add To Stack: B cast Llanowar Elves", "Resolve Stack: Llanowar Elves - Creature 1 / 1"]},
+            {"turn": 3, "active": "A", "players": P({"battlefield": 2}, {"battlefield": 1}),
+             "log": ["Combat: A assigned Goblin Guide (6) to attack B.", "Combat: B assigned Llanowar Elves (93) to block Goblin Guide (6).",
+                     "Damage: Goblin Guide (6) deals 2 combat damage to Llanowar Elves (93).",
+                     "Zone Change: Llanowar Elves (93) was put into Graveyard from Battlefield."]},
+            {"turn": 4, "active": "B", "players": P({"battlefield": 2}, {"battlefield": 2}), "log": []},
+        ]
+        prog = src + "\nconsole.log(JSON.stringify(replay(" + json.dumps(turns) + ", ['A', 'B'])));"
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / "t.js").write_text(prog)
+            import subprocess
+            out = json.loads(subprocess.run(["node", str(tmp / "t.js")], capture_output=True, text=True, check=True).stdout)
+        finally:
+            shutil.rmtree(tmp)
+        names = lambda st, s: sorted(c["name"] for c in st["sides"][s]["cards"])
+        self.assertEqual(names(out[0], 0), ["Goblin Guide", "Mountain"])
+        self.assertTrue(all(c["isNew"] for c in out[0]["sides"][0]["cards"]))
+        self.assertEqual(names(out[1], 1), ["Forest", "Llanowar Elves"])
+        gg = next(c for c in out[2]["sides"][0]["cards"] if c["name"] == "Goblin Guide")
+        self.assertTrue(gg["att"]); self.assertEqual(gg["id"], "6"); self.assertEqual(gg["pt"], "2/2")
+        self.assertEqual(names(out[2], 1), ["Forest"]); self.assertEqual(out[2]["sides"][1]["gone"], ["Llanowar Elves"])
+        self.assertEqual([a["k"] for a in out[2]["acts"]], ["attack", "block", "dmg", "die"])
+        self.assertEqual(out[3]["sides"][1]["unknown"], 1)  # a permanent the log never named: shown face down
+        self.assertFalse(out[3]["sides"][0]["cards"][0]["isNew"])
+
+
 if __name__ == "__main__":
     unittest.main()
