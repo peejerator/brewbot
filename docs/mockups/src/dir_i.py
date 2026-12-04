@@ -68,11 +68,8 @@ h2 { font-size:15px; font-weight:700; letter-spacing:-.01em; margin:0; }
 .sh { display:flex; align-items:baseline; gap:12px; margin:34px 0 14px; } .sh .aside { margin-left:auto; font-size:13px; color:var(--muted); }
 
 /* the card */
-.cardwrap { perspective:1400px; }
-.mtg { --rx:0deg; --ry:0deg; --mx:50%; --my:30%; position:relative; width:100%; aspect-ratio:63/88; border-radius:4.2%/3%; padding:3.6% 3.6% 7%;
-  background:var(--border); color:var(--ink); transform:rotateX(var(--rx)) rotateY(var(--ry)); transform-style:preserve-3d; transition:transform .5s cubic-bezier(.2,.8,.2,1);
-  box-shadow:0 1px 0 #ffffff14 inset, 0 50px 80px -30px var(--glowB), 0 30px 60px -30px var(--glowA), 0 12px 24px -10px #0006; }
-.mtg.moving { transition:transform .08s linear; }
+.mtg { position:relative; width:100%; aspect-ratio:63/88; border-radius:4.2%/3%; padding:3.6% 3.6% 7%;
+  background:var(--border); color:var(--ink); box-shadow:0 1px 0 #ffffff14 inset, 0 50px 80px -30px var(--glowB), 0 30px 60px -30px var(--glowA), 0 12px 24px -10px #0006; }
 .mtg .frame { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:2.2%; padding:3.2% 3.2% 4%; border-radius:2.2%/1.6%;
   background:linear-gradient(165deg, var(--fa), var(--fm) 50%, var(--fb)); box-shadow:inset 0 0 0 1px #ffffff2a, inset 0 2px 0 #ffffff33; }
 .bar { display:flex; align-items:center; gap:10px; padding:7px 12px; border-radius:10px / 50%; background:var(--raised);
@@ -83,8 +80,14 @@ h2 { font-size:15px; font-weight:700; letter-spacing:-.01em; margin:0; }
 .set { margin-left:auto; width:24px; height:24px; flex:none; } .set svg { width:24px; height:24px; transform:rotate(-90deg); }
 .art { position:relative; margin:0 2.5%; border-radius:3px; background:var(--art); --surface:var(--art);
   box-shadow:0 0 0 2px #0000003a, 0 0 0 3px #ffffff30, inset 0 2px 6px #0000001f; cursor:zoom-in; }
-.art .plot { position:absolute; inset:10px 10px 8px 4px; }
+.art .plot { position:absolute; inset:12px 8px 8px 4px; height:auto; }
+.art > .key { display:none; } /* the art box's legend is only for the enlarged view */ .art.hastog .plot { top:44px; }
+.zoom { border:0; cursor:zoom-in; }
 .art .zoom { position:absolute; right:8px; top:8px; z-index:2; }
+.tog { position:absolute; left:8px; top:8px; z-index:2; display:flex; gap:2px; padding:3px; border-radius:999px; background:color-mix(in srgb, var(--ink) 7%, transparent); }
+.tog button { font:600 13px system-ui, sans-serif; color:var(--muted); background:none; border:0; border-radius:999px; padding:4px 11px; cursor:pointer; }
+.tog button[aria-pressed=true] { background:var(--raised); color:var(--ink); box-shadow:0 1px 3px #0002; }
+.tog button:focus-visible { outline:2px solid var(--a); outline-offset:1px; }
 .textbox { margin:0 2.5%; padding:10px 14px 12px; border-radius:3px; background:var(--box); font-size:14.5px; line-height:1.45;
   box-shadow:0 0 0 1px #0000002a, inset 0 1px 4px #0000000f; display:grid; gap:6px; }
 .textbox .fl { font-style:italic; color:var(--muted); font-size:13.5px; border-top:1px solid var(--line); padding-top:6px; }
@@ -94,22 +97,15 @@ h2 { font-size:15px; font-weight:700; letter-spacing:-.01em; margin:0; }
 .sym.bad { background:var(--bad); } .sym.good { background:var(--good); } .sym.n { background:var(--neutral); }
 .textbox a { font-weight:700; color:var(--bad); }
 .pt { position:absolute; right:5%; bottom:2.2%; padding:4px 14px; border-radius:10px / 40%; background:var(--raised); font-weight:850; font-size:clamp(20px, 2.2vw, 26px);
-  letter-spacing:-.03em; font-variant-numeric:tabular-nums; box-shadow:0 1px 0 #ffffff55 inset, 0 0 0 1px #0000002a, 0 2px 6px #0004; transform:translateZ(30px); }
+  letter-spacing:-.03em; font-variant-numeric:tabular-nums; box-shadow:0 1px 0 #ffffff55 inset, 0 0 0 1px #0000002a, 0 2px 6px #0004; }
 .pt .a { color:var(--a); } .pt .b { color:var(--b); } .pt .s { color:var(--muted); font-weight:600; margin:0 1px; }
 .collector { position:absolute; left:6%; bottom:2.6%; font:11px/1.2 ui-monospace, Menlo, Consolas, monospace; color:#d8cdbb; letter-spacing:.02em; }
-/* foil: a rainbow band and a glare that follow the pointer */
-.mtg::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; opacity:0; transition:opacity .3s;
-  background:radial-gradient(circle at var(--mx) var(--my), #ffffff55, transparent 38%),
-  linear-gradient(115deg, transparent 25%, #ff8ad855 38%, #8ad8ff55 48%, #b8ff8a55 58%, transparent 72%) calc(var(--mx) * 1.2) 0 / 220% 100%;
-  mix-blend-mode:soft-light; }
-.mtg:hover::after, .mtg.moving::after { opacity:1; }
 
 /* cards in play: a fanned hand */
-.hand { display:flex; justify-content:flex-start; padding:10px 0 6px 26px; }
-.mini { --r:0deg; --y:0px; position:relative; flex:none; width:clamp(104px, 11vw, 138px); aspect-ratio:63/88; margin-left:-26px; padding:5px 5px 12px; border-radius:9px;
-  background:var(--border); color:var(--ink); transform:translateY(var(--y)) rotate(var(--r)); transform-origin:50% 120%;
-  transition:transform .25s cubic-bezier(.2,.8,.2,1); box-shadow:0 10px 20px -8px #0007; }
-.mini:hover, .mini:focus-visible { transform:translateY(-18px) rotate(0); z-index:5; }
+.hand { display:grid; grid-template-columns:repeat(4, minmax(0,138px)); gap:12px; padding:4px 0; }
+.mini { position:relative; aspect-ratio:63/88; padding:5px 5px 12px; border-radius:9px;
+  background:var(--border); color:var(--ink); transition:transform .2s cubic-bezier(.2,.8,.2,1); box-shadow:0 10px 20px -8px #0007; }
+.mini:hover, .mini:focus-visible { transform:translateY(-4px); }
 .mini .frame { height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:4px; padding:4px; border-radius:5px;
   background:linear-gradient(165deg, var(--fa), var(--fm) 50%, var(--fb)); }
 .mini .bar { padding:3px 6px; border-radius:6px / 50%; gap:4px; } .mini .bar .nm { font-size:12.5px; letter-spacing:-.01em; }
@@ -185,10 +181,23 @@ dialog .track .lo { background:var(--raised); }
 .rows .val { font-weight:750; text-align:right; }
 .actable { width:100%; } .actable td { white-space:normal; vertical-align:top; } .actable td:first-child { white-space:nowrap; font-weight:700; }
 
+/* every game: one small card back per game; workers: one progress row per JVM */
+.below { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:28px 48px; margin-top:12px; }
+.library { display:grid; grid-template-columns:repeat(auto-fill, minmax(17px, 1fr)); gap:4px; }
+.library a { aspect-ratio:5/7; border-radius:3px; transition:transform .12s; }
+.library a:hover, .library a:focus-visible { transform:scale(1.6); position:relative; z-index:2; box-shadow:0 4px 10px #0004; }
+.library .A { background:var(--a); } .library .B { background:var(--b); } .library .O { background:var(--neutral); } .library .X { background:var(--bad); }
+.library .R { box-shadow:inset 0 0 0 2px var(--good); } .library .Q { box-shadow:inset 0 0 0 1px var(--line2); }
+.wk { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; gap:10px 12px; align-items:center; font-size:14px; }
+.wk .bar2 { height:8px; border-radius:4px; background:var(--sunk); overflow:hidden; } .wk .bar2 i { display:block; height:100%; background:var(--good); border-radius:4px; }
+.wk .val { color:var(--muted); font-variant-numeric:tabular-nums; } .wk .val b { color:var(--ink); }
+.plate.full { grid-column:1 / -1; }
+@media (max-width:860px) { .below { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:860px) {
   .hero { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "card" "rest"; grid-template-rows:none; gap:24px; padding-top:24px; }
   .cardwrap { width:100%; max-width:400px; margin:0 auto; }
   .hand { justify-content:center; }
+  .mini .bar .nm { font-size:11.5px; } .mini .pt { font-size:13px; padding:1px 6px; right:6px; }
 }
 @media (max-width:600px) {
   .plates, .cols, .facts { grid-template-columns:minmax(0,1fr); } .brand span { display:none; }
@@ -197,19 +206,81 @@ dialog .track .lo { background:var(--raised); }
 }
 """
 
+JS_ADD = r'''
+// Hero charts: win rate with its 95% band (default) or the lead in wins, both scaled to games played so far.
+const wilson = (k, n) => { const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [c - h, c + h]; };
+const side = (el, x, yA, yB) => `<text x="${x}" y="${yA}" style="fill:var(--a)" font-weight="700">A ahead</text><text x="${x}" y="${yB}" style="fill:var(--b)" font-weight="700">B ahead</text>`;
+C.wr = (el, W, H, big) => {
+  if (!S.order) return;
+  const L = big ? 46 : 38, R = big ? 90 : 66, T = 8, B = big ? 26 : 20, y0 = .15, y1 = .85;
+  let a = 0, n = 0; const pts = [];
+  S.order.forEach(r => { if (r[0] !== 'A' && r[0] !== 'B') return; n++; if (r[0] === 'A') a++; if (n >= 5) { const w = wilson(a, n); pts.push([n, a / n, w[0], w[1]]); } });
+  if (!pts.length) return;
+  const sx = i => L + (i - 5) / Math.max(1, n - 5) * (W - L - R), sy = v => T + (y1 - Math.min(y1, Math.max(y0, v))) / (y1 - y0) * (H - T - B), f = v => v.toFixed(1);
+  let g = `<svg role="img" aria-label="Seat A's share of decisive games as they finish, with its 95% confidence band">`;
+  for (const v of [.25, .5, .75]) g += `<line class="${v === .5 ? 'zero' : 'rule'}" x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${v * 100}%</text>`;
+  const band = 'M' + pts.map(p => `${f(sx(p[0]))},${f(sy(p[3]))}`).join(' L') + ' L' + pts.slice().reverse().map(p => `${f(sx(p[0]))},${f(sy(p[2]))}`).join(' L') + ' Z';
+  g += `<path d="${band}" fill="var(--ink)" fill-opacity=".1"/><path d="M${pts.map(p => `${f(sx(p[0]))},${f(sy(p[1]))}`).join(' L')}" fill="none" stroke="var(--ink)" stroke-width="${big ? 2.6 : 2}" stroke-linejoin="round"/>`;
+  const last = pts[pts.length - 1], lead = last[1] >= .5 ? 'A' : 'B', col = `var(--${lead.toLowerCase()})`, share = lead === 'A' ? last[1] : 1 - last[1], pm = (last[3] - last[2]) / 2;
+  const ex = sx(last[0]), ey = sy(last[1]);
+  g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+  g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${lead} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
+  g += side(el, ex + 10, T + 12, H - B - 4);
+  g += `<text x="${L}" y="${H - 4}">${big ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
+  if (big) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
+  el.innerHTML = g + '</svg>';
+};
+C.lead2 = (el, W, H, big) => {
+  if (!S.order) return;
+  const L = big ? 52 : 44, R = big ? 90 : 66, T = 8, B = big ? 26 : 20, fin = S.order.length;
+  let y = 0; const pts = [[0, 0]]; S.order.forEach((r, i) => { y += r[0] === 'A' ? 1 : r[0] === 'B' ? -1 : 0; pts.push([i + 1, y]); });
+  const mx = Math.max(4, ...pts.map(p => Math.abs(p[1]))), st = tick(0, mx, big ? 3 : 2).filter(v => v), lim = Math.max(st[st.length - 1], mx + 1);
+  const sx = i => L + i / fin * (W - L - R), sy = v => T + (lim - v) / (2 * lim) * (H - T - B), id = big ? 'z' : 's';
+  const line = pts.map(p => `${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' L'), area = `M${sx(0)},${sy(0)} L${line} L${sx(fin)},${sy(0)} Z`;
+  let g = `<svg role="img" aria-label="Lead in wins as games finish"><defs><clipPath id="u${id}"><rect width="${W}" height="${sy(0)}"/></clipPath><clipPath id="d${id}"><rect y="${sy(0)}" width="${W}" height="${H}"/></clipPath></defs>`;
+  for (const v of st) g += `<line class="rule" x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}"/><line class="rule" x1="${L}" x2="${W - R}" y1="${sy(-v)}" y2="${sy(-v)}"/>`
+    + `<text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end" style="fill:var(--a)">+${v}</text><text x="${L - 6}" y="${sy(-v) + 4}" text-anchor="end" style="fill:var(--b)">+${v}</text>`;
+  g += `<path d="${area}" fill="var(--a)" fill-opacity=".22" clip-path="url(#u${id})"/><path d="${area}" fill="var(--b)" fill-opacity=".22" clip-path="url(#d${id})"/>`;
+  g += `<line class="zero" x1="${L}" x2="${W - R}" y1="${sy(0)}" y2="${sy(0)}"/><text x="${L - 6}" y="${sy(0) + 4}" text-anchor="end">0</text>`;
+  g += `<path d="M${line}" fill="none" stroke="var(--ink)" stroke-width="${big ? 2.4 : 2}" stroke-linejoin="round"/>`;
+  const e = pts[pts.length - 1][1], ex = sx(fin), ey = sy(e), col = e >= 0 ? 'var(--a)' : 'var(--b)';
+  g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="${ex + 10}" y="${ey + 4}" style="fill:${col}" font-weight="800">${e > 0 ? 'A +' + e : e < 0 ? 'B +' + (-e) : 'level'}</text>`;
+  g += side(el, ex + 10, T + 12, H - B - 4);
+  g += `<text x="${L}" y="${H - 4}">${big ? 'games played' : '0'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${fin}</text>`;
+  el.innerHTML = g + '</svg>';
+};
+let hero = 'wr';
+const HK = { wr: '<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span><span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>',
+             lead2: '<span><i style="background:var(--a)"></i>A ahead</span><span><i style="background:var(--b)"></i>B ahead</span>' };
+C.hero = (el, W, H, big) => C[hero](el, W, H, big);
+document.querySelectorAll('.tog button').forEach(b => {
+  b.addEventListener('keydown', e => e.stopPropagation());
+  b.addEventListener('click', e => { e.stopPropagation(); hero = b.dataset.v; const tile = b.closest('.chart'), p = tile.querySelector('.plot');
+    tile.dataset.title = b.textContent; tile.setAttribute('aria-label', b.textContent + ', open larger'); tile.querySelector('.key').innerHTML = HK[hero];
+    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); C.hero(p, p.clientWidth, p.clientHeight, false); });
+});
+// Recorded throughput per run, from measurements.csv; a run more than 10% slower than the one before is shaded.
+C.trend = (el, W, H, big) => {
+  if (!S.trend) return;
+  const P = S.trend, n = P.length, L = big ? 40 : 32, R = big ? 24 : 14, T = 20, B = big ? 26 : 20;
+  const yt = tick(0, Math.max(...P.flatMap(p => [p[1], p[2]])) * 1.08, big ? 4 : 2), ym = yt[yt.length - 1];
+  const sx = i => L + i / (n - 1) * (W - L - R), sy = v => H - B - v / ym * (H - T - B);
+  let g = '<svg role="img" aria-label="Games per second for each recorded run, one and four threads">';
+  for (const v of yt) g += `<line class="${v ? 'rule' : 'zero'}" x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${v}</text>`;
+  [[2, 'var(--gold)', '4 threads'], [1, 'var(--neutral)', '1 thread']].forEach(([k, col, lab]) => {
+    g += `<polyline points="${P.map((p, i) => `${sx(i).toFixed(1)},${sy(p[k]).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-width="${big ? 2.4 : 2}" stroke-linejoin="round"/>`;
+    P.forEach((p, i) => { g += `<circle cx="${sx(i)}" cy="${sy(p[k])}" r="${big ? 4.5 : 3.2}" fill="${col}"><title>${p[0]}, ${lab}: ${p[k]} games/s</title></circle>`; }); });
+  P.forEach((p, i) => { if (!i) return; const d = Math.max(1 - p[1] / P[i - 1][1], 1 - p[2] / P[i - 1][2]); if (d <= .1) return;
+    g += `<rect x="${sx(i) - 9}" y="${T}" width="18" height="${H - T - B}" rx="4" fill="var(--bad)" fill-opacity=".12"><title>${p[0]}: ${Math.round(d * 100)}% slower than the run before</title></rect>`
+      + `<text x="${sx(i)}" y="${T - 4}" text-anchor="middle" style="fill:var(--bad)" font-weight="800">−${Math.round(d * 100)}%</text>`; });
+  const every = big ? 1 : n - 1; P.forEach((p, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${sx(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p[0]}</text>`; });
+  el.innerHTML = g + '</svg>';
+};
+'''
+
 # The dialog also opens a larger HTML view when the source carries one in a <template class="big">.
-JS = H.JS.replace("zb.innerHTML = p.innerHTML;", "zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p.innerHTML;") + r"""
-{
-// The hero card tilts toward the pointer and its foil follows; off when the system asks for reduced motion.
-const card = document.querySelector('.mtg');
-if (card && matchMedia('(prefers-reduced-motion: no-preference)').matches && matchMedia('(hover: hover)').matches) {
-  card.addEventListener('pointermove', e => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-    card.classList.add('moving'); card.style.setProperty('--ry', `${(x - .5) * 10}deg`); card.style.setProperty('--rx', `${(.5 - y) * 8}deg`);
-    card.style.setProperty('--mx', `${x * 100}%`); card.style.setProperty('--my', `${y * 100}%`); });
-  card.addEventListener('pointerleave', () => { card.classList.remove('moving'); card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); });
-}
-}
-"""
+JS = (H.JS.replace("zb.innerHTML = p.innerHTML;", "zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p.innerHTML;")
+        .replace("// HTML charts (rows of tracks)", JS_ADD + "// HTML charts (rows of tracks)"))
 
 # The page and header are F's; only the shell around the card changes.
 top = H.top
@@ -222,17 +293,26 @@ def plate(name, title, plot="", key="", draw=True, big=""):
             f'<div class="plot" {attr}>{plot}</div>{f"<template class=big>{big}</template>" if big else ""}</figure>')
 
 
-def card(name, cost, art, art_title, art_key, typ, setsym, text, pt, collector, art_big=""):
+def card(name, cost, art, art_title, art_key, typ, setsym, text, pt, collector, art_big="", tog=""):
     """The hero card. `art` is either a chart name drawn by JS or HTML; the art box opens larger like any chart."""
     draw = art if art.isidentifier() else ""
+    # With a chart toggle inside, the art box is not itself a button (no nested controls): its zoom corner is.
+    role = ('class="art chart hastog"', '<button class="zoom" aria-label="Open larger">⤢</button>') if tog else \
+           (f'class="art chart" tabindex="0" role="button" aria-label="{esc(art_title)}, open larger"', '<span class="zoom" aria-hidden="true">⤢</span>')
     return (f'<div class="cardwrap"><article class="mtg"><div class="frame">'
             f'<div class="bar"><span class="nm">{name}</span>{cost}</div>'
-            f'<figure class="art chart" style="margin:0 2.5%" tabindex="0" role="button" aria-label="{esc(art_title)}, open larger" data-title="{esc(art_title)}">'
-            f'<span class="key" hidden>{art_key}</span><span class="zoom" aria-hidden="true">⤢</span>'
+            f'<figure {role[0]} style="margin:0 2.5%" data-title="{esc(art_title)}">'
+            f'<span class="key" hidden>{art_key}</span>{tog}{role[1]}'
             f'<div class="plot" {f"data-draw={draw}" if draw else ""}>{"" if draw else art}</div>{f"<template class=big>{art_big}</template>" if art_big else ""}</figure>'
             f'<div class="bar"><span class="ty">{typ}</span><span class="set">{setsym}</span></div>'
             f'<div class="textbox">{text}</div></div>'
             f'<div class="pt">{pt}</div><div class="collector">{collector}</div></article></div>')
+
+
+def wilson(k, n, z=1.96):
+    p, d = k / n, 1 + z * z / n
+    c, h = (p + z * z / (2 * n)) / d, z * (p * (1 - p) / n + z * z / (4 * n * n)) ** .5 / d
+    return c - h, c + h
 
 
 def batch():
@@ -247,7 +327,12 @@ def batch():
                "rate": [[(i + 1) * 30, round(b / 30, 3)] for i, b in enumerate(bk)], "mean": round(D.RATE_ALL, 4)}
     short = {D.DECK_A: "Burn", D.DECK_B: "Stompy"}
     sa, sb = short[D.DECK_A], short[D.DECK_B]
-    lead_b = C["B"] > C["A"]
+    # The headline is the statistical verdict: is the leader's share clear of 50% at 95%?
+    n = C["A"] + C["B"]
+    lo, hi = wilson(C["A"], n)
+    lead, share, cls = (sa, C["A"] / n, "a") if C["A"] >= C["B"] else (sb, C["B"] / n, "b")
+    pm = round((hi - lo) / 2 * 100)
+    verdict = "Too close to call" if lo <= .5 <= hi else f"{lead} is ahead"
     setsym = H.ring([("var(--a)", C["A"]), ("var(--b)", C["B"]), ("var(--neutral)", C["timeout"] + C["draw"]), ("var(--bad)", C["crash"]),
                      ("var(--good)", C["running"]), ("transparent", C["queued"])], size=24, stroke=5)
     crash = next(g for g in D.games if g["state"] == "crashed")
@@ -256,32 +341,52 @@ def batch():
             f'<div class="ab" title="{esc(crash["error"])} · {crash["file"]}"><span class="sym bad" aria-hidden="true">✕</span>'
             f'<span>Seed {crash["seed"]} crashed on turn {crash["turns"]}. <a href="#">Open</a></span></div>'
             f'<div class="fl">Seeds {seeds[0]}–{seeds[-1]} on {len(D.JVM_ROWS)} JVMs.</div>')
-    key = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", f"A {sa}"), ("var(--b)", f"B {sb}"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash"), ("var(--good)", "Running")))
+    key = ('<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span>'
+           '<span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>')
+    tog = ('<div class="tog" role="group" aria-label="Chart"><button data-v="wr" aria-pressed="true">Win rate</button>'
+           '<button data-v="lead2" aria-pressed="false">Lead</button></div>')
     hero_card = card(f"{sa} vs {sb}", '<span class="cost" title="Mono-Red against Mono-Green"><i class="pip pR"></i><i class="pip pG"></i></span>',
-                     "lead", "Lead", key, f"Sweep — {D.TOTAL} games", f'<span title="{C["done"]} of {D.TOTAL} done">{setsym}</span>', text,
+                     "hero", "Win rate", key, f"Sweep — {D.TOTAL} games", f'<span title="{C["done"]} of {D.TOTAL} done">{setsym}</span>', text,
                      f'<span class="a" title="{C["A"]} {esc(D.DECK_A)} wins">{C["A"]}</span><span class="s">/</span><span class="b" title="{C["B"]} {esc(D.DECK_B)} wins">{C["B"]}</span>',
-                     f'{D.RUN_ID} · {C["done"]}/{D.TOTAL}')
+                     f'{D.RUN_ID} · {C["done"]}/{D.TOTAL}', tog=tog)
     running = [g for g in D.games if g["state"] == "running"]
-    fan = [(-9, 10), (-3, 2), (3, 2), (9, 10)]
     minis = "".join(
-        f'<a class="mini" href="#" style="--r:{r}deg;--y:{y}px;z-index:{i + 1}" title="Seed {g["seed"]}, {g["file"]}, turn {g["turn"]}" '
+        f'<a class="mini" href="#" title="Seed {g["seed"]}, {g["file"]}, turn {g["turn"]}" '
         f'aria-label="Seed {g["seed"]}, turn {g["turn"]}, life {g["life"][0]} to {g["life"][1]}"><div class="frame">'
         f'<div class="bar"><span class="nm">{g["seed"]}</span><span class="turn">T{g["turn"]}</span></div>'
         f'<div class="sp" data-draw="spark" data-s="{esc(json.dumps([[20, 20]] + [list(p) for p in g["series"]]))}"></div><div style="height:16px"></div></div>'
         f'<div class="pt"><span class="a">{g["life"][0]}</span><span class="s">/</span><span class="b">{g["life"][1]}</span></div></a>'
-        for i, (g, (r, y)) in enumerate(zip(running, fan)))
-    files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
-    lead = f'<span class="b">{sb}</span> leads {C["B"]}–{C["A"]}' if lead_b else f'<span class="a">{sa}</span> leads {C["A"]}–{C["B"]}'
-    head = (f'<div class="head"><div class="crumb"><a href="#">Runs</a> / <code>{D.RUN_ID}</code></div><h1>{lead}</h1>'
-            f'<div class="sub"><span><b>{C["done"]}</b> of {D.TOTAL}</span><span>{round(D.ETA / 60)} min left</span><span class="bad">1 crash</span></div></div>')
+        for g in running)
+    lib = []
+    for g in D.games:
+        k = {"queued": "Q", "running": "R", "crashed": "X"}.get(g["state"]) or {"A": "A", "B": "B"}.get(g["result"], "O")
+        t = f'Seed {g["seed"]}: ' + ({"Q": "queued", "R": "running", "X": f'crashed on turn {g.get("turns")}'}.get(k) or f'{g["result"]}, {g["turns"]} turns')
+        lib.append(f'<a class="{k}" href="#" title="{esc(t)}" aria-label="{esc(t)}"></a>')
+    libkey = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
+    libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>'
+    wk = "".join(f'<code>{r["file"].split(".")[0]}</code><div class="bar2" title="{r["file"]}, seeds {r["seeds"]}"><i style="width:{r["done"] / r["total"] * 100:.0f}%"></i></div>'
+                 f'<span class="val"><b>{r["done"]}</b>/{r["total"]}</span>' for r in D.JVM_ROWS)
+    files = ('<div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>'
+             + "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
+             + '</table></div>')
+    head = (f'<div class="head"><div class="crumb"><a href="#">Runs</a> / <code>{D.RUN_ID}</code></div><h1>{verdict}</h1>'
+            f'<div class="sub"><b class="{cls}" style="color:var(--{cls})">{lead} {share * 100:.0f}% ± {pm}</b><span>{max(C["A"], C["B"])}–{min(C["A"], C["B"])}</span>'
+            f'<span>{round(D.ETA / 60)} min left</span><span class="bad">1 crash</span></div></div>')
     rest = ('<div class="rest"><div class="sh"><h2>In play</h2><span class="aside">life, A / B</span></div>'
             f'<div class="hand">{minis}</div><div class="plates">'
-            + plate("len", "Game length") + plate("pace", "Pace", key='<span>games/s</span>') + '</div></div>')
-    body = (top("runs", True) + '<main class="wrap">' f'<section class="hero">{hero_card}{head}{rest}</section>'
-            f'<details class="files"><summary>Event files</summary><div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>{files}</table></div></details>'
+            + plate("len", "Game length", key='<span>turns</span>') + plate("pace", "Pace", key='<span>games/s</span>') + '</div></div>')
+    below = (f'<div class="below"><div><div class="sh"><h2>Every game</h2><span class="key aside">{libkey}</span></div><div class="library">{"".join(lib)}</div></div>'
+             f'<div><div class="sh"><h2>Workers</h2></div>' + plate("wk", "Workers", f'<div class="wk">{wk}</div>', '<span>games per JVM</span>', draw=False, big=files)
+             .replace('<div class="t"><h2>Workers</h2>', '<div class="t">') + '</div></div>')
+    body = (top("runs", True) + '<main class="wrap">' f'<section class="hero">{hero_card}{head}{rest}</section>' + below +
             '<div style="height:56px"></div></main>' + H.DIALOG +
             f'<script type="application/json" id="data">{json.dumps(payload)}</script><script>{JS}</script>')
     return doc(f"{D.RUN_ID} · batch", CSS, banner("round 1f", LABEL, FILES, FILES[1][1]) + body)
+
+
+# Synthetic: one row per recorded run of throughput_after10_threads1 / _threads4 (record-measurement.py's metrics).
+TREND = [["12-02", 1.006, 1.263], ["12-02", 0.99, 1.25], ["12-03", 1.01, 1.27], ["12-03", 1.02, 1.28],
+         ["12-03", 0.87, 1.09], ["12-03", 1.0, 1.26], ["12-04", 1.03, 1.29], ["12-04", 1.02, 1.3]]
 
 
 def status():
@@ -300,26 +405,16 @@ def status():
         return f'<div class="fact"{f" title={chr(34)}{t}{chr(34)}" if t else ""}><span class="orb {cls}" aria-hidden="true">{sym}</span><div><div class="k">{k}</div><div class="v">{v}</div></div></div>'
     facts = ('<div class="facts">' + fact("good", "✓", "Determinism", "Pass", "10 of 10 seeds identical") + fact("good", "✓", "Build", "Ready", "jar and 4 Forge modules")
              + fact("none", "–", "Review", "None") + fact("warn", "!", "Uncommitted", "3 files") + '</div>')
-    xm = 1.4
-    pos = lambda v: f"{v / xm * 100:.1f}%"
-    tp = "".join(f'<span>{lab}</span><div class="track" title="first 10 games {a}, after {b} games/s"><span class="s" style="left:{pos(a)};width:calc({pos(b)} - {pos(a)})"></span>'
-                 f'<span class="p lo" style="left:{pos(a)}"></span><span class="p hi" style="left:{pos(b)}"></span></div><span class="val">{b:.2f}</span>'
-                 for lab, a, b in (("1 thread", 0.385, 1.006), ("4 threads", 0.416, 1.263)))
-    cl = "".join(f'<span>{lab.split(" · ")[1]}</span><div class="track" title="median {m}, p90 {p}, max {x} ms"><span class="s" style="left:{m / 60 * 100:.1f}%;width:{(p - m) / 60 * 100:.1f}%"></span>'
-                 f'<span class="p hi" style="left:{m / 60 * 100:.1f}%"></span><span class="p lo" style="left:{p / 60 * 100:.1f}%"></span></div><span class="val">{m:g} ms</span>'
-                 for lab, m, mean, p, x in D.CLONE)
-    ringi = "background:var(--bg);box-shadow:inset 0 0 0 2px var(--a);border-radius:50%"
+    tkey = '<span><i style="background:var(--gold)"></i>4 threads</span><span><i style="background:var(--neutral)"></i>1 thread</span><span>games/s</span>'
     head = (f'<div class="head"><div class="crumb"><code>{D.TASK["branch"]}</code></div><h1>{n["PASS"]} of 9 criteria pass</h1>'
             f'<div class="sub"><span>Standard task</span><span><b>In progress</b></span><span>{n[None]} not started</span></div></div>')
     rest = ('<div class="rest">' + facts + '<div class="plates">'
-            + plate("tp", "Throughput", f'<div class="rows">{tp}</div>', f'<span><i style="{ringi}"></i>First 10</span><span><i style="background:var(--a);border-radius:50%"></i>After</span>', draw=False)
-            + plate("cl", "Clone time", f'<div class="rows">{cl}</div>', f'<span><i style="background:var(--a);border-radius:50%"></i>Median</span><span><i style="{ringi}"></i>p90</span>', draw=False)
-            + '</div></div>')
+            + plate("trend", "Throughput by run", key=tkey).replace('class="plate chart"', 'class="plate chart full"') + '</div></div>')
     com = "".join(f'<li><code>{h}</code><span>{esc(s)}</span><span class="d">{d[5:]}</span></li>' for h, d, s in D.COMMITS[:5])
     dec = "".join(f'<li><code>{i}</code><span>{esc(t)}</span><span class="d ok">✓</span></li>' for i, t, s in D.DECISIONS)
     body = (top("status", False) + '<main class="wrap">' f'<section class="hero">{hero_card}{head}{rest}</section>'
             f'<div class="cols" style="margin-top:20px"><div><div class="sh"><h2>Commits</h2></div><ul class="list">{com}</ul></div>'
             f'<div><div class="sh"><h2>Decisions</h2></div><ul class="list">{dec}</ul></div></div>'
             '<div style="height:56px"></div></main>' + H.DIALOG +
-            f'<script type="application/json" id="data">{{}}</script><script>{JS}</script>')
+            f'<script type="application/json" id="data">{json.dumps({"trend": TREND})}</script><script>{JS}</script>')
     return doc("brewbot status", CSS, banner("round 1f", LABEL, FILES, FILES[0][1]) + body)
