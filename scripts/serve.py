@@ -147,7 +147,10 @@ function ago(sec){ sec = Math.max(0, Math.round(sec));
 const size = b => b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
 const dur = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
 const short = d => String(d ?? '').trim().split(/\s+/).pop() || '';
-const resultText = r => r === 'A' || r === 'B' ? `${r} won` : r === 'timeout' ? 'timed out' : r === 'draw' ? 'draw' : r === 'crash' ? 'crashed' : String(r ?? '');
+// What the pages call the two seats: each deck's short name ("Mono-Red Burn" -> "Burn"), with the seat letter added in a
+// mirror match, or "Seat A" / "Seat B" before the run_start event names the decks.
+const labels = ds => { const s = (ds || ['', '']).map(short); return s[0] && s[1] && s[0] !== s[1] ? s : s.map((x, i) => (x || 'Seat') + ' ' + 'AB'[i]); };
+const resultText = (r, L) => r === 'A' || r === 'B' ? `${L ? L['AB'.indexOf(r)] : r} won` : r === 'timeout' ? 'timed out' : r === 'draw' ? 'draw' : r === 'crash' ? 'crashed' : String(r ?? '');
 const orb = (k, s) => `<span class="orb ${k}" aria-hidden="true">${s}</span>`;
 const fact = (k, s, label, v, t='') => `<div class="fact"${t ? ` title="${esc(t)}"` : ''}>${orb(k, s)}<div><div class="k">${label}</div><div class="v">${v}</div></div></div>`;
 const line = (k, s, h) => `<div class="ab"><span class="sym ${k}" aria-hidden="true">${s}</span><span>${h}</span></div>`;
@@ -261,7 +264,7 @@ function renderBatch(run, id){
   show('c-back', false); show('c-wrap', true); show('note', false); show('plates', true); show('workers-s', true);
   games.sort((a, b) => a.seed - b.seed || a.file.localeCompare(b.file));
   const ended = files.every(([, f]) => f.end), queued = Math.max(0, total - c.done - c.running);
-  const [sa, sb] = decks.map(short), finished = games.filter(g => g.end).sort((a, b) => a.end.t - b.end.t);
+  const [sa, sb] = labels(decks), finished = games.filter(g => g.end).sort((a, b) => a.end.t - b.end.t);
   const order = finished.map(g => [g.end.result, g.end.turns]);
 
   // pace: completions per time bucket since the run started
@@ -296,13 +299,13 @@ function renderBatch(run, id){
   put('c-text', first + crashLine + `<div class="fl" title="${threads} thread${threads === 1 ? '' : 's'} in total${maxTurns ? ', up to ' + maxTurns + ' turns' : ''}">Seeds ${Math.min(...seeds)}–${Math.max(...seeds)} on ${files.length} JVM${files.length === 1 ? '' : 's'}</div>`);
   put('c-pt', `<span class="a" title="${c.A} ${esc(decks[0])} wins">${c.A}</span><span class="s">/</span><span class="b" title="${c.B} ${esc(decks[1])} wins">${c.B}</span>`);
   put('c-col', `${esc(id)} · ${c.done}/${total}`);
-  const art = $('#c-art'); UI.chart(art, art._kind || 'wr', { order });
+  const art = $('#c-art'); UI.chart(art, art._kind || 'wr', { order, na: sa, nb: sb }); art.closest('.chart').querySelector('.key').innerHTML = UI.keys(art._kind, art._d);
 
   // games in play, as small cards
   const running = games.filter(g => g.state === 'running');
-  put('inplay', running.length ? '<div class="sh"><h2>In play</h2><span class="aside">life, A / B</span></div><div class="hand">' + running.slice(0, 8).map(g => {
+  put('inplay', running.length ? '<div class="sh"><h2>In play</h2><span class="aside">life, ${esc(sa)} / ${esc(sb)}</span></div><div class="hand">' + running.slice(0, 8).map(g => {
     const life = g.last ? g.last.players.map(p => p.life) : [20, 20], turn = g.last ? g.last.turn + 1 : 1;
-    return `<a class="mini" href="${gameHref(id, g.file, g.game)}" title="Seed ${g.seed}, ${esc(g.file)}, turn ${turn}" aria-label="Seed ${g.seed}, turn ${turn}, life ${life[0]} to ${life[1]}">
+    return `<a class="mini" href="${gameHref(id, g.file, g.game)}" title="Seed ${g.seed}, ${esc(g.file)}, turn ${turn}" aria-label="Seed ${g.seed}, turn ${turn}, life ${esc(sa)} ${life[0]}, ${esc(sb)} ${life[1]}">
       <div class="frame"><div class="bar"><span class="nm">${g.seed}</span><span class="turn">T${turn}</span></div><div class="sp">${spark(g.turns)}</div><div style="height:16px"></div></div>
       <div class="pt"><span class="a">${life[0]}</span><span class="s">/</span><span class="b">${life[1]}</span></div></a>`; }).join('') + '</div>'
     + (running.length > 8 ? `<p class="note">and ${running.length - 8} more in play</p>` : '') : '');
@@ -312,12 +315,15 @@ function renderBatch(run, id){
   const median = v => v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
   const ta = turnsOf('A'), tb = turnsOf('B'), all = ta.concat(tb), b0 = all.length ? Math.floor(Math.min(...all) / 2) * 2 : 0, b1 = all.length ? Math.max(...all, b0 + 16) : 0;
   const hist = []; for (let v = b0; v <= b1; v += 2) hist.push([v, ta.filter(t => t >= v && t < v + 2).length, tb.filter(t => t >= v && t < v + 2).length]);
-  UI.chart($('#len'), 'len', { hist, medA: median(ta), medB: median(tb) });
+  UI.chart($('#len'), 'len', { hist, medA: median(ta), medB: median(tb), na: sa, nb: sb });
   UI.chart($('#pace'), 'pace', { rate, mean });
 
   // every game, one row per JVM
+  const LIBKEY = L => [['var(--a)', `${L[0]} won`], ['var(--b)', `${L[1]} won`], ['var(--neutral)', 'Other'], ['var(--bad)', 'Crash']].map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')
+    + '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>';
+  put('libkey', LIBKEY([sa, sb]));
   const cell = g => { const k = { queued: 'Q', running: 'R', crashed: 'X' }[g.state] || ({ A: 'A', B: 'B' }[g.end.result] || 'O');
-    const t = `Seed ${g.seed}: ` + ({ Q: 'queued', R: `running, turn ${g.last ? g.last.turn + 1 : 1}`, X: `crashed after turn ${g.end ? g.end.turns : '?'}` }[k] || `${resultText(g.end.result)}, ${g.end.turns} turns, ${(g.end.ms / 1000).toFixed(1)} s`);
+    const t = `Seed ${g.seed}: ` + ({ Q: 'queued', R: `running, turn ${g.last ? g.last.turn + 1 : 1}`, X: `crashed after turn ${g.end ? g.end.turns : '?'}` }[k] || `${resultText(g.end.result, [sa, sb])}, ${g.end.turns} turns, ${(g.end.ms / 1000).toFixed(1)} s`);
     return k === 'Q' ? `<span class="Q" title="${esc(t)}"></span>` : `<a class="${k}" href="${gameHref(id, g.file, g.game)}" title="${esc(t)}" aria-label="${esc(t)}"></a>`; };
   put('workers', files.map(([name, f]) => { const gs = Object.values(f.games).sort((a, b) => a.seed - b.seed), done = gs.filter(g => g.end).length;
     return `<div class="wrow"><code title="${esc(name)}${f.start ? `, seeds ${f.start.seed}–${f.start.seed + f.start.games - 1}` : ''}">${esc(name.replace(/\.jsonl$/, ''))}</code>
@@ -391,7 +397,7 @@ function renderDeterminism(id, run, streams, logText, info){
     + fact('none', n.pending ? '…' : '–', 'Pending', n.pending, 'waiting for both runs') + fact({ PASS: 'good', FAIL: 'bad' }[script] || 'on', { PASS: '✓', FAIL: '✕' }[script] || '●', 'Script', script, sum || 'determinism-check.sh'));
   const desc = (f, nm) => { const g = game(f); if (!g) return f ? '<span>starting</span>' : '<span>not started</span>';
     if (!g.end) return `<b class="up">● turn ${g.turns.length + 1}</b><a href="${gameHref(id, nm, 0)}">turns →</a>`;
-    return `${esc(resultText(g.end.result))} in ${g.end.turns} turns <span>· life ${g.end.life.join(' / ')}</span><a href="${gameHref(id, nm, 0)}">turns →</a>`; };
+    return `${esc(resultText(g.end.result, f.start && labels([f.start.deck_a, f.start.deck_b])))} in ${g.end.turns} turns <span>· life ${g.end.life.join(' / ')}</span><a href="${gameHref(id, nm, 0)}">turns →</a>`; };
   const verdict = x => x.v === 'diff' ? `<span class="chip bad">DIFF</span><span class="from">from turn ${x.d}</span>` : x.v === 'same' ? '<span class="chip good">SAME</span>'
     : game(x.f1) || game(x.f2) ? '<span class="chip live">running</span>' : '<span class="chip none">pending</span>';
   put('pairs', '<li class="hd" aria-hidden="true"><span>Seed</span><span>Event streams</span><span>JVM 1</span><span>JVM 2</span></li>' + rows.map(x => x.f1 || x.f2
@@ -469,14 +475,15 @@ function replay(turns, names){
 // ---- turn replay: the board after each turn, step by step
 const BASIC = { Mountain: 'pR', Forest: 'pG', Island: 'pU', Plains: 'pW', Swamp: 'pB' };
 const ACT = { land: ['◆', 'played'], cast: ['✦', 'cast'], attack: ['⚔', ''], block: ['⛊', ''], dmg: ['✸', ''], die: ['✕', ''] };
-function actChip(a, names){
+function actChip(a, names, raw){  // names: the seats' labels; raw: their names in the events (A, B)
+  const seat = n => names[raw.indexOf(n)] ?? n;
   const who = a.s === 0 || a.s === 1 ? a.s : -1, c = who < 0 ? 'n' : who ? 'b' : 'a', nm = who < 0 ? '' : `<b>${esc(names[who])}</b> `;
   let t = '';
   if (a.k === 'land') t = `${nm}played <span class="cn">${esc(a.name)}</span>`;
-  else if (a.k === 'cast') t = `${nm}cast <span class="cn">${esc(a.name)}</span>${a.target ? ` → ${esc(a.target)}` : ''}`;
-  else if (a.k === 'attack') t = `${a.names.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')} attack${a.names.length === 1 ? 's' : ''} ${esc(a.target)}`;
+  else if (a.k === 'cast') t = `${nm}cast <span class="cn">${esc(a.name)}</span>${a.target ? ` → ${esc(a.target.split(', ').map(seat).join(', '))}` : ''}`;
+  else if (a.k === 'attack') t = `${a.names.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')} attack${a.names.length === 1 ? 's' : ''} <b>${esc(seat(a.target))}</b>`;
   else if (a.k === 'block') t = `${a.names.map(n => `<span class="cn">${esc(n)}</span>`).join(', ')} block${a.names.length === 1 ? 's' : ''} ${esc(a.target)}`;
-  else if (a.k === 'dmg') t = `<span class="cn">${esc(a.name)}</span> deals <b class="dn">${a.n}</b> to ${a.player ? `<b>${esc(a.target)}</b>` : `<span class="cn">${esc(a.target)}</span>`}`;
+  else if (a.k === 'dmg') t = `<span class="cn">${esc(a.name)}</span> deals <b class="dn">${a.n}</b> to ${a.player ? `<b>${esc(seat(a.target))}</b>` : `<span class="cn">${esc(a.target)}</span>`}`;
   else if (a.k === 'die') t = `<span class="cn">${esc(a.name)}</span> ${a.to === 'Graveyard' ? 'died' : `went to ${esc(a.to.toLowerCase())}`}`;
   else return '';
   return `<li class="act ${a.k} s${c}"><span class="ai" aria-hidden="true">${ACT[a.k][0]}</span><span>${t}</span></li>`;
@@ -494,7 +501,7 @@ function sideHtml(st, s, prev, names, decks, live, active){
   const backs = (n, cls) => Array.from({ length: Math.min(n, 8) }, (_, k) => `<i class="cb" style="--i:${k}"></i>`).join('');
   const zone = (k, n, cls) => `<div class="zn ${cls}" title="${n} card${n === 1 ? '' : 's'} in ${k}"><span class="stk">${n ? backs(n) : '<i class="cb none"></i>'}</span><span class="zc"><b>${n}</b> ${k}</span></div>`;
   return `<div class="side s${s ? 'b' : 'a'}${active ? ' turn' : ''}" style="--pc:var(--${s ? 'b' : 'a'})">
-    <div class="seat"><div class="who"><b>${esc(names[s])}</b><span>${esc(decks[s] || '')}</span>${active ? '<span class="tag">active</span>' : ''}</div>
+    <div class="seat"><div class="who"><b>${esc(decks[s] || names[s])}</b><span>seat ${esc(p.name)}</span>${active ? '<span class="tag">active</span>' : ''}</div>
       <div class="lf"><span class="v${p.life <= 0 ? ' dead' : ''}">${p.life}</span>${d ? `<span class="${d < 0 ? 'dn' : 'up'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}<small>life</small></div>
       <div class="zns">${zone('hand', p.hand, 'zh')}${zone('library', p.library, 'zl')}${zone('graveyard', p.graveyard, 'zg')}</div></div>
     <div class="field"><div class="perms">${perms.map(c => permCard(c, s)).join('')}${Array.from({ length: side.unknown }, () => '<div class="pc unk" title="A permanent the log does not name"><span class="pn">?</span></div>').join('')}${perms.length || side.unknown ? '' : '<span class="nil">no creatures or other permanents</span>'}</div>
@@ -504,6 +511,8 @@ function sideHtml(st, s, prev, names, decks, live, active){
 async function gameView(){
   const id = body.run, file = body.file, idx = +body.game, t = new Tailer(id, file);
   let g = { turns: [] }, start = null; const open = new Set(); let touched = false;
+  const deck = n => start ? (n === 'A' ? start.deck_a : n === 'B' ? start.deck_b : '') : '';
+  const lab = n => (start ? labels([start.deck_a, start.deck_b]) : ['A', 'B'])['AB'.indexOf(n)] ?? n;
   let sel = null, timer = null, states = [];  // sel: index into states, null follows the latest turn
   const go = i => { if (!states.length) return; i = Math.max(0, Math.min(states.length - 1, i)); sel = i === states.length - 1 && !g.end ? null : i; drawReplay(); };
   const cur = () => sel ?? states.length - 1;
@@ -517,14 +526,14 @@ async function gameView(){
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (timer) stop(); go(cur() + (e.key === 'ArrowLeft' ? -1 : 1)); } });
   function drawReplay(){
     if (!states.length) { show('replay-s', false); return; } show('replay-s', true);
-    const i = cur(), st = states[i], names = st.players.map(p => p.name), decks = names.map(n => start ? (n === 'A' ? start.deck_a : start.deck_b) : '');
-    const ai = names.indexOf(st.active), latest = i === states.length - 1;
-    put('rp-now', `<b>Turn ${st.turn}</b> <span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(st.active)}'s turn <span class="muted">· ${i + 1} of ${states.length}${latest && !g.end ? ' · following live' : ''}</span>`);
+    const i = cur(), st = states[i], raw = st.players.map(p => p.name), names = raw.map(lab), decks = raw.map(deck);
+    const ai = raw.indexOf(st.active), latest = i === states.length - 1;
+    put('rp-now', `<b>Turn ${st.turn}</b> <span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(lab(st.active))}'s turn <span class="muted">· ${i + 1} of ${states.length}${latest && !g.end ? ' · following live' : ''}</span>`);
     $('#rp-play').textContent = timer ? '❚❚' : '▶'; $('#rp-play').setAttribute('aria-label', timer ? 'Pause' : 'Play from here');
     $('#replay').querySelector('[data-go="-1"]').disabled = $('#replay').querySelector('[data-go="first"]').disabled = i === 0;
     $('#replay').querySelector('[data-go="1"]').disabled = $('#replay').querySelector('[data-go="last"]').disabled = latest;
-    UI.chart($('#rp-tl'), 'life', { life: states.map(s => [s.turn, s.players[0].life, s.players[1].life]), active: states.map(s => s.active), sel: st.turn, pick: j => { if (timer) stop(); go(j); } });
-    const acts = st.acts.map(a => actChip(a, names)).filter(Boolean);
+    UI.chart($('#rp-tl'), 'life', { life: states.map(s => [s.turn, s.players[0].life, s.players[1].life]), active: states.map(s => s.active), na: lab('A'), nb: lab('B'), sel: st.turn, pick: j => { if (timer) stop(); go(j); } });
+    const acts = st.acts.map(a => actChip(a, names, raw)).filter(Boolean);
     put('rp-board', sideHtml(st, 1, states[i - 1], names, decks, !g.end, ai === 1)
       + `<div class="mid"><ol class="acts">${acts.join('') || '<li class="act none"><span class="ai">·</span><span>Nothing cast, played or attacked.</span></li>'}</ol></div>`
       + sideHtml(st, 0, states[i - 1], names, decks, !g.end, ai === 0));
@@ -535,33 +544,33 @@ async function gameView(){
     if (!g.started && !g.turns.length) return;  // queued: the card stays face down
     show('c-back', false); show('c-wrap', true); show('note', false);
     const last = g.turns[g.turns.length - 1], end = g.end;
-    const deck = n => start ? (n === 'A' ? start.deck_a : start.deck_b) : '';
     const names = last ? last.players.map(p => p.name) : ['A', 'B'];
     const lives = end ? end.life : last ? last.players.map(p => p.life) : [20, 20];
     const next = last ? (names.find(n => n !== last.active) || names[0]) : names[0];
     const crashed = end && end.result === 'crash';
-    put('h1', esc(!end ? `Turn ${last ? last.turn + 1 : 1}, ${next} to play` : crashed ? `Crashed after turn ${end.turns}`
-      : end.result === 'A' || end.result === 'B' ? `${short(end.winner || deck(end.result)) || end.result} won on turn ${end.turns}` : `${resultText(end.result)[0].toUpperCase() + resultText(end.result).slice(1)} after ${end.turns} turns`));
+    put('h1', esc(!end ? `Turn ${last ? last.turn + 1 : 1}, ${lab(next)} to play` : crashed ? `Crashed after turn ${end.turns}`
+      : end.result === 'A' || end.result === 'B' ? `${lab(end.result)} won on turn ${end.turns}` : `${resultText(end.result)[0].toUpperCase() + resultText(end.result).slice(1)} after ${end.turns} turns`));
     put('sub', `<span>seed <b>${esc(g.seed ?? '')}</b></span>` + (start ? `<span>${esc(start.deck_a)} vs ${esc(start.deck_b)}</span>` : '') + (end ? `<span>${(end.ms / 1000).toFixed(1)} s</span>` : ''));
     put('c-name', `Seed ${esc(g.seed ?? '')} · game ${idx}`);
-    put('c-type', start ? `${esc(short(start.deck_a))} vs ${esc(short(start.deck_b))}` : 'Game');
+    put('c-type', start ? `${esc(lab('A'))} vs ${esc(lab('B'))}` : 'Game');
     put('c-set', orb(!end ? 'on' : crashed ? 'bad' : 'good', !end ? '●' : crashed ? '✕' : '✓').replace('class="orb', 'class="orb sm'));
     put('c-text', (!end ? line('good', '▸', `Turn ${last ? last.turn + 1 : 1} in progress.`) : crashed ? line('bad', '✕', `Crashed after turn ${end.turns}, ${(end.ms / 1000).toFixed(1)} s in.`)
-      + (end.error ? `<div class="errline" title="${esc(end.error)}">${esc(end.error)}</div>` : '') : line('good', '✓', `${esc(resultText(end.result))} on turn ${end.turns} in ${(end.ms / 1000).toFixed(1)} s.`))
+      + (end.error ? `<div class="errline" title="${esc(end.error)}">${esc(end.error)}</div>` : '') : line('good', '✓', `${esc(resultText(end.result, [lab('A'), lab('B')]))} on turn ${end.turns} in ${(end.ms / 1000).toFixed(1)} s.`))
       + `<div class="fl">${esc(file)} · game ${idx}</div>`);
     put('c-pt', `<span class="a">${lives[0]}</span><span class="s">/</span><span class="b">${lives[1]}</span>`);
     put('c-col', esc(id));
-    $('#c-art').closest('.chart').querySelector('.key').innerHTML = start ? `<span><i style="background:var(--a)"></i>A · ${esc(start.deck_a)}</span><span><i style="background:var(--b)"></i>B · ${esc(start.deck_b)}</span>` : '';
-    UI.chart($('#c-art'), 'life', { life: g.turns.map(e => [e.turn, e.players[0].life, e.players[1].life]), active: g.turns.map(e => e.active), crash: crashed, live: !end });
+    put('logkey', start ? `in Forge's log lines, A is ${esc(start.deck_a)} and B is ${esc(start.deck_b)}` : '');
+    $('#c-art').closest('.chart').querySelector('.key').innerHTML = start ? `<span><i style="background:var(--a)"></i>${esc(start.deck_a)}</span><span><i style="background:var(--b)"></i>${esc(start.deck_b)}</span>` : '';
+    UI.chart($('#c-art'), 'life', { life: g.turns.map(e => [e.turn, e.players[0].life, e.players[1].life]), active: g.turns.map(e => e.active), na: lab('A'), nb: lab('B'), crash: crashed, live: !end });
     put('seats', names.map((n, i) => { const p = last ? last.players[i] : null;
       const tags = (end && end.result === n ? '<span class="tag win">winner</span>' : '') + (!end && next === n ? '<span class="tag">to play</span>' : '');
-      return `<div class="seatrow" style="--pc:var(--${i ? 'b' : 'a'})"><div class="who"><b>${esc(n)}</b>${esc(deck(n))}${tags}</div><div class="life">${lives[i] ?? '–'}<small>life</small></div>
+      return `<div class="seatrow" style="--pc:var(--${i ? 'b' : 'a'})"><div class="who"><b>${esc(deck(n) || lab(n))}</b>seat ${esc(n)}${tags}</div><div class="life">${lives[i] ?? '–'}<small>life</small></div>
         <div class="zones">${['hand', 'library', 'battlefield', 'graveyard'].map(z => `<div><b>${p ? p[z] : '–'}</b><span>${z}</span></div>`).join('')}</div></div>`; }).join(''));
     if (!touched && last) { open.clear(); open.add(String(crashed ? 'crash' : last.turn)); }
     const rows = g.turns.map((e, j) => { const prev = g.turns[j - 1], ai = names.indexOf(e.active);
       const lifeTxt = e.players.map((p, i) => { const d = prev ? p.life - prev.players[i].life : 0;
-        return `<span><span class="sw" style="background:var(--${i ? 'b' : 'a'})"></span> ${esc(p.name)} <b>${p.life}</b>${d ? ` <span class="${d < 0 ? 'dn' : 'up'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</span>`; }).join('');
-      return `<details data-turn="${e.turn}"${open.has(String(e.turn)) ? ' open' : ''}><summary><span class="tn">Turn ${e.turn}</span><span class="ta"><span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(e.active)}'s turn</span>
+        return `<span><span class="sw" style="background:var(--${i ? 'b' : 'a'})"></span> ${esc(lab(p.name))} <b>${p.life}</b>${d ? ` <span class="${d < 0 ? 'dn' : 'up'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</span>`; }).join('');
+      return `<details data-turn="${e.turn}"${open.has(String(e.turn)) ? ' open' : ''}><summary><span class="tn">Turn ${e.turn}</span><span class="ta"><span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(lab(e.active))}'s turn</span>
         <span class="tl">${lifeTxt}</span><span class="tc">${e.log.length} lines</span></summary><div class="log">${e.log.map(logRow).join('') || '<div class="ll"><span class="lk"></span><span class="tx">no log lines</span></div>'}</div></details>`; });
     if (crashed) rows.push(`<details data-turn="crash"${open.has('crash') ? ' open' : ''}><summary><span class="tn" style="color:var(--bad)">Crash</span><span class="ta">after turn ${end.turns}</span><span class="tl"></span><span class="tc"></span></summary>
       <div class="log"><div class="ll dmg"><span class="lk">error</span><span class="tx" style="word-break:break-word">${esc(end.error || 'crash')}</span></div></div></details>`);
@@ -617,7 +626,7 @@ EXTRA_CSS = """
 .pc { position:relative; width:84px; height:92px; padding:6px 6px 22px; border-radius:7px; font-size:11.5px; line-height:1.2; font-weight:700; color:var(--ink);
   background:linear-gradient(165deg, color-mix(in srgb, var(--pc) 22%, var(--raised)), var(--raised) 70%); box-shadow:0 0 0 1.5px var(--border), 0 3px 8px -2px #0004;
   transition:transform .25s cubic-bezier(.2,.8,.2,1); }
-.pc .pn { overflow-wrap:anywhere; hyphens:auto; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; } .pc .on { display:block; font-weight:500; color:var(--muted); font-size:10.5px; margin-top:2px; }
+.pc .pn { overflow-wrap:break-word; hyphens:manual; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; } .pc .on { display:block; font-weight:500; color:var(--muted); font-size:10.5px; margin-top:2px; }
 .pc .pp { position:absolute; right:5px; bottom:4px; padding:0 5px; border-radius:5px; background:var(--box); box-shadow:0 0 0 1px var(--line2); font-size:11.5px; font-variant-numeric:tabular-nums; }
 .pc.new { box-shadow:0 0 0 2px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 55%, transparent); }
 .sa .pc.att { transform:translateY(-8px) rotate(-6deg); } .sb .pc.att { transform:translateY(8px) rotate(6deg); }
@@ -638,7 +647,7 @@ EXTRA_CSS = """
 @media (prefers-reduced-motion:reduce) { .pc { transition:none; } }
 @media (max-width:700px) {
   .side { grid-template-columns:minmax(0,1fr); padding:12px; } .side .lf .v { font-size:36px; } .side .lf { margin-bottom:6px; }
-  .pc { width:74px; height:84px; font-size:11px; } .perms { min-height:0; } .mid { padding:8px 12px; } .ctl .lg { margin-left:0; }
+  .pc { width:78px; height:84px; font-size:10.5px; padding:5px 5px 22px; } .perms { min-height:0; } .mid { padding:8px 12px; } .ctl .lg { margin-left:0; }
 }
 """
 
@@ -646,8 +655,6 @@ RUNS_EMPTY = ('<section class="hero">' + ui.back("No runs yet", bid="runs-back")
               '<div class="head"><h1>No runs yet</h1><p class="note">Runs appear here by themselves as soon as a batch or a determinism check '
               'starts writing events.</p><div class="cmd"><div>A batch with events<pre>java -jar engine-spike/target/engine-spike.jar … --events runs/&lt;name&gt;</pre></div>'
               '<div>The determinism check<pre>scripts/determinism-check.sh</pre></div></div></div><div class="rest"></div></section>')
-LIBKEY = ("".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
-          + '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>')
 WR_KEY = ('<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span>'
           '<span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>')
 
@@ -675,7 +682,7 @@ def batch_body(name: str) -> str:
             '<div class="figs" id="figs"></div></div>'
             '<div class="rest"><div id="inplay"></div><div class="plates" id="plates" hidden>'
             + ui.plate("Game length", key="<span>turns</span>", pid="len") + ui.plate("Pace", key="<span>games/s</span>", pid="pace") + '</div></div></section>'
-            f'<section id="workers-s" hidden><div class="sh"><h2>Games by worker</h2><span class="key aside">{LIBKEY}</span></div><div class="workers" id="workers"></div></section>')
+            f'<section id="workers-s" hidden><div class="sh"><h2>Games by worker</h2><span class="key aside" id="libkey"></span></div><div class="workers" id="workers"></div></section>')
 
 
 def determinism_body(name: str) -> str:
@@ -702,7 +709,7 @@ def game_body(name: str, f: str, g: str) -> str:
             '<button data-go="1" aria-label="Next turn">›</button><button data-go="last" aria-label="Last turn">⏭</button></div>'
             '<div class="now" id="rp-now" aria-live="polite"></div><button class="lg" data-go="log">Log lines ↓</button></div>'
             '<div class="plot tl" id="rp-tl"></div><div class="board" id="rp-board"></div></div></section>'
-            '<section><div class="sh"><h2>Turns</h2><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
+            '<section><div class="sh"><h2>Turns</h2><span class="small muted" id="logkey"></span><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
             '<div class="turnlist nophase" id="turns"></div></section>')
 
 

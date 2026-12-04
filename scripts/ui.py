@@ -297,9 +297,9 @@ details.files pre { margin:0 0 12px; padding:12px 14px; border-radius:10px; over
 .tag { font-size:12px; font-weight:750; padding:2px 9px; border-radius:999px; background:color-mix(in srgb, var(--ink) 8%, transparent); color:var(--ink); }
 .tag.win { background:var(--good); color:var(--on); }
 .turnlist details { border-top:1px solid var(--line); }
-.turnlist summary { display:grid; grid-template-columns:72px 110px minmax(0,1fr) auto; gap:14px; align-items:center; padding:10px 6px; cursor:pointer; list-style:none; }
+.turnlist summary { display:grid; grid-template-columns:72px 150px minmax(0,1fr) auto; gap:14px; align-items:center; padding:10px 6px; cursor:pointer; list-style:none; }
 .turnlist summary::-webkit-details-marker { display:none; } .turnlist summary:hover { background:color-mix(in srgb, var(--ink) 4%, transparent); }
-.turnlist .tn { font-weight:750; } .turnlist .ta { display:inline-flex; align-items:center; gap:7px; color:var(--muted); font-size:14px; }
+.turnlist .tn { font-weight:750; } .turnlist .ta { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:14px; }
 .turnlist .tl { display:flex; gap:16px; font-size:14px; flex-wrap:wrap; } .turnlist .tc { color:var(--muted); font-size:13px; }
 .sw { width:9px; height:9px; border-radius:50%; display:inline-block; flex:none; }
 .dn { color:var(--bad); font-weight:700; } .up { color:var(--good); font-weight:700; }
@@ -356,8 +356,11 @@ const UI = (() => {
 const tick = (lo, hi, n) => { if (hi <= lo) hi = lo + 1; const r = (hi - lo) / n, m = 10 ** Math.floor(Math.log10(r)); const s = [1, 2, 5, 10].map(k => k * m).find(k => (hi - lo) / k <= n);
   const o = []; const top = Math.ceil(hi / s - 1e-9) * s; for (let v = Math.floor(lo / s + 1e-9) * s; v <= top + 1e-9; v += s) o.push(+v.toFixed(6)); return o; };
 const wilson = (k, n) => { const z = 1.96, p = k / n, d = 1 + z * z / n, c = (p + z * z / (2 * n)) / d, h = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d; return [c - h, c + h]; };
-const side = (x, yA, yB, ey) => (Math.abs(ey - yA) > 30 ? `<text x="${x}" y="${yA}" style="fill:var(--a)" font-weight="700">A ahead</text>` : '')
-  + (Math.abs(ey - yB) > 30 ? `<text x="${x}" y="${yB}" style="fill:var(--b)" font-weight="700">B ahead</text>` : '');
+// Seat labels: charts show the decks' names (d.na, d.nb) where the page knows them, else the seats A and B.
+const nm = (d, k) => (k === 'A' ? d.na : k === 'B' ? d.nb : null) || k;
+const X = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const side = (x, yA, yB, ey, d) => (Math.abs(ey - yA) > 30 ? `<text x="${x}" y="${yA}" style="fill:var(--a)" font-weight="700">${X(nm(d, 'A'))} ahead</text>` : '')
+  + (Math.abs(ey - yB) > 30 ? `<text x="${x}" y="${yB}" style="fill:var(--b)" font-weight="700">${X(nm(d, 'B'))} ahead</text>` : '');
 const C = {};
 // Seat A's share of decisive games as they finish, with its 95% Wilson band. d.order: [[result, turns], ...] in finishing order.
 C.wr = (el, W, H, big, d) => {
@@ -376,10 +379,10 @@ C.wr = (el, W, H, big, d) => {
   const last = pts[pts.length - 1], lead = last[1] >= .5 ? 'A' : 'B', col = `var(--${lead.toLowerCase()})`, share = lead === 'A' ? last[1] : 1 - last[1], pm = (last[3] - last[2]) / 2;
   const ex = sx(last[0]), ey = sy(last[1]);
   g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
-  g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${lead} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
-  g += side(ex + 10, T + 12, H - B - 4, ey);
+  g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${X(nm(d, lead))} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
+  g += side(ex + 10, T + 12, H - B - 4, ey, d);
   el._hov = { T, B, xs: pts.map(p => sx(p[0])), at: i => { const p = pts[i]; return { title: `After ${p[0]} decisive games`, dots: [[sy(p[1]), 'var(--ink)']],
-    rows: [['var(--ink)', `${Math.round(p[1] * 100)}%`, 'A share'], ['', `${Math.round(p[2] * 100)}–${Math.round(p[3] * 100)}%`, '95% range']] }; } };
+    rows: [['var(--ink)', `${Math.round(p[1] * 100)}%`, `${nm(d, 'A')} share`], ['', `${Math.round(p[2] * 100)}–${Math.round(p[3] * 100)}%`, '95% range']] }; } };
   const wide = big && W > 640;
   g += `<text x="${L}" y="${H - 4}">${wide ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
   if (wide) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
@@ -401,13 +404,13 @@ C.lead = (el, W, H, big, d) => {
   g += `<line class="zero" x1="${L}" x2="${W - R}" y1="${sy(0)}" y2="${sy(0)}"/><text x="${L - 6}" y="${sy(0) + 4}" text-anchor="end">0</text>`;
   g += `<path d="M${line}" fill="none" stroke="var(--ink)" stroke-width="${big ? 2.4 : 2}" stroke-linejoin="round"/>`;
   const e = pts[pts.length - 1][1], ex = sx(fin), ey = sy(e), col = e >= 0 ? 'var(--a)' : 'var(--b)';
-  g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="${ex + 10}" y="${ey + 4}" style="fill:${col}" font-weight="800">${e > 0 ? 'A +' + e : e < 0 ? 'B +' + (-e) : 'level'}</text>`;
-  g += side(ex + 10, T + 12, H - B - 4, ey);
+  g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/><text x="${ex + 10}" y="${ey + 4}" style="fill:${col}" font-weight="800">${e > 0 ? X(nm(d, 'A')) + ' +' + e : e < 0 ? X(nm(d, 'B')) + ' +' + (-e) : 'level'}</text>`;
+  g += side(ex + 10, T + 12, H - B - 4, ey, d);
   g += `<text x="${L}" y="${H - 4}">${big ? 'games played' : '0'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${fin}</text>`;
   el._hov = { T, B, xs: pts.slice(1).map(p => sx(p[0])), at: i => { const v = pts[i + 1][1], r = order[i];
     return { title: `After game ${i + 1}`, dots: [[sy(v), v > 0 ? 'var(--a)' : v < 0 ? 'var(--b)' : 'var(--ink)']],
-      rows: [[v > 0 ? 'var(--a)' : v < 0 ? 'var(--b)' : 'var(--ink)', v > 0 ? 'A +' + v : v < 0 ? 'B +' + (-v) : 'level', 'lead'],
-             [r[0] === 'A' ? 'var(--a)' : r[0] === 'B' ? 'var(--b)' : '', r[0] === 'A' || r[0] === 'B' ? r[0] + ' won' : String(r[0]), r[1] != null ? `game ${i + 1}, ${r[1]} turns` : `game ${i + 1}`]] }; } };
+      rows: [[v > 0 ? 'var(--a)' : v < 0 ? 'var(--b)' : 'var(--ink)', v > 0 ? nm(d, 'A') + ' +' + v : v < 0 ? nm(d, 'B') + ' +' + (-v) : 'level', 'lead'],
+             [r[0] === 'A' ? 'var(--a)' : r[0] === 'B' ? 'var(--b)' : '', r[0] === 'A' || r[0] === 'B' ? nm(d, r[0]) + ' won' : String(r[0]), r[1] != null ? `game ${i + 1}, ${r[1]} turns` : `game ${i + 1}`]] }; } };
   el.innerHTML = g + '</svg>';
 };
 // Finished games by length in two-turn bins: A wins above the line, B wins below. d.hist: [[from, A, B], ...].
@@ -417,14 +420,14 @@ C.len = (el, W, H, big, d) => {
   const L = 6, R = 6, T = big ? 26 : 18, B = big ? 26 : 20, mid = (T + H - B) / 2, half = (H - B - T) / 2 - 2, bw = (W - L - R) / bins.length;
   let g = '<svg role="img" aria-label="Finished games by length: A wins above the line, B wins below">';
   bins.forEach((b, i) => { const x = L + i * bw + 1.5, w = Math.max(1, bw - 3);
-    if (b[1]) g += `<rect x="${x}" y="${mid - b[1] / mx * half}" width="${w}" height="${b[1] / mx * half}" rx="2" fill="var(--a)"><title>${b[0]}–${b[0] + 1} turns: ${b[1]} A wins</title></rect>`;
-    if (b[2]) g += `<rect x="${x}" y="${mid + 1}" width="${w}" height="${b[2] / mx * half}" rx="2" fill="var(--b)"><title>${b[0]}–${b[0] + 1} turns: ${b[2]} B wins</title></rect>`;
+    if (b[1]) g += `<rect x="${x}" y="${mid - b[1] / mx * half}" width="${w}" height="${b[1] / mx * half}" rx="2" fill="var(--a)"><title>${b[0]}–${b[0] + 1} turns: ${b[1]} ${X(nm(d, 'A'))} wins</title></rect>`;
+    if (b[2]) g += `<rect x="${x}" y="${mid + 1}" width="${w}" height="${b[2] / mx * half}" rx="2" fill="var(--b)"><title>${b[0]}–${b[0] + 1} turns: ${b[2]} ${X(nm(d, 'B'))} wins</title></rect>`;
     if ((b[0] - bins[0][0]) % (W < 420 ? 12 : big ? 4 : 8) === 0) g += `<text x="${x + w / 2}" y="${H - 4}" text-anchor="middle">${b[0]}</text>`; });
   g += `<line class="zero" x1="${L}" x2="${W - R}" y1="${mid + .5}" y2="${mid + .5}"/>`;
   el._hov = { T, B, band: bw, xs: bins.map((b, i) => L + i * bw + bw / 2), at: i => { const b = bins[i];
-    return { title: `${b[0]}–${b[0] + 1} turns`, rows: [['var(--a)', String(b[1]), 'A wins'], ['var(--b)', String(b[2]), 'B wins']] }; } };
-  g += `<text x="${W - R}" y="${T - 6}" text-anchor="end" style="fill:var(--a)" font-weight="700">A · median ${d.medA ?? '–'}</text>`;
-  g += `<text x="${W - R}" y="${H - B - 2}" text-anchor="end" style="fill:var(--b)" font-weight="700">B · median ${d.medB ?? '–'}</text>`;
+    return { title: `${b[0]}–${b[0] + 1} turns`, rows: [['var(--a)', String(b[1]), `${nm(d, 'A')} wins`], ['var(--b)', String(b[2]), `${nm(d, 'B')} wins`]] }; } };
+  g += `<text x="${W - R}" y="${T - 6}" text-anchor="end" style="fill:var(--a)" font-weight="700">${X(nm(d, 'A'))} · median ${d.medA ?? '–'}</text>`;
+  g += `<text x="${W - R}" y="${H - B - 2}" text-anchor="end" style="fill:var(--b)" font-weight="700">${X(nm(d, 'B'))} · median ${d.medB ?? '–'}</text>`;
   el.innerHTML = g + '</svg>';
 };
 // Games finished per second in time buckets, with the run's mean. d.rate: [[seconds, games/s], ...], d.mean.
@@ -447,16 +450,17 @@ C.pace = (el, W, H, big, d) => {
 // Life totals of A and B after each turn as step lines. d.life: [[turn, A, B], ...]; d.crash and d.live mark the end.
 C.life = (el, W, H, big, d) => {
   if (!d.life || !d.life.length) { el.innerHTML = '<div class="nochart">No completed turn yet.</div>'; return; }
-  const P = [[0, 20, 20], ...d.life], n = Math.max(P[P.length - 1][0], 1), L = big ? 40 : 30, R = big ? 64 : 46, T = 10, B = big ? 26 : 20;
+  const P = [[0, 20, 20], ...d.life], n = Math.max(P[P.length - 1][0], 1), L = big ? 40 : 30, T = 10, B = big ? 26 : 20;
+  const endw = Math.max(...['A', 'B'].map((k, j) => `${nm(d, k)} ${P[P.length - 1][j + 1]}`.length)), R = Math.max(big ? 64 : 46, 14 + endw * (big ? 8.4 : 7.8));
   const vals = P.flatMap(p => [p[1], p[2]]), yt = tick(Math.min(0, ...vals), Math.max(20, ...vals), big ? 5 : 3), y0 = yt[0], y1 = yt[yt.length - 1];
   const sx = t => L + t / n * (W - L - R), sy = v => T + (y1 - v) / (y1 - y0) * (H - T - B);
   let g = '<svg role="img" aria-label="Life totals of A and B after each turn">';
   for (const v of yt) g += `<line class="${v === 0 ? 'zero' : 'rule'}" x1="${L}" x2="${W - R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L - 6}" y="${sy(v) + 4}" text-anchor="end">${v}</text>`;
   const ends = [];
-  [[1, 'var(--a)', 'A'], [2, 'var(--b)', 'B']].forEach(([k, col, nm]) => {
+  [[1, 'var(--a)', 'A'], [2, 'var(--b)', 'B']].forEach(([k, col, s]) => {
     let p = `M${sx(0)},${sy(20)}`; for (let i = 1; i < P.length; i++) p += ` L${sx(P[i][0]).toFixed(1)},${sy(P[i - 1][k]).toFixed(1)} L${sx(P[i][0]).toFixed(1)},${sy(P[i][k]).toFixed(1)}`;
     g += `<path d="${p}" fill="none" stroke="${col}" stroke-width="${big ? 2.6 : 2.2}" stroke-linejoin="round"/>`;
-    const last = P[P.length - 1]; ends.push([sy(last[k]), col, `${nm} ${last[k]}`]); });
+    const last = P[P.length - 1]; ends.push([sy(last[k]), col, `${X(nm(d, s))} ${last[k]}`]); });
   if (Math.abs(ends[0][0] - ends[1][0]) < 15) { const m = (ends[0][0] + ends[1][0]) / 2, up = ends[0][0] <= ends[1][0] ? 0 : 1; ends[up][0] = m - 8; ends[1 - up][0] = m + 8; }
   const ex = sx(P[P.length - 1][0]);
   for (const [y, col, t] of ends) g += `<text x="${ex + 8}" y="${y + 4}" style="fill:${col}" font-weight="800">${t}</text>`;
@@ -467,8 +471,8 @@ C.life = (el, W, H, big, d) => {
   if (d.sel != null) { const s = P.findIndex(p => p[0] === d.sel); if (s > 0) g += `<rect x="${sx(P[s - 1][0])}" y="${T}" width="${sx(P[s][0]) - sx(P[s - 1][0])}" height="${H - T - B}" fill="var(--gold)" fill-opacity=".16"/>`
     + `<line x1="${sx(P[s][0])}" x2="${sx(P[s][0])}" y1="${T}" y2="${H - B}" stroke="var(--gold)" stroke-width="2"/>`; }
   el._hov = { T, B, pick: d.pick, xs: P.slice(1).map(p => sx(p[0])), at: i => { const p = P[i + 1], q = P[i], dl = k => p[k] - q[k];
-    const row = (k, nm) => [`var(--${nm.toLowerCase()})`, String(p[k]), `${nm}${dl(k) ? ` (${dl(k) > 0 ? '+' : '−'}${Math.abs(dl(k))})` : ''}`];
-    return { title: `After turn ${p[0]}${d.active && d.active[i] ? `, ${d.active[i]}'s turn` : ''}`, dots: [[sy(p[1]), 'var(--a)'], [sy(p[2]), 'var(--b)']], rows: [row(1, 'A'), row(2, 'B')] }; } };
+    const row = (k, s) => [`var(--${s.toLowerCase()})`, String(p[k]), `${nm(d, s)}${dl(k) ? ` (${dl(k) > 0 ? '+' : '−'}${Math.abs(dl(k))})` : ''}`];
+    return { title: `After turn ${p[0]}${d.active && d.active[i] ? `, ${nm(d, d.active[i])}'s turn` : ''}`, dots: [[sy(p[1]), 'var(--a)'], [sy(p[2]), 'var(--b)']], rows: [row(1, 'A'), row(2, 'B')] }; } };
   el.innerHTML = g + '</svg>';
 };
 // Recorded throughput per run (measurements.csv), one line per thread count; a run more than 10% slower than
@@ -539,11 +543,12 @@ function open(tile){
   if (p && p._kind) { zb._kind = p._kind; zb._d = p._d; zb._big = true; hoverable(zb); dlg.showModal(); zro = new ResizeObserver(() => redraw(zb)); zro.observe(zb); }
   else { zb._kind = null; zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p?.innerHTML || ''; zb.style.height = 'auto'; dlg.showModal(); }
 }
-const HK = { wr: '<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span><span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>',
-             lead: '<span><i style="background:var(--a)"></i>A ahead</span><span><i style="background:var(--b)"></i>B ahead</span>' };
+// The art box's legend for each chart of the Win rate / Lead toggle.
+const keys = (v, d) => v === 'wr' ? `<span><i style="background:var(--ink);height:3px"></i>${X(nm(d, 'A'))} share of decisive games</span><span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>`
+  : v === 'lead' ? `<span><i style="background:var(--a)"></i>${X(nm(d, 'A'))} ahead</span><span><i style="background:var(--b)"></i>${X(nm(d, 'B'))} ahead</span>` : '';
 document.addEventListener('click', e => {
   const b = e.target.closest('.tog button');
-  if (b) { const tile = b.closest('.chart'), p = tile.querySelector('.plot'); tile.dataset.title = b.textContent; tile.querySelector('.key').innerHTML = HK[b.dataset.v] || '';
+  if (b) { const tile = b.closest('.chart'), p = tile.querySelector('.plot'); tile.dataset.title = b.textContent; tile.querySelector('.key').innerHTML = keys(b.dataset.v, p._d || {});
     b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); chart(p, b.dataset.v, p._d); return; }
   const t = e.target.closest('.chart');
   if (t && !e.target.closest('a')) open(t);
@@ -554,7 +559,7 @@ dlg?.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 dlg?.addEventListener('close', () => { zro?.disconnect(); zro = null; untrace(zb); });
 // Charts whose data the server wrote into the page: <div class="plot" data-chart="trend" data-src="id of a JSON script">.
 document.querySelectorAll('[data-chart]').forEach(el => chart(el, el.dataset.chart, JSON.parse(document.getElementById(el.dataset.src)?.textContent || '{}')));
-return { chart, tick, wilson };
+return { chart, tick, wilson, keys };
 })();
 """
 
