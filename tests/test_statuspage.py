@@ -130,8 +130,10 @@ class StatusPageTest(unittest.TestCase):
         self.assertIn("Make &lt;things&gt; visible.", page)
         self.assertIn("First criterion, continued on a second line.", page)
         self.assertIn("covers AC-1", page)
-        self.assertRegex(page, r"AC-2</b></td><td[^>]*>Second criterion.</td><td><span class=\"muted small\">no validation entry")
-        self.assertIn('<span class="pill good">PASS</span>', page)  # review outcome
+        self.assertIn("<b>AC-2</b></td><td>Second criterion.</td><td><span class=muted>no validation entry", page)
+        self.assertIn('<h2>Review</h2><span class="chip good">PASS</span>', page)  # review outcome
+        self.assertIn('<span class="chip warn">NOT RUN</span>', page)  # validation entry
+        self.assertIn("1 of 2 criteria pass", page)
         self.assertIn("in progress", page)
         self.assertIn("D-001", page)
         self.assertIn("Use Java Forge", page)
@@ -139,7 +141,8 @@ class StatusPageTest(unittest.TestCase):
         self.assertIn("determinism-20261202-000000", page)
         self.assertIn("determinism: PASS (10 seeds)", page)
         self.assertIn("throughput_threads1", page)
-        self.assertEqual(page.count("<rect"), 2)
+        # one trend point per recorded run (rows sharing date and source), drawn by the browser
+        self.assertIn('"runs": [["12-02", {"1": 0.866}], ["12-03", {"1": 0.9}]]', page)
         self.assertIn("2.0.17-SNAPSHOT", page)
 
     def test_unfinished_determinism_run(self):

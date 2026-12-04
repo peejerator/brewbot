@@ -39,7 +39,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import runevents  # noqa: E402
 import statuspage  # noqa: E402
-from statuspage import esc, page  # noqa: E402
+import ui  # noqa: E402
+from ui import esc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 # Run and event-file names: the characters the runner accepts in --label (Main.java), so any label it
@@ -129,18 +130,37 @@ def list_runs(runs: Path) -> list[dict]:
 
 # ------------------------------------------------------------------ client script
 
+# The live views. Each polls about once a second (the run list every 2 s), fetches only the bytes appended
+# since its last request, and fills the page skeleton that route() serves. Charts come from ui.JS (UI.chart).
 JS = r"""
 const $ = (s, e=document) => e.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const body = document.body.dataset;
-function clock(msg, ok){ const c = $('#clock'); if (c) { c.textContent = msg; c.className = ok ? 'ok' : 'err'; } }
-const pill = (t, k='') => `<span class="pill ${k}">${esc(t)}</span>`;
-const PCOL = ['var(--s1)', 'var(--s2)'];
-const fmtN = (v, d=0) => v == null || !isFinite(v) ? '–' : Number(v).toFixed(d);
+function clock(msg, ok){ const c = $('#clock'); if (c) { c.innerHTML = (ok ? '<i></i>' : '') + esc(msg); c.className = 'live' + (ok ? '' : ' err'); } }
+// Sets an element's HTML only when it changed, so open <details> and focus survive the next poll.
+function put(id, h){ const e = document.getElementById(id); if (e && e._h !== h) { e.innerHTML = h; e._h = h; } }
+function show(id, on){ const e = document.getElementById(id); if (e) e.hidden = !on; }
 function ago(sec){ sec = Math.max(0, Math.round(sec));
   if (sec < 60) return sec + ' s ago'; if (sec < 3600) return Math.round(sec/60) + ' min ago';
   if (sec < 86400) return Math.round(sec/3600) + ' h ago'; return Math.round(sec/86400) + ' d ago'; }
-const resultText = (r, decks) => r === 'A' || r === 'B' ? `${r} won` : r === 'timeout' ? 'timed out' : r === 'draw' ? 'draw' : r === 'crash' ? 'crashed' : String(r ?? '');
+const size = b => b < 1048576 ? Math.round(b / 1024) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const dur = s => s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
+const short = d => String(d ?? '').trim().split(/\s+/).pop() || '';
+const resultText = r => r === 'A' || r === 'B' ? `${r} won` : r === 'timeout' ? 'timed out' : r === 'draw' ? 'draw' : r === 'crash' ? 'crashed' : String(r ?? '');
+const orb = (k, s) => `<span class="orb ${k}" aria-hidden="true">${s}</span>`;
+const fact = (k, s, label, v, t='') => `<div class="fact"${t ? ` title="${esc(t)}"` : ''}>${orb(k, s)}<div><div class="k">${label}</div><div class="v">${v}</div></div></div>`;
+const line = (k, s, h) => `<div class="ab"><span class="sym ${k}" aria-hidden="true">${s}</span><span>${h}</span></div>`;
+const gameHref = (id, file, game) => `/run/${encodeURIComponent(id)}/game?file=${encodeURIComponent(file)}&game=${game}`;
+// The card's set symbol: a small ring with one arc per (colour, count).
+function ring(parts){ const r = 9.5, c = 2 * Math.PI * r, tot = parts.reduce((a, p) => a + p[1], 0) || 1; let off = 0;
+  let g = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="5"/>`;
+  for (const [col, v] of parts) if (v) { const ln = v / tot * c; g += `<circle cx="12" cy="12" r="${r}" fill="none" stroke="${col}" stroke-width="5" stroke-dasharray="${Math.max(.1, ln - 1.5).toFixed(2)} ${c.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += ln; }
+  return g + '</svg>'; }
+// Both players' life over a game's turns, for the small cards of games in play.
+function spark(turns){ const pts = [[20, 20], ...turns.map(t => t.players.map(p => p.life))]; if (pts.length < 2) return '';
+  const n = pts.length, all = pts.flat(), lo = Math.min(0, ...all), hi = Math.max(20, ...all), sx = i => (i / (n - 1) * 100).toFixed(1), sy = v => (4 + (hi - v) / (hi - lo) * 32).toFixed(1);
+  const pl = (k, col) => `<polyline points="${pts.map((p, i) => sx(i) + ',' + sy(p[k])).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${pl(0, 'var(--a)')}${pl(1, 'var(--b)')}</svg>`; }
 
 // Fetches only the bytes appended to one event file since the previous call.
 class Tailer {
@@ -169,64 +189,24 @@ async function every(ms, fn){
   }
 }
 
-// ---- charts: inline SVG line chart with a crosshair tooltip
-function niceTicks(lo, hi, n=4){
-  if (hi <= lo) hi = lo + 1;
-  const raw = (hi - lo) / n, mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => (hi - lo) / s <= n) || 10 * mag;
-  const t = []; for (let v = Math.floor(lo / step) * step; v <= Math.ceil(hi / step) * step + step / 2; v += step) t.push(+v.toFixed(10));
-  return t;
-}
-function lineChart(el, series, opts){
-  const W = Math.max(320, el.clientWidth || 640), H = opts.height || 220, L = 40, R = opts.right ?? 16, T = 10, B = 28;
-  const xs = [...new Set(series.flatMap(s => s.points.map(p => p[0])))].sort((a, b) => a - b), ys = series.flatMap(s => s.points.map(p => p[1]));
-  if (!xs.length) { el.innerHTML = `<div class="empty">${esc(opts.empty || 'No data yet.')}</div>`; return; }
-  let x0 = xs[0], x1 = xs[xs.length - 1]; if (x1 === x0) x1 = x0 + 1;
-  const yt = niceTicks(Math.min(0, ...ys), Math.max(...ys, opts.ymax ?? 0)), y0 = yt[0], y1 = yt[yt.length - 1];
-  const sx = x => L + (x - x0) / (x1 - x0) * (W - L - R), sy = y => H - B - (y - y0) / (y1 - y0) * (H - T - B);
-  let g = `<svg role="img" aria-label="${esc(opts.label || '')}" viewBox="0 0 ${W} ${H}">`;
-  for (const v of yt) g += `<line class="${v === 0 ? 'axis' : 'grid-line'}" x1="${L}" x2="${W-R}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-8}" y="${sy(v)+4}" text-anchor="end">${v}</text>`;
-  const xt = opts.intx ? niceTicks(x0, x1, Math.min(8, Math.max(2, Math.round((W - L - R) / 70)))).filter(v => v >= x0 && v <= x1 && Number.isInteger(v)) : [x0, x1];
-  for (const v of xt) g += `<text x="${sx(v)}" y="${H-8}" text-anchor="middle">${esc(opts.xfmt ? opts.xfmt(v) : v)}</text>`;
-  const dots = xs.length <= 40;
-  for (const s of series) {
-    if (!s.points.length) continue;
-    g += `<polyline fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.points.map(p => sx(p[0]).toFixed(1)+','+sy(p[1]).toFixed(1)).join(' ')}"/>`;
-    if (dots) for (const p of s.points) g += `<circle cx="${sx(p[0]).toFixed(1)}" cy="${sy(p[1]).toFixed(1)}" r="3.5" fill="${s.color}" stroke="var(--card)" stroke-width="2"/>`;
-  }
-  g += `<line class="xh" y1="${T}" y2="${H-B}" visibility="hidden"/><g class="hl"></g><rect class="hit" x="${L}" y="0" width="${W-L-R}" height="${H}" fill="transparent"/></svg>`;
-  el.innerHTML = `<div class="chart">${g}<div class="tip"></div></div>`;
-  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = el.querySelector('.xh'), hl = el.querySelector('.hl');
-  const move = ev => {
-    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
-    const xv = x0 + (px - L) / (W - L - R) * (x1 - x0);
-    const x = xs.reduce((a, b) => Math.abs(b - xv) < Math.abs(a - xv) ? b : a);
-    xh.setAttribute('x1', sx(x)); xh.setAttribute('x2', sx(x)); xh.setAttribute('visibility', 'visible');
-    const vals = series.map(s => [s, s.points.find(p => p[0] === x)]).filter(v => v[1]);
-    hl.innerHTML = vals.map(([s, p]) => `<circle cx="${sx(x)}" cy="${sy(p[1])}" r="5" fill="${s.color}" stroke="var(--card)" stroke-width="2"/>`).join('');
-    tip.innerHTML = `<b>${esc(opts.tipx ? opts.tipx(x) : x)}</b>` + vals.map(([s, p]) => `<div class="row"><span class="sw" style="background:${s.color}"></span>${esc(s.name)} <b class="num" style="margin-left:auto;padding-left:12px">${esc(opts.tipy ? opts.tipy(p[1]) : p[1])}</b></div>`).join('');
-    tip.style.display = 'block';
-    const left = sx(x) * r.width / W, tw = tip.offsetWidth;
-    tip.style.left = (left + 12 + tw > r.width ? left - tw - 12 : left + 12) + 'px'; tip.style.top = '6px';
-  };
-  const leave = () => { tip.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); hl.innerHTML = ''; };
-  svg.addEventListener('pointermove', move); svg.addEventListener('pointerleave', leave);
-}
-const legend = series => '<div class="legend">' + series.map(s => `<span><span class="sw" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('') + '</div>';
-const statTile = (k, v, d='') => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-
 // ---- run list
 async function runList(){
+  const st = { live: ['on', '●', 'live'], done: ['good', '✓', 'finished'], stopped: ['warn', '!', 'stopped'], empty: ['none', '–', 'empty'] };
   await every(2000, async () => {
     const runs = await (await fetch('/api/runs')).json(), now = Date.now() / 1000;
-    const st = { live: ['live', 'live'], done: ['finished', 'good'], stopped: ['stopped', 'warn'], empty: ['empty', ''] };
-    $('#runs').innerHTML = runs.length ? '<table><tr><th>State</th><th>Run</th><th>Kind</th><th class="r">Event files</th><th class="r">Size</th><th class="r">Last write</th></tr>' +
-      runs.map(r => `<tr><td class="nw">${pill(...(st[r.state] || [r.state, '']))}</td><td><a href="/run/${encodeURIComponent(r.id)}"><b>${esc(r.id)}</b></a></td>
-        <td><span class="tag">${esc(r.kind)}</span></td><td class="r num">${r.files}</td><td class="r num nw">${r.bytes < 1048576 ? (r.bytes/1024).toFixed(0) + ' KB' : (r.bytes/1048576).toFixed(1) + ' MB'}</td>
-        <td class="r nw muted" title="${esc(new Date(r.mtime*1000).toLocaleString())}">${ago(now - r.mtime)}</td></tr>`).join('') + '</table>'
-      : '<div class="empty">No runs yet. Start one with <code>--events runs/&lt;name&gt;</code> or <code>scripts/determinism-check.sh</code>.</div>';
-    const live = runs.filter(r => r.state === 'live').length;
-    $('#runsub').textContent = `${runs.length} run${runs.length === 1 ? '' : 's'} in runs/` + (live ? ` · ${live} live` : '');
+    show('runs-empty', !runs.length); show('runs-list', runs.length > 0);
+    if (!runs.length) return;
+    const live = runs.filter(r => r.state === 'live'), files = n => `${n} file${n === 1 ? '' : 's'}`;
+    put('runsub', `<span><b>${runs.length}</b> in runs/</span><span><b>${live.length}</b> live</span>`);
+    put('live', live.length ? '<div class="sh"><h2>Live now</h2><span class="aside">updates by itself</span></div><div class="strips">' + live.map(r =>
+      `<a class="strip" href="/run/${encodeURIComponent(r.id)}"><div class="frame"><div class="bar"><span class="dot" aria-hidden="true"></span><span class="nm">${esc(r.id)}</span></div>
+      <div class="bar row2"><span><b>${esc(r.kind)}</b></span><span><b>${r.files}</b> event file${r.files === 1 ? '' : 's'}</span><span><b>${size(r.bytes)}</b></span>
+      <span>written <b>${ago(now - r.mtime)}</b></span></div></div></a>`).join('') + '</div>' : '');
+    put('runs', '<li class="hd" aria-hidden="true"><span></span><span>Run</span><span>Kind</span><span>Files</span><span>Size</span><span>Last write</span></li>' + runs.map(r => {
+      const [k, s, t] = st[r.state] || ['none', '?', r.state];
+      return `<li><a href="/run/${encodeURIComponent(r.id)}" aria-label="${esc(r.id)}, ${esc(r.kind)}, ${esc(t)}">${orb(k, s)}<span class="idc"><span class="id">${esc(r.id)}</span>
+        <span class="m">${esc(r.kind)} · ${files(r.files)} · ${size(r.bytes)}</span></span><span class="kind">${esc(r.kind)}</span><span class="n">${r.files}</span>
+        <span class="n">${size(r.bytes)}</span><span class="ago" title="${esc(new Date(r.mtime * 1000).toLocaleString())}">${ago(now - r.mtime)}</span></a></li>`; }).join(''));
   });
 }
 
@@ -264,75 +244,84 @@ async function batchView(){
     if (changed || !run.rendered) { run.rendered = true; renderBatch(run, id); }
   });
 }
-function lifeBars(players, maxLife){
-  return '<div class="lifes">' + players.map((life, i) => {
-    const w = Math.max(0, Math.min(100, life / maxLife * 100));
-    return `<div class="lr"><span class="sw" style="background:${PCOL[i]}"></span><div class="lb"><i style="width:${w}%;background:${PCOL[i]}"></i></div><span class="num ${life <= 0 ? 'bad' : ''}">${life}</span></div>`;
-  }).join('') + '</div>';
-}
 function renderBatch(run, id){
   const files = Object.entries(run.files);
   let games = [], decks = null, total = 0, threads = 0, maxTurns = null, seeds = [];
-  const c = { A: 0, B: 0, timeout: 0, draw: 0, crash: 0, running: 0, done: 0 }, turnsDone = [];
+  const c = { A: 0, B: 0, timeout: 0, draw: 0, crash: 0, running: 0, done: 0 };
   for (const [name, f] of files) {
     if (f.start) { decks = decks || [f.start.deck_a, f.start.deck_b]; total += f.start.games; threads += f.start.threads; maxTurns = f.start.max_turns;
       seeds.push(f.start.seed, f.start.seed + f.start.games - 1);
       for (let i = 0; i < f.start.games; i++) f.games[i] ??= { file: name, game: i, seed: f.start.seed + i, state: 'queued', turns: [], last: null }; }
     for (const g of Object.values(f.games)) { games.push(g);
       if (g.state === 'running') c.running++;
-      if (g.end) { c.done++; const r = g.end.result; c[r] = (c[r] || 0) + 1; turnsDone.push(g.end.turns); } }
+      if (g.end) { c.done++; const r = g.end.result; c[r] = (c[r] || 0) + 1; } }
   }
+  if (!decks) return;  // no run_start yet: the card stays face down
+  show('c-back', false); show('c-wrap', true); show('note', false); show('plates', true); show('workers-s', true);
   games.sort((a, b) => a.seed - b.seed || a.file.localeCompare(b.file));
-  const ended = files.length > 0 && files.every(([, f]) => f.end);
-  const dn = decks || ['A', 'B'];
-  $('#state').innerHTML = files.length ? pill(ended ? 'finished' : 'live', ended ? 'good' : 'live') : '';
-  $('#subtitle').innerHTML = decks ? `<b>${esc(dn[0])}</b> <span class="faint">vs</span> <b>${esc(dn[1])}</b> · ${total} games, seeds ${Math.min(...seeds)}–${Math.max(...seeds)} · ${threads} thread${threads === 1 ? '' : 's'}`
-    + (files.length > 1 ? ` in ${files.length} JVMs` : '') + (maxTurns ? ` · up to ${maxTurns} turns` : '') : 'Waiting for the first events…';
+  const ended = files.every(([, f]) => f.end), queued = Math.max(0, total - c.done - c.running);
+  const [sa, sb] = decks.map(short), finished = games.filter(g => g.end).sort((a, b) => a.end.t - b.end.t);
+  const order = finished.map(g => [g.end.result, g.end.turns]);
 
-  // games/s over time: completions per time bucket since the run started
+  // pace: completions per time bucket since the run started
   const t0 = Math.min(...run.starts), ends = [...run.ends].sort((a, b) => a - b);
-  let pts = [];
-  if (ends.length) { const span = Math.max(1, (ends[ends.length-1] - t0) / 1000), w = Math.max(5, span / 30);
-    const n = Math.ceil(span / w), b = new Array(n).fill(0);
+  let rate = [], mean = null;
+  if (ends.length) { const span = Math.max(1, (ends[ends.length - 1] - t0) / 1000), w = Math.max(5, span / 30), n = Math.ceil(span / w), b = new Array(n).fill(0);
     for (const e of ends) b[Math.min(n - 1, Math.floor((e - t0) / 1000 / w))]++;
-    pts = b.map((k, i) => [Math.round((i + 1) * w), +(k / w).toFixed(3)]); }
-  const overall = ends.length ? ends.length / Math.max(0.001, (ends[ends.length-1] - t0) / 1000) : null;
+    rate = b.map((k, i) => [Math.round((i + 1) * w), +(k / w).toFixed(3)]); mean = ends.length / span; }
+  const eta = mean ? (total - c.done) / mean : null;
   const after10 = files.map(([, f]) => f.end && f.end.throughput_after10).filter(v => v);
-  const pct = k => c.done ? ` · ${Math.round(k / c.done * 100)}%` : '';
-  const meanTurns = turnsDone.length ? turnsDone.reduce((a, b) => a + b, 0) / turnsDone.length : null;
-  $('#stats').innerHTML =
-    statTile('Games done', `${c.done}<small> / ${total}</small>`, `${c.running} running · ${Math.max(0, total - c.done - c.running)} queued`) +
-    statTile(`<span class="sw" style="background:${PCOL[0]}"></span>A wins`, c.A, `${esc(dn[0])}${pct(c.A)}`) +
-    statTile(`<span class="sw" style="background:${PCOL[1]}"></span>B wins`, c.B, `${esc(dn[1])}${pct(c.B)}`) +
-    statTile('Timeouts and draws', c.timeout + c.draw, `${c.timeout} timeouts · ${c.draw} draws`) +
-    statTile('Crashes', `<span class="${c.crash ? 'bad' : ''}">${c.crash}</span>`, c.crash ? 'see red tiles below' : 'none') +
-    statTile('Throughput', `${fmtN(overall, 2)}<small> games/s</small>`, after10.length ? `${after10.map(v => v.toFixed(3)).join(', ')} after the first 10` : (meanTurns ? `mean ${meanTurns.toFixed(1)} turns` : 'since run start'));
 
-  // progress: one segment per outcome, in a fixed order
-  const segs = [['A wins', c.A, PCOL[0]], ['B wins', c.B, PCOL[1]], ['timeouts and draws', c.timeout + c.draw, 'var(--faint)'], ['crashes', c.crash, 'var(--bad)'],
-                ['running', c.running, 'color-mix(in srgb, var(--good) 45%, transparent)']];
-  $('#progress').innerHTML = `<div class="prog">` + segs.filter(s => s[1]).map(s => `<i title="${s[1]} ${esc(s[0])}" style="flex:${s[1]};background:${s[2]}"></i>`).join('')
-    + (total - c.done - c.running > 0 ? `<i title="${total - c.done - c.running} queued" style="flex:${total - c.done - c.running};background:var(--sunk)"></i>` : '') + '</div>'
-    + `<div class="legend" style="margin:8px 0 0">` + segs.map(s => `<span><span class="sw" style="background:${s[2]}"></span>${esc(s[0])} <b class="num">${s[1]}</b></span>`).join('')
-    + `<span><span class="sw" style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line2)"></span>queued <b class="num">${Math.max(0, total - c.done - c.running)}</b></span></div>`;
-  lineChart($('#rate'), [{ name: 'games/s', color: 'var(--s1)', points: pts }],
-    { height: 180, label: 'games per second over time', intx: true, xfmt: x => x + ' s', tipx: x => `${x} s after start`, tipy: y => y + ' games/s', empty: 'No finished games yet.' });
-  $('#ratenote').textContent = pts.length > 1 ? `completions per ${pts[0][0]} s bucket` : '';
+  // verdict: is the leader's share of decisive games clear of 50% at 95%?
+  const n = c.A + c.B, [lo, hi] = n ? UI.wilson(c.A, n) : [0, 1], aLead = c.A >= c.B, lead = aLead ? sa : sb, share = n ? (aLead ? c.A : c.B) / n : 0;
+  const h1 = !n ? 'No decisive game yet' : lo <= .5 && .5 <= hi ? 'Too close to call' : ended ? `${lead} won the run` : `${lead} is ahead`;
+  put('h1', esc(h1));
+  put('sub', (n ? `<b style="color:var(--${aLead ? 'a' : 'b'})">${esc(lead)} ${Math.round(share * 100)}% ± ${Math.round((hi - lo) / 2 * 100)}</b><span class="num">${Math.max(c.A, c.B)}–${Math.min(c.A, c.B)}</span>` : '')
+    + `<span>${esc(decks[0])} vs ${esc(decks[1])}</span>`);
+  const crashes = games.filter(g => g.state === 'crashed');
+  put('figs', `<div><span>Played</span><b>${c.done}<small> / ${total}</small></b><em>${ended ? 'all done' : `${c.running} running · ${queued} queued`}</em></div>`
+    + `<div><span>Timeouts, draws</span><b>${c.timeout + c.draw}</b><em>${c.timeout} · ${c.draw}</em></div>`
+    + `<div class="${c.crash ? 'bad' : ''}"><span>Crashes</span><b>${c.crash}</b><em>${crashes.slice(0, 4).map(g => g.seed).join(', ') + (crashes.length > 4 ? ' …' : '') || 'none'}</em></div>`
+    + `<div><span>Throughput</span><b>${mean ? mean.toFixed(2) : '–'}<small> games/s</small></b><em>${after10.length ? 'after 10: ' + after10.map(v => v.toFixed(2)).join(', ') : ended ? 'over the run' : eta != null ? `≈ ${dur(eta)} left` : 'since the start'}</em></div>`);
 
-  const maxLife = Math.max(20, ...games.flatMap(g => g.turns.length ? g.turns[0].players.map(p => p.life) : []));
-  $('#tiles').innerHTML = games.map(g => {
-    const lives = g.end ? g.end.life : g.last ? g.last.players.map(p => p.life) : null;
-    let foot = '', st = '';
-    if (g.state === 'queued') { st = '<span class="faint">○ queued</span>'; }
-    else if (g.state === 'running') { st = '<span class="good">● running</span>'; foot = `turn ${g.last ? g.last.turn + 1 : 1}`; }
-    else if (g.state === 'crashed') { st = '<span class="bad">✕ crashed</span>'; foot = g.end.error || 'crash'; }
-    else { const r = g.end.result; st = r === 'A' || r === 'B' ? `<span class="win"><span class="sw" style="background:${PCOL[r === 'A' ? 0 : 1]}"></span>${r} won</span>` : `<span class="warn">! ${esc(resultText(r))}</span>`;
-      foot = `${g.end.turns} turns · ${(g.end.ms / 1000).toFixed(1)} s`; }
-    return `<a class="tile ${g.state}" href="/run/${encodeURIComponent(id)}/game?file=${encodeURIComponent(g.file)}&game=${g.game}" title="${esc(g.file)}, game ${g.game}">
-      <div class="tt"><b>#${g.game}</b><span class="faint num" title="seed ${g.seed}">${g.seed}</span><span class="st">${st}</span></div>
-      ${lives ? lifeBars(lives, maxLife) : '<div class="lifes ph"></div>'}<div class="tf">${esc(foot)}</div></a>`;
-  }).join('') || '<div class="empty">No games yet.</div>';
-  $('#gamecount').textContent = `${games.length} games · click a tile for its turns`;
+  // the card
+  put('c-name', `<span title="${esc(decks[0])} vs ${esc(decks[1])}">${esc(sa)} vs ${esc(sb)}</span>`);
+  put('c-type', `Batch — ${total} games`);
+  put('c-set', `<span title="${c.done} of ${total} done">${ring([['var(--a)', c.A], ['var(--b)', c.B], ['var(--neutral)', c.timeout + c.draw], ['var(--bad)', c.crash], ['var(--good)', c.running], ['transparent', queued]])}</span>`);
+  const first = ended ? line('good', '✓', `Finished in ${dur((ends[ends.length - 1] - t0) / 1000)}.`)
+    : line('good', '▸', `<b>${c.done}</b> of ${total} played${eta != null ? `, about ${dur(eta)} left` : ''}.`);
+  const crashLine = crashes.length === 1 ? line('bad', '✕', `Seed ${crashes[0].seed} crashed after turn ${crashes[0].end.turns}. <a href="${gameHref(id, crashes[0].file, crashes[0].game)}">Open</a>`)
+    : crashes.length ? line('bad', '✕', `${crashes.length} crashes: seeds ${crashes.slice(0, 4).map(g => `<a href="${gameHref(id, g.file, g.game)}">${g.seed}</a>`).join(', ')}${crashes.length > 4 ? ' …' : ''}.`) : '';
+  put('c-text', first + crashLine + `<div class="fl" title="${threads} thread${threads === 1 ? '' : 's'} in total${maxTurns ? ', up to ' + maxTurns + ' turns' : ''}">Seeds ${Math.min(...seeds)}–${Math.max(...seeds)} on ${files.length} JVM${files.length === 1 ? '' : 's'}</div>`);
+  put('c-pt', `<span class="a" title="${c.A} ${esc(decks[0])} wins">${c.A}</span><span class="s">/</span><span class="b" title="${c.B} ${esc(decks[1])} wins">${c.B}</span>`);
+  put('c-col', `${esc(id)} · ${c.done}/${total}`);
+  const art = $('#c-art'); UI.chart(art, art._kind || 'wr', { order });
+
+  // games in play, as small cards
+  const running = games.filter(g => g.state === 'running');
+  put('inplay', running.length ? '<div class="sh"><h2>In play</h2><span class="aside">life, A / B</span></div><div class="hand">' + running.slice(0, 8).map(g => {
+    const life = g.last ? g.last.players.map(p => p.life) : [20, 20], turn = g.last ? g.last.turn + 1 : 1;
+    return `<a class="mini" href="${gameHref(id, g.file, g.game)}" title="Seed ${g.seed}, ${esc(g.file)}, turn ${turn}" aria-label="Seed ${g.seed}, turn ${turn}, life ${life[0]} to ${life[1]}">
+      <div class="frame"><div class="bar"><span class="nm">${g.seed}</span><span class="turn">T${turn}</span></div><div class="sp">${spark(g.turns)}</div><div style="height:16px"></div></div>
+      <div class="pt"><span class="a">${life[0]}</span><span class="s">/</span><span class="b">${life[1]}</span></div></a>`; }).join('') + '</div>'
+    + (running.length > 8 ? `<p class="note">and ${running.length - 8} more in play</p>` : '') : '');
+
+  // small charts
+  const turnsOf = k => finished.filter(g => g.end.result === k).map(g => g.end.turns).sort((a, b) => a - b);
+  const median = v => v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null;
+  const ta = turnsOf('A'), tb = turnsOf('B'), all = ta.concat(tb), b0 = all.length ? Math.floor(Math.min(...all) / 2) * 2 : 0, b1 = all.length ? Math.max(...all, b0 + 16) : 0;
+  const hist = []; for (let v = b0; v <= b1; v += 2) hist.push([v, ta.filter(t => t >= v && t < v + 2).length, tb.filter(t => t >= v && t < v + 2).length]);
+  UI.chart($('#len'), 'len', { hist, medA: median(ta), medB: median(tb) });
+  UI.chart($('#pace'), 'pace', { rate, mean });
+
+  // every game, one row per JVM
+  const cell = g => { const k = { queued: 'Q', running: 'R', crashed: 'X' }[g.state] || ({ A: 'A', B: 'B' }[g.end.result] || 'O');
+    const t = `Seed ${g.seed}: ` + ({ Q: 'queued', R: `running, turn ${g.last ? g.last.turn + 1 : 1}`, X: `crashed after turn ${g.end ? g.end.turns : '?'}` }[k] || `${resultText(g.end.result)}, ${g.end.turns} turns, ${(g.end.ms / 1000).toFixed(1)} s`);
+    return k === 'Q' ? `<span class="Q" title="${esc(t)}"></span>` : `<a class="${k}" href="${gameHref(id, g.file, g.game)}" title="${esc(t)}" aria-label="${esc(t)}"></a>`; };
+  put('workers', files.map(([name, f]) => { const gs = Object.values(f.games).sort((a, b) => a.seed - b.seed), done = gs.filter(g => g.end).length;
+    return `<div class="wrow"><code title="${esc(name)}${f.start ? `, seeds ${f.start.seed}–${f.start.seed + f.start.games - 1}` : ''}">${esc(name.replace(/\.jsonl$/, ''))}</code>
+      <div class="library" style="--cols:${Math.max(1, Math.min(50, gs.length))};--colsm:${Math.max(1, Math.min(25, gs.length))}">${gs.map(cell).join('')}</div>
+      <span class="val"><b>${done}</b>/${f.start ? f.start.games : gs.length}<small>${size(run.tailers[name]?.offset || 0)}</small></span></div>`; }).join(''));
 }
 
 // ---- determinism view
@@ -361,77 +350,105 @@ async function determinismView(){
     }
     if (info.has_log) { const r = await fetch(`/api/tail?run=${encodeURIComponent(id)}&file=determinism.log&offset=${logT.offset}`);
       if (r.ok) { logT.offset = +r.headers.get('X-Next-Offset'); logText += await r.text(); } }
-    const seeds = {};
-    for (const name of info.files) { const m = name.match(/^seed(-?\d+)-run(\d+)\.jsonl$/); if (m) (seeds[m[1]] ??= {})[m[2]] = name; }
-    const n = { same: 0, diff: 0, pending: 0 };
-    const rows = Object.keys(seeds).sort((a, b) => a - b).map(s => {
-      const r = seeds[s], f1 = r[1] && run.files[r[1]], f2 = r[2] && run.files[r[2]];
-      const done = f => f && Object.values(f.games).some(g => g.end);
-      const desc = f => { if (!f) return '<span class="faint">not started</span>'; const g = Object.values(f.games)[0];
-        if (!g) return '<span class="faint">starting</span>'; if (!g.end) return `<span class="good">● turn ${g.last ? g.last.turn + 1 : 1}</span>`;
-        return `${esc(resultText(g.end.result))} in ${g.end.turns} turns <span class="muted num">· life ${g.end.life.join(' / ')}</span>`; };
-      let verdict = pill('pending');
-      if (done(f1) && done(f2)) { const d = divergence(streams[r[1]], streams[r[2]]);
-        if (d === null) { verdict = pill('SAME', 'good'); n.same++; } else { verdict = pill('DIFF', 'bad') + ` <span class="small">from turn <b>${d}</b></span>`; n.diff++; } }
-      else n.pending++;
-      const link = nm => nm ? ` <a class="small" href="/run/${encodeURIComponent(id)}/game?file=${encodeURIComponent(nm)}&game=0">turns →</a>` : '';
-      return `<tr><td class="num"><b>${esc(s)}</b></td><td>${verdict}</td><td>${desc(f1)}${link(r[1])}</td><td>${desc(f2)}${link(r[2])}</td></tr>`;
-    });
-    $('#pairs').innerHTML = rows.length ? '<table><tr><th>Seed</th><th>Event streams</th><th>JVM 1</th><th>JVM 2</th></tr>' + rows.join('') + '</table>'
-      : '<div class="empty">No event files yet.</div>';
-    const sum = logText.split('\n').find(l => l.startsWith('determinism: '));
-    $('#state').innerHTML = sum ? pill(sum.includes('PASS') ? 'PASS' : 'FAIL', sum.includes('PASS') ? 'good' : 'bad') : pill('running', 'live');
-    $('#stats').innerHTML = statTile('Seeds', Object.keys(seeds).length, 'each played in two JVMs') +
-      statTile('Same', `<span class="${n.same ? 'good' : ''}">${n.same}</span>`, 'identical event streams') +
-      statTile('Different', `<span class="${n.diff ? 'bad' : ''}">${n.diff}</span>`, n.diff ? 'first diverging turn in the table' : 'none') +
-      statTile('Pending', n.pending, n.pending ? 'waiting for both runs' : 'all compared') +
-      statTile('Script', sum ? pill(sum.includes('PASS') ? 'PASS' : 'FAIL', sum.includes('PASS') ? 'good' : 'bad') : pill('running', 'live'), esc(sum || 'determinism-check.sh'));
-    $('#log').textContent = logText || '(no output yet)';
+    renderDeterminism(id, run, streams, logText, info);
   });
+}
+function renderDeterminism(id, run, streams, logText, info){
+  const seeds = {};
+  for (const name of info.files) { const m = name.match(/^seed(-?\d+)-run(\d+)\.jsonl$/); if (m) (seeds[m[1]] ??= {})[m[2]] = name; }
+  const keys = Object.keys(seeds).sort((a, b) => a - b), N = keys.length;
+  const sum = logText.split('\n').find(l => l.startsWith('determinism: '));
+  const script = sum ? (sum.includes('PASS') ? 'PASS' : 'FAIL') : 'running';
+  if (!N && !sum) return;  // nothing yet: the card stays face down
+  show('c-back', false); show('c-wrap', true); show('note', false);
+  const game = f => f && Object.values(f.games)[0], done = f => !!(game(f) && game(f).end);
+  const n = { same: 0, diff: 0, pending: 0 }; let firstDiff = null, maxT = 1;
+  const rows = keys.map(s => {
+    const r = seeds[s], f1 = r[1] && run.files[r[1]], f2 = r[2] && run.files[r[2]];
+    let d = null, v = 'pending';
+    if (done(f1) && done(f2)) { d = divergence(streams[r[1]], streams[r[2]]); if (d === null) { v = 'same'; n.same++; } else { v = 'diff'; n.diff++; firstDiff ??= [s, d]; } }
+    else n.pending++;
+    for (const f of [f1, f2]) if (game(f)) maxT = Math.max(maxT, game(f).turns.length);
+    return { s, r, f1, f2, d, v };
+  });
+  const lane = (f, d) => { const g = game(f); if (!g) return '<i class="wait"></i>'; const k = Math.max(1, g.turns.length);
+    return `<i class="${d ? 'diff' : g.end ? '' : 'run'}" style="width:${(k / maxT * 100).toFixed(1)}%;--n:${k}${d ? `;--d:${((d - 1) / k * 100).toFixed(1)}%` : ''}"></i>`; };
+  put('c-art', `<div class="lanes" style="grid-template-rows:repeat(${N}, minmax(0,1fr)) auto">` + rows.map(x =>
+    `<div class="lane" title="Seed ${esc(x.s)}: ${x.v === 'diff' ? 'different from turn ' + x.d : x.v}"><span class="sd">${esc(x.s)}</span><div class="tw">${lane(x.f1, x.d)}${lane(x.f2, x.d)}</div></div>`).join('')
+    + `<div class="ax"><span>turn 1</span><span>${maxT}</span></div></div>`);
+  put('c-type', `Check — ${N} seed${N === 1 ? '' : 's'} × 2 JVMs`);
+  put('c-set', `<span title="${n.same} same, ${n.diff} different, ${n.pending} pending">${ring([['var(--good)', n.same], ['var(--bad)', n.diff], ['transparent', n.pending]])}</span>`);
+  const running = rows.find(x => x.v === 'pending' && (game(x.f1) || game(x.f2)));
+  const runningText = running ? (() => { const f = done(running.f1) ? running.f2 : running.f1, g = game(f); return `Seed ${esc(running.s)}, ${f === running.f2 ? 'second' : 'first'} JVM, turn ${g ? g.turns.length + 1 : 1}.`; })() : 'Comparing as both runs of a seed finish.';
+  put('c-text', (script === 'PASS' ? line('good', '✓', `<b>${esc(sum)}</b>`) : script === 'FAIL' ? line('bad', '✕', `<b>determinism: FAIL</b>${firstDiff ? `. Seed ${esc(firstDiff[0])} differs from turn ${firstDiff[1]}.` : ''}`)
+    : line('good', '▸', runningText)) + '<div class="fl">Per-turn event streams, timings excluded.</div>');
+  put('c-pt', `<span style="color:var(--${n.diff ? 'bad' : 'good'})">${n.same}</span><span class="s">/</span>${N}`);
+  put('c-col', esc(id));
+  put('h1', esc(n.diff ? (n.diff === 1 ? `Seed ${firstDiff[0]} diverges at turn ${firstDiff[1]}` : `${n.diff} of ${N} seeds diverge`)
+    : script === 'PASS' || (!n.pending && N) ? `All ${N} seeds identical` : `${n.same} of ${N} seeds match so far`));
+  put('facts', fact(n.same ? 'good' : 'none', '✓', 'Same', n.same, 'identical event streams') + fact(n.diff ? 'bad' : 'none', n.diff ? '✕' : '–', 'Different', n.diff, 'first diverging turn in the table')
+    + fact('none', n.pending ? '…' : '–', 'Pending', n.pending, 'waiting for both runs') + fact({ PASS: 'good', FAIL: 'bad' }[script] || 'on', { PASS: '✓', FAIL: '✕' }[script] || '●', 'Script', script, sum || 'determinism-check.sh'));
+  const desc = (f, nm) => { const g = game(f); if (!g) return f ? '<span>starting</span>' : '<span>not started</span>';
+    if (!g.end) return `<b class="up">● turn ${g.turns.length + 1}</b><a href="${gameHref(id, nm, 0)}">turns →</a>`;
+    return `${esc(resultText(g.end.result))} in ${g.end.turns} turns <span>· life ${g.end.life.join(' / ')}</span><a href="${gameHref(id, nm, 0)}">turns →</a>`; };
+  const verdict = x => x.v === 'diff' ? `<span class="chip bad">DIFF</span><span class="from">from turn ${x.d}</span>` : x.v === 'same' ? '<span class="chip good">SAME</span>'
+    : game(x.f1) || game(x.f2) ? '<span class="chip live">running</span>' : '<span class="chip none">pending</span>';
+  put('pairs', '<li class="hd" aria-hidden="true"><span>Seed</span><span>Event streams</span><span>JVM 1</span><span>JVM 2</span></li>' + rows.map(x => x.f1 || x.f2
+    ? `<li><span class="s">${esc(x.s)}</span><span>${verdict(x)}</span><span class="j"><em>JVM 1 · </em>${desc(x.f1, x.r[1])}</span><span class="j"><em>JVM 2 · </em>${desc(x.f2, x.r[2])}</span></li>`
+    : `<li class="nos"><span class="s">${esc(x.s)}</span><span>${verdict(x)}</span><span class="j">not started</span><span class="j"></span></li>`).join(''));
+  put('log', logText ? logText.split('\n').map(l => `<span class="${l.startsWith('SAME') || l.includes('PASS') ? 'ok2' : l.startsWith('DIFF') || l.includes('FAIL') ? 'bad2' : ''}">${esc(l)}</span>`).join('\n') : '(no output yet)');
 }
 
 // ---- game detail
-const KIND = { 'Damage': 'dmg', 'Life': 'dmg', 'Land': 'land', 'Add To Stack': 'cast', 'Resolve Stack': 'res', 'Combat': 'cmb', 'Game Outcome': 'out', 'Match Result': 'out', 'Turn': 'turn' };
+const KIND = { 'Damage': 'dmg', 'Life': 'life', 'Land': 'land', 'Add To Stack': 'cast', 'Resolve Stack': 'res', 'Combat': 'cmb', 'Game Outcome': 'out', 'Match Result': 'out',
+               'Turn': 'turnl', 'Phase': 'phase', 'Mana': 'phase' };
+// Card names as Forge logs them, "Name (id)", in bold with the id faint.
+function cards(t){ let out = '', i = 0; for (const m of t.matchAll(/([A-Z][A-Za-z',\- ]*?) \((\d+)\)/g)) {
+  out += esc(t.slice(i, m.index)) + `<span class="cn">${esc(m[1])}</span> <span class="cid">(${m[2]})</span>`; i = m.index + m[0].length; } return out + esc(t.slice(i)); }
 function logRow(l){
   const i = l.indexOf(': '), k = i > 0 && i < 24 ? l.slice(0, i) : '', t = k ? l.slice(i + 2) : l;
-  return `<div class="ll ${KIND[k] || ''}"><span class="lk">${esc(k)}</span><span>${esc(t)}</span></div>`;
+  return `<div class="ll ${KIND[k] || ''}"><span class="lk">${esc(k)}</span><span class="tx">${cards(t)}</span></div>`;
 }
 async function gameView(){
   const id = body.run, file = body.file, idx = +body.game, t = new Tailer(id, file);
   let g = { turns: [] }, start = null; const open = new Set(); let touched = false;
-  $('#hidephase').addEventListener('change', () => render());
-  $('#turns').addEventListener('toggle', e => { const n = +e.target.dataset.turn; touched = true; e.target.open ? open.add(n) : open.delete(n); }, true);
+  $('#hidephase').addEventListener('change', e => $('#turns').classList.toggle('nophase', e.target.checked));
+  $('#turns').addEventListener('toggle', e => { const n = e.target.dataset.turn; if (n === undefined) return; touched = true; e.target.open ? open.add(n) : open.delete(n); }, true);
   function render(){
-    const last = g.turns[g.turns.length - 1];
-    const names = last ? last.players.map(p => p.name) : ['A', 'B'];
+    if (!g.started && !g.turns.length) return;  // queued: the card stays face down
+    show('c-back', false); show('c-wrap', true); show('note', false);
+    const last = g.turns[g.turns.length - 1], end = g.end;
     const deck = n => start ? (n === 'A' ? start.deck_a : start.deck_b) : '';
-    $('#state').innerHTML = g.end ? (g.end.result === 'crash' ? pill('crashed', 'bad') : pill('finished', 'good')) : g.started ? pill('live', 'live') : pill('queued');
-    $('#subtitle').innerHTML = `seed <b class="num">${esc(g.seed ?? '')}</b>` + (start ? ` · <b>${esc(start.deck_a)}</b> <span class="faint">vs</span> <b>${esc(start.deck_b)}</b>` : '')
-      + (g.end ? ` · ${esc(resultText(g.end.result))} after ${g.end.turns} turns in ${(g.end.ms / 1000).toFixed(1)} s` : last ? ` · turn ${last.turn + 1} in progress` : '')
-      + (g.end && g.end.error ? `<div class="bad">error: ${esc(g.end.error)}</div>` : '');
-    $('#players').innerHTML = names.map((n, i) => {
-      const p = last ? last.players[i] : null, life = g.end ? g.end.life[i] : p ? p.life : null;
-      const won = g.end && g.end.result === n;
-      return `<div class="player" style="--pc:${PCOL[i]}"><div class="pn"><span class="sw" style="background:${PCOL[i]}"></span><b>${esc(n)}</b><span class="muted">${esc(deck(n))}</span>
-        ${won ? pill('winner', 'good') : ''}${last && last.active === n && !g.end ? '<span class="tag">active</span>' : ''}</div>
-        <div class="pl"><div class="life num ${life != null && life <= 0 ? 'bad' : ''}">${life ?? '–'}<small> life</small></div>
-        <div class="zones">${['hand', 'library', 'battlefield', 'graveyard'].map(z => `<div><b class="num">${p ? p[z] : '–'}</b><span>${z}</span></div>`).join('')}</div></div></div>`;
-    }).join('');
-    const series = names.map((n, i) => ({ name: `${n}${deck(n) ? ' · ' + deck(n) : ''}`, color: PCOL[i], points: g.turns.map(e => [e.turn, e.players[i].life]) }));
-    $('#lifelegend').innerHTML = legend(series);
-    lineChart($('#life'), series, { height: 230, ymax: 20, intx: true, label: 'life totals by turn', tipx: x => `after turn ${x}`, tipy: y => `${y} life`, empty: 'No completed turn yet.' });
-    const hide = $('#hidephase').checked;
-    if (!touched && last) { open.clear(); open.add(last.turn); }
-    $('#turns').innerHTML = g.turns.slice().reverse().map((e, j, arr) => {
-      const prev = g.turns[g.turns.indexOf(e) - 1];
-      const lines = e.log.filter(l => !(hide && l.startsWith('Phase: ')));
-      const ai = names.indexOf(e.active);
+    const names = last ? last.players.map(p => p.name) : ['A', 'B'];
+    const lives = end ? end.life : last ? last.players.map(p => p.life) : [20, 20];
+    const next = last ? (names.find(n => n !== last.active) || names[0]) : names[0];
+    const crashed = end && end.result === 'crash';
+    put('h1', esc(!end ? `Turn ${last ? last.turn + 1 : 1}, ${next} to play` : crashed ? `Crashed after turn ${end.turns}`
+      : end.result === 'A' || end.result === 'B' ? `${short(end.winner || deck(end.result)) || end.result} won on turn ${end.turns}` : `${resultText(end.result)[0].toUpperCase() + resultText(end.result).slice(1)} after ${end.turns} turns`));
+    put('sub', `<span>seed <b>${esc(g.seed ?? '')}</b></span>` + (start ? `<span>${esc(start.deck_a)} vs ${esc(start.deck_b)}</span>` : '') + (end ? `<span>${(end.ms / 1000).toFixed(1)} s</span>` : ''));
+    put('c-name', `Seed ${esc(g.seed ?? '')} · game ${idx}`);
+    put('c-type', start ? `${esc(short(start.deck_a))} vs ${esc(short(start.deck_b))}` : 'Game');
+    put('c-set', orb(!end ? 'on' : crashed ? 'bad' : 'good', !end ? '●' : crashed ? '✕' : '✓').replace('class="orb', 'class="orb sm'));
+    put('c-text', (!end ? line('good', '▸', `Turn ${last ? last.turn + 1 : 1} in progress.`) : crashed ? line('bad', '✕', `Crashed after turn ${end.turns}, ${(end.ms / 1000).toFixed(1)} s in.`)
+      + (end.error ? `<div class="errline" title="${esc(end.error)}">${esc(end.error)}</div>` : '') : line('good', '✓', `${esc(resultText(end.result))} on turn ${end.turns} in ${(end.ms / 1000).toFixed(1)} s.`))
+      + `<div class="fl">${esc(file)} · game ${idx}</div>`);
+    put('c-pt', `<span class="a">${lives[0]}</span><span class="s">/</span><span class="b">${lives[1]}</span>`);
+    put('c-col', esc(id));
+    $('#c-art').closest('.chart').querySelector('.key').innerHTML = start ? `<span><i style="background:var(--a)"></i>A · ${esc(start.deck_a)}</span><span><i style="background:var(--b)"></i>B · ${esc(start.deck_b)}</span>` : '';
+    UI.chart($('#c-art'), 'life', { life: g.turns.map(e => [e.turn, e.players[0].life, e.players[1].life]), crash: crashed, live: !end });
+    put('seats', names.map((n, i) => { const p = last ? last.players[i] : null;
+      const tags = (end && end.result === n ? '<span class="tag win">winner</span>' : '') + (!end && next === n ? '<span class="tag">to play</span>' : '');
+      return `<div class="seatrow" style="--pc:var(--${i ? 'b' : 'a'})"><div class="who"><b>${esc(n)}</b>${esc(deck(n))}${tags}</div><div class="life">${lives[i] ?? '–'}<small>life</small></div>
+        <div class="zones">${['hand', 'library', 'battlefield', 'graveyard'].map(z => `<div><b>${p ? p[z] : '–'}</b><span>${z}</span></div>`).join('')}</div></div>`; }).join(''));
+    if (!touched && last) { open.clear(); open.add(String(crashed ? 'crash' : last.turn)); }
+    const rows = g.turns.map((e, j) => { const prev = g.turns[j - 1], ai = names.indexOf(e.active);
       const lifeTxt = e.players.map((p, i) => { const d = prev ? p.life - prev.players[i].life : 0;
-        return `<span class="nw"><span class="sw" style="background:${PCOL[i]}"></span> ${esc(p.name)} <b class="num">${p.life}</b>${d ? ` <span class="${d < 0 ? 'bad' : 'good'} num">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</span>`; }).join('');
-      return `<details class="turn" data-turn="${e.turn}" ${open.has(e.turn) ? 'open' : ''}><summary><span class="tn num">Turn ${e.turn}</span>
-        <span class="ta"><span class="sw" style="background:${PCOL[ai] || 'var(--faint)'}"></span>${esc(e.active)}'s turn</span><span class="tl">${lifeTxt}</span>
-        <span class="tc faint small">${lines.length} lines</span></summary><div class="log">${lines.map(logRow).join('') || '<div class="faint">no log lines</div>'}</div></details>`;
-    }).join('') || '<div class="empty">No completed turn yet.</div>';
+        return `<span><span class="sw" style="background:var(--${i ? 'b' : 'a'})"></span> ${esc(p.name)} <b>${p.life}</b>${d ? ` <span class="${d < 0 ? 'dn' : 'up'}">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>` : ''}</span>`; }).join('');
+      return `<details data-turn="${e.turn}"${open.has(String(e.turn)) ? ' open' : ''}><summary><span class="tn">Turn ${e.turn}</span><span class="ta"><span class="sw" style="background:var(--${ai === 1 ? 'b' : 'a'})"></span>${esc(e.active)}'s turn</span>
+        <span class="tl">${lifeTxt}</span><span class="tc">${e.log.length} lines</span></summary><div class="log">${e.log.map(logRow).join('') || '<div class="ll"><span class="lk"></span><span class="tx">no log lines</span></div>'}</div></details>`; });
+    if (crashed) rows.push(`<details data-turn="crash"${open.has('crash') ? ' open' : ''}><summary><span class="tn" style="color:var(--bad)">Crash</span><span class="ta">after turn ${end.turns}</span><span class="tl"></span><span class="tc"></span></summary>
+      <div class="log"><div class="ll dmg"><span class="lk">error</span><span class="tx" style="word-break:break-word">${esc(end.error || 'crash')}</span></div></div></details>`);
+    put('turns', rows.reverse().join('') || '<p class="empty">No completed turn yet.</p>');
   }
   await every(1000, async () => {
     const evs = await t.poll(); let changed = false;
@@ -447,48 +464,69 @@ async function gameView(){
 ({ runs: runList, batch: batchView, determinism: determinismView, game: gameView })[body.view]?.();
 """
 
+# Extra styles for the live views on top of ui.CSS: rows of games per JVM sized to the file's game count.
 EXTRA_CSS = """
-.prog { display:flex; gap:2px; height:12px; border-radius:6px; overflow:hidden; background:var(--sunk); }
-.prog i { display:block; min-width:3px; }
-.tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:10px; }
-.tile { display:flex; flex-direction:column; gap:7px; color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:9px;
-  padding:9px 11px; transition:border-color .12s, transform .12s; }
-.tile:hover { text-decoration:none; border-color:var(--accent); transform:translateY(-1px); }
-.tile .tt { display:flex; align-items:baseline; gap:7px; font-size:12.5px; white-space:nowrap; min-width:0; }
-.tile .tt .faint { overflow:hidden; text-overflow:ellipsis; min-width:0; } .tile .tt b { font-size:13.5px; }
-.tile .st { margin-left:auto; font-size:11.5px; font-weight:600; white-space:nowrap; display:inline-flex; align-items:center; gap:5px; }
-.tile .tf { font-size:11.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1.4em; }
-.tile.queued { background:transparent; border-style:dashed; } .tile.queued .tt b { color:var(--muted); }
-.tile.running { box-shadow:inset 3px 0 0 var(--good); } .tile.crashed { border-color:var(--bad); box-shadow:inset 3px 0 0 var(--bad); }
-.tile.crashed .tf { color:var(--bad-fg); }
-.lifes { display:flex; flex-direction:column; gap:4px; } .lifes.ph { height:30px; }
-.lr { display:grid; grid-template-columns:10px 1fr 2.2em; gap:6px; align-items:center; font-size:12px; }
-.lr .num { text-align:right; font-weight:600; }
-.lb { height:6px; border-radius:3px; background:var(--sunk); overflow:hidden; box-shadow:inset 0 0 0 1px var(--line); } .lb i { display:block; height:100%; border-radius:3px; }
-.win { color:var(--fg); display:inline-flex; align-items:center; gap:5px; }
-.players { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-bottom:16px; }
-.player { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; box-shadow:inset 0 3px 0 var(--pc); }
-.pn { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .pn b { font-size:15px; }
-.pl { display:flex; align-items:flex-end; gap:20px; margin-top:8px; flex-wrap:wrap; }
-.life { font-size:38px; font-weight:700; letter-spacing:-.03em; line-height:1; } .life small { font-size:13px; font-weight:500; color:var(--muted); letter-spacing:0; }
-.zones { display:flex; gap:18px; } .zones div { display:flex; flex-direction:column; } .zones b { font-size:17px; } .zones span { font-size:11.5px; color:var(--muted); }
-.turn { border-top:1px solid var(--line); } .turn:first-child { border-top:0; }
-.turn > summary { display:flex; align-items:center; gap:14px; padding:9px 16px; flex-wrap:wrap; }
-.turn > summary:hover { background:var(--sunk); }
-.turn .tn { font-weight:650; min-width:4.6em; } .turn .ta { display:inline-flex; align-items:center; gap:6px; min-width:7.5em; color:var(--muted); }
-.turn .tl { display:flex; gap:16px; } .turn .tl .sw { width:8px; height:8px; } .turn .tc { margin-left:auto; }
-.log { padding:4px 16px 14px 46px; font:12.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-.ll { display:grid; grid-template-columns:110px 1fr; gap:10px; } .ll .lk { color:var(--faint); text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ll.dmg span:last-child { color:var(--bad-fg); } .ll.cast span:last-child { color:var(--accent); } .ll.out span:last-child { font-weight:700; }
-.ll.turn span:last-child { font-weight:650; }
+.wrow .library { grid-template-columns:repeat(var(--cols), minmax(0,1fr)); max-width:calc(var(--cols) * 22px); }
+@media (max-width:860px) { .wrow .library { grid-template-columns:repeat(var(--colsm), minmax(0,1fr)); max-width:calc(var(--colsm) * 22px); } }
+.library .Q { aspect-ratio:5/7; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line2); }
+.errline { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 """
+
+RUNS_EMPTY = ('<section class="hero">' + ui.back("No runs yet", bid="runs-back") +
+              '<div class="head"><h1>No runs yet</h1><p class="note">Runs appear here by themselves as soon as a batch or a determinism check '
+              'starts writing events.</p><div class="cmd"><div>A batch with events<pre>java -jar engine-spike/target/engine-spike.jar … --events runs/&lt;name&gt;</pre></div>'
+              '<div>The determinism check<pre>scripts/determinism-check.sh</pre></div></div></div><div class="rest"></div></section>')
+LIBKEY = ("".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
+          + '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>')
+WR_KEY = ('<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span>'
+          '<span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>')
 
 
 def view_page(title: str, view: str, body_html: str, **data: str) -> str:
     attrs = " ".join(f'data-{k}="{esc(v)}"' for k, v in {"view": view, **data}.items())
-    html_ = page(title, body_html, JS, active="runs")
-    html_ = html_.replace("<body>", f"<body {attrs}>", 1)
-    return html_.replace("</style>", EXTRA_CSS + "</style>", 1)
+    return ui.page(title, body_html, JS, active="runs", attrs=attrs).replace("</style>", EXTRA_CSS + "</style>", 1)
+
+
+def crumb(*parts: str) -> str:
+    return '<div class="crumb"><a href="/">Runs</a>' + "".join(f" / {p}" for p in parts) + "</div>"
+
+
+def runs_body() -> str:
+    return (f'<div id="runs-empty" hidden>{RUNS_EMPTY}</div><div id="runs-list"><div class="pagehead"><h1>Runs</h1>'
+            '<div class="sub" id="runsub">Loading…</div></div><div id="live"></div>'
+            '<div class="sh" style="margin-top:40px"><h2>All runs</h2><span class="aside">newest first</span></div><ul class="runs" id="runs"></ul></div>')
+
+
+def batch_body(name: str) -> str:
+    card = ui.card(cost=ui.SEATS, art_title="Win rate", art_key=WR_KEY, tog=ui.TOGGLE, hidden=True)
+    return ('<section class="hero">' + ui.back("No events yet") + card +
+            f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first events</h1><div class="sub" id="sub"></div>'
+            '<p class="note" id="note">The JVMs load Forge\'s card database first (about 12 s). The card turns over when the first game starts.</p>'
+            '<div class="figs" id="figs"></div></div>'
+            '<div class="rest"><div id="inplay"></div><div class="plates" id="plates" hidden>'
+            + ui.plate("Game length", key="<span>turns</span>", pid="len") + ui.plate("Pace", key="<span>games/s</span>", pid="pace") + '</div></div></section>'
+            f'<section id="workers-s" hidden><div class="sh"><h2>Games by worker</h2><span class="key aside">{LIBKEY}</span></div><div class="workers" id="workers"></div></section>')
+
+
+def determinism_body(name: str) -> str:
+    card = ui.card("Determinism check", '<span class="cost"><i class="pip pU"></i><i class="pip pU"></i></span>', art_title="Event streams by seed", hidden=True)
+    return ('<section class="hero">' + ui.back("No events yet") + card +
+            f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first seed</h1>'
+            '<div class="sub"><span>Each seed is played in two separate JVMs and their per-turn event streams are compared, timings excluded.</span></div>'
+            '<p class="note" id="note">The first JVM is starting.</p></div><div class="rest"><div class="facts" id="facts"></div></div></section>'
+            '<section><div class="sh"><h2>Seed pairs</h2><span class="aside">first JVM, second JVM</span></div><ul class="pairs" id="pairs"></ul></section>'
+            '<details class="files"><summary>Script output <span class="aside" style="margin-left:8px;font-weight:500;color:var(--muted)">determinism.log</span></summary>'
+            '<pre id="log">(no output yet)</pre></details>')
+
+
+def game_body(name: str, f: str, g: str) -> str:
+    card = ui.card(cost=ui.SEATS, art_title="Life totals by turn", hidden=True)
+    return ('<section class="hero">' + ui.back("The game has not started") + card +
+            f'<div class="head">{crumb(f"<a href={chr(34)}/run/{esc(name)}{chr(34)}>{esc(name)}</a>", esc(f), f"game {esc(g)}")}'
+            f'<h1 id="h1">Game {esc(g)}</h1><div class="sub" id="sub"></div><p class="note" id="note">Waiting for the game to start.</p></div>'
+            '<div class="rest"><div class="seats" id="seats"></div></div></section>'
+            '<section><div class="sh"><h2>Turns</h2><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
+            '<div class="turnlist nophase" id="turns"></div></section>')
 
 
 # ------------------------------------------------------------------ HTTP
@@ -522,8 +560,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, json.dumps(obj).encode("utf-8"), "application/json")
 
     def not_found(self, what: str = "not found"):
-        self.html(page("not found", f'<div class="phead"><h1>Not found</h1></div><p class="sub">{esc(what)}</p>'
-                          '<p><a href="/">← Runs</a></p>'), 404)
+        self.html(ui.page("not found", f'<div class="pagehead"><h1>Not found</h1><div class="sub"><span>{esc(what)}</span></div>'
+                             '<p class="note"><a href="/">← Runs</a></p></div>'), 404)
 
     def mockup_file(self, name: str) -> Path | None:
         """A regular file directly inside docs/mockups/ (not a symlink, not hidden), else None."""
@@ -547,12 +585,10 @@ class Handler(BaseHTTPRequestHandler):
         base = self.root / "docs" / "mockups"
         names = sorted(p.name for p in base.iterdir() if self.mockup_file(p.name) and p.suffix == ".html") \
             if base.is_dir() else []
-        items = "".join(f'<tr><td><a href="/mockups/{esc(n)}">{esc(n)}</a></td></tr>' for n in names)
-        return self.html(page("brewbot mockups",
-            '<div class="phead"><h1>Mockups</h1></div><p class="sub">Static design mockups with synthetic data, '
-            'from docs/mockups/.</p><div class="card">'
-            + (f"<table>{items}</table>" if items else '<div class="empty">No mockups in docs/mockups/.</div>')
-            + "</div>"))
+        items = "".join(f'<li><a href="/mockups/{esc(n)}">{esc(n)}</a></li>' for n in names)
+        return self.html(ui.page("brewbot mockups",
+            '<div class="pagehead"><h1>Mockups</h1><div class="sub"><span>Static design mockups with sample data, from docs/mockups/.</span></div></div>'
+            + (f'<ul class="list mockups">{items}</ul>' if items else '<p class="empty">No mockups in docs/mockups/.</p>')))
 
     def run_dir(self, name: str) -> Path | None:
         if not NAME_RE.match(name):
@@ -571,7 +607,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001 - report, keep serving
             traceback.print_exc()
             try:
-                self.html(page("error", "<p>Internal error; see the server's output.</p>"), 500)
+                self.html(ui.page("error", '<div class="pagehead"><h1>Internal error</h1><div class="sub"><span>See the server\'s output.</span></div></div>'), 500)
             except OSError:
                 pass
 
@@ -580,10 +616,7 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         parts = [unquote(p) for p in u.path.split("/") if p]
         if not parts:
-            return self.html(view_page("brewbot runs", "runs",
-                '<div class="phead"><h1>Runs</h1></div><p class="sub" id="runsub">Loading…</p>'
-                '<div class="card" id="runs"><div class="empty">Loading…</div></div>'
-                '<p class="faint small">Event directories under runs/. Live runs update by themselves.</p>'))
+            return self.html(view_page("brewbot runs", "runs", runs_body()))
         if parts == ["status"]:
             return self.html(statuspage.render(self.root, runs=self.runs))
         if parts and parts[0] == "mockups" and len(parts) <= 2:
@@ -602,36 +635,15 @@ class Handler(BaseHTTPRequestHandler):
             d = self.run_dir(parts[1])
             if d is None:
                 return self.not_found("no such run")
-            crumbs = f'<div class="crumbs"><a href="/">Runs</a><span>/</span>'
             if len(parts) == 2:
-                head = (f'{crumbs}{esc(d.name)}</div><div class="phead"><h1><code>{esc(d.name)}</code></h1>'
-                        '<span id="state"></span></div>')
                 if run_kind(d) == "determinism":
-                    return self.html(view_page(f"{d.name} · determinism", "determinism",
-                        head + '<p class="sub">Determinism check: each seed is played in two separate JVMs and their '
-                        'per-turn event streams are compared, timings excluded.</p><div class="stats" id="stats"></div>'
-                        '<div class="card"><div class="card-h"><h2>Seed pairs</h2></div><div id="pairs"><div class="empty">Loading…</div></div></div>'
-                        '<div class="card"><details><summary class="card-h"><h2>Script output</h2><span class="aside">determinism.log</span></summary>'
-                        '<div class="card-b"><pre id="log"></pre></div></details></div>', run=d.name))
-                return self.html(view_page(f"{d.name} · batch", "batch",
-                    head + '<p class="sub" id="subtitle">Loading…</p><div class="stats" id="stats"></div>'
-                    '<div class="card"><div class="card-h"><h2>Progress</h2></div><div class="card-b" id="progress"></div></div>'
-                    '<div class="card"><div class="card-h"><h2>Games per second over time</h2><span class="aside" id="ratenote"></span></div>'
-                    '<div class="card-b" id="rate"></div></div>'
-                    '<div class="card"><div class="card-h"><h2>Games</h2><span class="aside" id="gamecount"></span></div>'
-                    '<div class="card-b"><div id="tiles" class="tiles"></div></div></div>', run=d.name))
+                    return self.html(view_page(f"{d.name} · determinism", "determinism", determinism_body(d.name), run=d.name))
+                return self.html(view_page(f"{d.name} · batch", "batch", batch_body(d.name), run=d.name))
             if len(parts) == 3 and parts[2] == "game":
                 f, g = q.get("file", ""), q.get("game", "")
                 if not NAME_RE.match(f) or not f.endswith(".jsonl") or not (d / f).is_file() or not g.isdigit():
                     return self.not_found("no such game")
-                return self.html(view_page(f"game {g} · {d.name}", "game",
-                    f'{crumbs}<a href="/run/{esc(d.name)}">{esc(d.name)}</a><span>/</span>{esc(f)}<span>/</span>game {esc(g)}</div>'
-                    f'<div class="phead"><h1>Game {esc(g)}</h1><span id="state"></span></div><p class="sub" id="subtitle">Loading…</p>'
-                    '<div class="players" id="players"></div>'
-                    '<div class="card"><div class="card-h"><h2>Life totals by turn</h2><span class="aside">at the end of each turn</span></div>'
-                    '<div class="card-b"><div id="lifelegend"></div><div id="life"></div></div></div>'
-                    '<div class="card"><div class="card-h"><h2>Turns</h2><label class="aside"><input type="checkbox" id="hidephase" checked> '
-                    'hide phase lines</label></div><div id="turns"></div></div>', run=d.name, file=f, game=g))
+                return self.html(view_page(f"game {g} · {d.name}", "game", game_body(d.name, f, g), run=d.name, file=f, game=g))
         return self.not_found()
 
     def tail(self, q: dict):
