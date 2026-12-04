@@ -193,8 +193,17 @@ dialog .track .lo { background:var(--raised); }
 .wk .val { color:var(--muted); font-variant-numeric:tabular-nums; } .wk .val b { color:var(--ink); }
 .plate.full { grid-column:1 / -1; }
 .art:not(.hastog) .zoom { display:none; } /* the whole box opens larger; no corner icon over the criteria */
+.workers { display:grid; gap:10px; }
+.wrow { display:grid; grid-template-columns:28px minmax(0,1fr) 112px; gap:14px; align-items:center; }
+.wrow .library { grid-template-columns:repeat(50, minmax(0,1fr)); gap:3px; }
+.wrow .val { font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; } .wrow .val b { color:var(--ink); }
+.wrow .val small { display:block; font-size:13px; }
+@media (max-width:860px) { .wrow .library { grid-template-columns:repeat(25, minmax(0,1fr)); } }
+@media (max-width:600px) { .wrow { grid-template-columns:minmax(0,1fr) max-content; gap:6px 10px; } .wrow .library { grid-column:1 / -1; grid-row:2; }
+  .wrow .val small { display:inline; margin-left:8px; } }
 .plate.full .plot { height:210px; }
 .plate .t, .sh { flex-wrap:wrap; }
+@media (max-width:600px) { dialog .t .key { order:3; width:100%; } }
 .mini .frame { position:relative; }
 @media (max-width:600px) {
   .mtg { aspect-ratio:auto; padding-bottom:30px; } .mtg .frame { height:auto; gap:8px; grid-template-rows:auto 250px auto auto; }
@@ -235,8 +244,9 @@ C.wr = (el, W, H, big) => {
   g += `<circle cx="${ex}" cy="${ey}" r="${big ? 6 : 4.5}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
   g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${lead} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
   g += side(el, ex + 10, T + 12, H - B - 4);
-  g += `<text x="${L}" y="${H - 4}">${big ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
-  if (big) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
+  const wide = big && W > 640;
+  g += `<text x="${L}" y="${H - 4}">${wide ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
+  if (wide) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
   el.innerHTML = g + '</svg>';
 };
 C.lead2 = (el, W, H, big) => {
@@ -282,7 +292,7 @@ C.trend = (el, W, H, big) => {
   P.forEach((p, i) => { if (!i) return; const d = Math.max(1 - p[1] / P[i - 1][1], 1 - p[2] / P[i - 1][2]); if (d <= .1) return;
     g += `<rect x="${sx(i) - 9}" y="${T}" width="18" height="${H - T - B}" rx="4" fill="var(--bad)" fill-opacity=".12"><title>${p[0]}: ${Math.round(d * 100)}% slower than the run before</title></rect>`
       + `<text x="${sx(i)}" y="${T - 4}" text-anchor="middle" style="fill:var(--bad)" font-weight="800">−${Math.round(d * 100)}%</text>`; });
-  const every = big ? 1 : n - 1; P.forEach((p, i) => { if (i % every === 0 || i === n - 1) g += `<text x="${sx(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p[0]}</text>`; });
+  P.forEach((p, i) => { if (big ? (i === 0 || p[0] !== P[i - 1][0]) : (i === 0 || i === n - 1)) g += `<text x="${sx(i)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${p[0]}</text>`; });
   el.innerHTML = g + '</svg>';
 };
 '''
@@ -290,6 +300,8 @@ C.trend = (el, W, H, big) => {
 # The dialog also opens a larger HTML view when the source carries one in a <template class="big">.
 JS = (H.JS.replace("zb.innerHTML = p.innerHTML;", "zb.innerHTML = tile.querySelector('template.big')?.innerHTML || p.innerHTML;")
         .replace("// HTML charts (rows of tracks)", JS_ADD + "// HTML charts (rows of tracks)")
+        .replace("  if (big) g += `<text x=\"${L}\" y=\"${H - 4}\">turns</text>`;\n", "")
+        .replace("if (b[0] % (W < 420 ? 12 : big ? 4 : 8) === 4)", "if ((b[0] - 4) % (W < 420 ? 12 : big ? 4 : 8) === 0)")
         .replace("text-anchor=\"${x ? 'middle' : 'start'}\">${x / 60} min", "text-anchor=\"${x ? (sx(x) > W - R - 24 ? 'end' : 'middle') : 'start'}\">${x / 60} min"))
 
 # The page and header are F's; only the shell around the card changes.
@@ -367,27 +379,24 @@ def batch():
         f'<div class="sp" data-draw="spark" data-s="{esc(json.dumps([[20, 20]] + [list(p) for p in g["series"]]))}"></div><div style="height:16px"></div></div>'
         f'<div class="pt"><span class="a">{g["life"][0]}</span><span class="s">/</span><span class="b">{g["life"][1]}</span></div></a>'
         for g in running)
-    lib = []
-    for g in D.games:
+    # One row per JVM: its games in seed order, then its count and file size. Queued games trail each row.
+    def cell(g):
         k = {"queued": "Q", "running": "R", "crashed": "X"}.get(g["state"]) or {"A": "A", "B": "B"}.get(g["result"], "O")
         t = f'Seed {g["seed"]}: ' + ({"Q": "queued", "R": "running", "X": f'crashed on turn {g.get("turns")}'}.get(k) or f'{g["result"]}, {g["turns"]} turns')
-        lib.append(f'<a class="{k}" href="#" title="{esc(t)}" aria-label="{esc(t)}"></a>')
+        return f'<a class="{k}" href="#" title="{esc(t)}" aria-label="{esc(t)}"></a>'
     libkey = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
     libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>'
-    wk = "".join(f'<code>{r["file"].split(".")[0]}</code><div class="bar2" title="{r["file"]}, seeds {r["seeds"]}"><i style="width:{r["done"] / r["total"] * 100:.0f}%"></i></div>'
-                 f'<span class="val"><b>{r["done"]}</b>/{r["total"]}</span>' for r in D.JVM_ROWS)
-    files = ('<div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>'
-             + "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
-             + '</table></div>')
+    workers = "".join(
+        f'<div class="wrow"><code title="{r["file"]}, seeds {r["seeds"]}">{r["file"].split(".")[0]}</code>'
+        f'<div class="library">{"".join(cell(g) for g in sorted((g for g in D.games if g["file"] == r["file"]), key=lambda g: g["seed"]))}</div>'
+        f'<span class="val"><b>{r["done"]}</b>/{r["total"]}<small>{r["kb"]} KB</small></span></div>' for r in D.JVM_ROWS)
     head = (f'<div class="head"><div class="crumb"><a href="#">Runs</a> / <code>{D.RUN_ID}</code></div><h1>{verdict}</h1>'
             f'<div class="sub"><b class="{cls}" style="color:var(--{cls})">{lead} {share * 100:.0f}% ± {pm}</b><span>{max(C["A"], C["B"])}–{min(C["A"], C["B"])}</span>'
             f'<span>{round(D.ETA / 60)} min left</span><span class="bad">1 crash</span></div></div>')
     rest = ('<div class="rest"><div class="sh"><h2>In play</h2><span class="aside">life, A / B</span></div>'
             f'<div class="hand">{minis}</div><div class="plates">'
             + plate("len", "Game length", key='<span>turns</span>') + plate("pace", "Pace", key='<span>games/s</span>') + '</div></div>')
-    below = (f'<div class="below"><div><div class="sh"><h2>Every game</h2><span class="key aside">{libkey}</span></div><div class="library">{"".join(lib)}</div></div>'
-             f'<div><div class="sh"><h2>Workers</h2></div>' + plate("wk", "Workers", f'<div class="wk">{wk}</div>', '<span>games per JVM</span>', draw=False, big=files)
-             .replace('<div class="t"><h2>Workers</h2>', '<div class="t">') + '</div></div>')
+    below = (f'<section><div class="sh"><h2>Games by worker</h2><span class="key aside">{libkey}</span></div><div class="workers">{workers}</div></section>')
     body = (top("runs", True) + '<main class="wrap">' f'<section class="hero">{hero_card}{head}{rest}</section>' + below +
             '<div style="height:56px"></div></main>' + H.DIALOG +
             f'<script type="application/json" id="data">{json.dumps(payload)}</script><script>{JS}</script>')
@@ -402,7 +411,7 @@ TREND = [["12-02", 1.006, 1.263], ["12-02", 0.99, 1.25], ["12-03", 1.01, 1.27], 
 def status():
     K = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "–")}
     n = {k: sum(1 for a in D.ACS if a[2] == k) for k in ("PASS", "FAIL", "NOT RUN", None)}
-    gems = "".join(f'<a class="gem {K[s][0]}" href="#" title="{i}: {esc(t)} ({(s + ", " + w) if s else "no entry yet"})"><b>{i[3:]}<span aria-hidden="true">{K[s][1]}</span></b>{H.SHORT[i]}</a>'
+    gems = "".join(f'<span class="gem {K[s][0]}" title="{i}: {esc(t)} ({(s + ", " + w) if s else "no entry yet"})"><b>{i[3:]}<span aria-hidden="true">{K[s][1]}</span></b>{H.SHORT[i]}</span>'
                    for i, t, s, w in D.ACS)
     big = ('<div class="scroll"><table class="actable"><tr><th>Criterion</th><th>Result</th><th>What it asks</th></tr>'
            + "".join(f'<tr><td>{i}</td><td>{s or "–"}</td><td>{esc(t)}</td></tr>' for i, t, s, w in D.ACS) + '</table></div>')
