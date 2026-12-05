@@ -106,7 +106,7 @@ table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-al
 .log li .d { color:var(--muted); font-size:12.5px; white-space:nowrap; }
 .pill { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:2px 8px; border-radius:3px; white-space:nowrap; }
 .pill.good { color:var(--good-fg); background:color-mix(in srgb, var(--good) 15%, transparent); } .pill.warn { color:var(--warn-fg); background:color-mix(in srgb, var(--warn) 18%, transparent); }
-@media (max-width:640px) { .top { padding:0 12px; } main, .crumbs { padding-left:12px; padding-right:12px; }
+@media (max-width:640px) { .top { padding:0 12px; } .brand { margin-right:6px; } .top nav a { padding:14px 8px; } .clock { min-width:0; overflow:hidden; text-overflow:ellipsis; } main, .crumbs { padding-left:12px; padding-right:12px; }
   .score { grid-template-columns:1fr 1fr; } .mid { grid-column:1 / -1; grid-row:1; padding:16px 10px 12px; } .mid .nums { font-size:52px; }
   .side { padding:14px 16px !important; clip-path:none !important; } .side .deck { font-size:16px; } .prog { padding:10px 12px 12px; flex-wrap:wrap; }
   .np { grid-template-columns:1fr 44px 44px; } .np svg, .np .t { display:none; } .np .l { font-size:24px; }

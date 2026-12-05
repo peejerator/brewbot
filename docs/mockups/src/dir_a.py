@@ -65,7 +65,7 @@ h2 { font-size:13px; margin:0; font-weight:650; color:var(--fg); }
 .split { display:flex; height:12px; border-radius:6px; overflow:hidden; margin:12px 0 8px; gap:2px; }
 .split i { display:block; }
 .duel { display:flex; justify-content:space-between; gap:12px; align-items:flex-end; }
-.duel .r { text-align:right; }
+.duel > div { min-width:0; } .duel .r { text-align:right; }
 .duel .deck { font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .duel .big { display:flex; align-items:center; gap:8px; } .duel .r .big { justify-content:flex-end; }
 /* charts */

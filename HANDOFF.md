@@ -30,6 +30,11 @@ validating
   - The board is rebuilt from the log lines (lands played, creature spells resolving, aura attachments, ids bound from combat and damage lines, "from Battlefield" zone changes), then reconciled with each turn's authoritative `battlefield` count: unnamed permanents show face down. Over the stored determinism runs: 9,171 of 9,203 permanents named, 32 face down (for example Undying returns, which the log does not show), none dropped.
 - Seat names (user, 2026-12-04: "the charts and everything use A and B ... I don't have any way to know which is which"): pages now call the seats by their decks' short names (last word of the deck name from `run_start`, e.g. Burn and Stompy; the seat letter is added in a mirror match; "Seat A"/"Seat B" before `run_start` arrives). Covers chart labels, tooltips and legends (`d.na`/`d.nb` in `UI.chart`, `UI.keys`), batch headline, in-play caption, games-by-worker key and titles, determinism results, the game headline, seats ("Mono-Red Burn, seat A"), turn list, replay sides and action chips. Forge's raw log lines still say A and B, so the turn log header says which deck each letter is. The life chart's right margin now fits the longer end labels.
 - Margin-of-error note (user, 2026-12-04: "What does the +-5 mean?" then "Add a hover note"): the batch headline's "± N" is an `abbr` whose hover text gives the 95% range for the leader and says it narrows with more games; the win-rate tooltip carries a footnote (`foot` in a chart's `at(i)`, rendered by `trace`) explaining the shaded band and the ±.
+- Review FAIL findings (Codex/GPT-6 review of 60552b6) addressed, 2026-12-04:
+  - F1: the batch "In play" caption is a template literal again (`scripts/serve.py`), so it shows the deck names ("life, Burn / Stompy"; mirror "life, Burn A / Burn B").
+  - F2: retained round-1 mockups fit 390 px: `.duel > div { min-width:0 }` in `src/dir_a.py`; tighter header (brand margin, nav padding, clock ellipsis) under 640 px in `src/dir_e.py`; regenerated (`r1-a-neutral-*`, `r1b-e-report-*`).
+  - F3: `src/dir_f.py` draws sparklines only for `.sp[data-s]`; regenerated `r1c-e2-report-batch.html` and `r1d-e3-report-batch.html`.
+  - Contrast of the replay board (reviewer's remaining evidence), light / dark: muted on turn side (A/B 9%) 6.00 / 6.60 (B 6.55); ink on card top (22% tint) 12.62 / 9.33 (worst); on-colour on badge A 6.44 / 7.45, B 6.91 / 7.82; ink on land chip 15.40 / 13.06; ink on step buttons 15.08 / 12.71; ink on power box 16.36 / 14.88; ink on action chip 17.65 / 13.96; bad on action chip 5.91 / 5.30; bad on surface 5.81 / 5.71; muted on surface 6.85 / 7.53. Two pairs failed and were fixed: the land chip's "new" label (gold 4.40 light) now mixes gold 80% with ink (5.71 / 8.68); the face-down card's "?" (#f3e3c0, 2.03) is now #2a170b (6.67 at the centre, 3.78 at mid-radius; 20 px bold, large text).
 - AC-8: `AGENTS.md` names `scripts/ui.py`, `docs/mockups/` and `/mockups/`; 77 lines.
 
 ## Current working area
@@ -40,6 +45,10 @@ validating
 
 ## Validation
 
+- PASS | Playwright (system Chromium) over all 31 mockups at 390 px, light and dark, after the F2/F3 fixes | no element past the viewport outside a scroll container, no page errors (62 of 62) (AC-5) | Pi 5 | implementer
+- PASS | Playwright against scripts/serve.py on 127.0.0.1 with a scratch runs/ (real seed10 events cut mid-game; a copy relabelled as a mirror match) | "In play" caption reads "life, Burn / Stompy" and "life, Burn A / Burn B"; mini card labels named; no page errors (F1) | Pi 5 | implementer
+- PASS | python3 -m unittest discover tests after the review fixes | 42 tests OK | Pi 5 | implementer
+- PASS | standard-library contrast of the replay board pairs, light and dark | all text ≥ 4.5:1 and the large "?" ≥ 3:1 after the two fixes listed under Completed (AC-5) | Pi 5 | implementer
 - PASS | python3 -m unittest discover tests after the replay and tracing additions | 42 tests OK, includes ReplayTest (page markers; board reconstruction run in Node v20.19.2) | Pi 5 | implementer
 - PASS | Playwright after the seat-name change: batch (win rate, lead, length, workers key), game (hero chart, replay at 1280 and 390 px), determinism pairs show deck names; no page errors; 42 unit tests OK | Pi 5 | implementer
 - PASS | Playwright after the margin-of-error note: headline `abbr` title and win-rate tooltip footnote present and wrapped at 1280 and 390 px; no page errors; 42 unit tests OK | Pi 5 | implementer
@@ -96,8 +105,8 @@ Findings:
 
 ## Exact next steps
 
-1. The user looks at a game page and a batch page, then commits the replay and tracing additions (staged).
-2. Independent review in another agent (recommended for standard work), then acceptance by the user.
+1. The user commits the review fixes (staged).
+2. Re-review in a different agent, covering F1–F3 and the replay contrast pairs; then the user's visual check of the live pages from the tailnet and acceptance.
 
 ## Blockers / open questions
 

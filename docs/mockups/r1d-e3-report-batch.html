@@ -226,7 +226,7 @@ mount(document.getElementById('pace'), (W, H) => {
 });
 
 // Life totals of each running game.
-document.querySelectorAll('.sp').forEach(el => mount(el, (W, H) => {
+document.querySelectorAll('.sp[data-s]').forEach(el => mount(el, (W, H) => {
   const s = JSON.parse(el.dataset.s), n = s.length, sx = i => 3 + i / (n - 1) * (W - 6), sy = v => 3 + (1 - v / 20) * (H - 6);
   const pl = k => s.map((p, i) => `${sx(i).toFixed(1)},${sy(p[k]).toFixed(1)}`).join(' ');
   el.innerHTML = `<svg aria-hidden="true"><line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" class="rule"/>

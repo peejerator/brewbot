@@ -305,7 +305,7 @@ function renderBatch(run, id){
 
   // games in play, as small cards
   const running = games.filter(g => g.state === 'running');
-  put('inplay', running.length ? '<div class="sh"><h2>In play</h2><span class="aside">life, ${esc(sa)} / ${esc(sb)}</span></div><div class="hand">' + running.slice(0, 8).map(g => {
+  put('inplay', running.length ? `<div class="sh"><h2>In play</h2><span class="aside">life, ${esc(sa)} / ${esc(sb)}</span></div><div class="hand">` + running.slice(0, 8).map(g => {
     const life = g.last ? g.last.players.map(p => p.life) : [20, 20], turn = g.last ? g.last.turn + 1 : 1;
     return `<a class="mini" href="${gameHref(id, g.file, g.game)}" title="Seed ${g.seed}, ${esc(g.file)}, turn ${turn}" aria-label="Seed ${g.seed}, turn ${turn}, life ${esc(sa)} ${life[0]}, ${esc(sb)} ${life[1]}">
       <div class="frame"><div class="bar"><span class="nm">${g.seed}</span><span class="turn">T${turn}</span></div><div class="sp">${spark(g.turns)}</div><div style="height:16px"></div></div>
@@ -634,10 +634,10 @@ EXTRA_CSS = """
 .sa .pc.att { transform:translateY(-8px) rotate(-6deg); } .sb .pc.att { transform:translateY(8px) rotate(6deg); }
 .pc .bd { position:absolute; left:5px; bottom:4px; font-style:normal; font-size:11px; font-weight:850; padding:0 5px; border-radius:5px; color:var(--on); background:var(--pc); }
 .pc .bd.dmg { left:auto; right:5px; top:-7px; bottom:auto; background:var(--bad); } .pc .bd.blk { background:var(--neutral); }
-.pc.unk { display:grid; place-items:center; padding:6px; background:radial-gradient(ellipse at 50% 45%, #c79a52, #6a4220 70%); color:#f3e3c0; font-size:20px; }
+.pc.unk { display:grid; place-items:center; padding:6px; background:radial-gradient(ellipse at 50% 45%, #c79a52, #6a4220 70%); color:#2a170b; font-size:20px; }
 .lands { display:flex; flex-wrap:wrap; gap:6px; }
 .ld { display:inline-flex; align-items:center; gap:6px; padding:3px 10px 3px 6px; border-radius:999px; font-size:13px; background:color-mix(in srgb, var(--ink) 6%, transparent); }
-.ld .pip { width:13px; height:13px; } .ld b { font-variant-numeric:tabular-nums; } .ld.new { box-shadow:inset 0 0 0 1.5px var(--gold); } .ld em { font-style:normal; font-size:11.5px; font-weight:800; color:var(--gold); }
+.ld .pip { width:13px; height:13px; } .ld b { font-variant-numeric:tabular-nums; } .ld.new { box-shadow:inset 0 0 0 1.5px var(--gold); } .ld em { font-style:normal; font-size:11.5px; font-weight:800; color:color-mix(in srgb, var(--gold) 80%, var(--ink)); }
 .pN { background:radial-gradient(circle at 35% 30%, #eee, #9b9283 60%); }
 .nil { font-size:13px; color:var(--muted); align-self:center; } .gone { font-size:13px; color:var(--muted); } .gone .cn { text-decoration:line-through; color:var(--ink); }
 .cn { font-weight:700; }
