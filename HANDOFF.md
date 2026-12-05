@@ -56,9 +56,43 @@ validating
 - PASS | real pages with Playwright (system Chromium) against a live batch (two JVMs, 80 games of Burn vs Stompy written to a scratch runs/ served on port 8001) and the repository's runs/: run list, batch (live and finished), empty run, determinism, game (live and finished), /status; 1280 px light and dark, 390 px; Lead toggle, every enlarge dialog, phase-line toggle, open turn kept across polls; no page errors; no horizontal scroll at 390 px (AC-2, AC-5) | Pi 5 | implementer
 - PASS | git diff ad6ee0e of the protected paths after the implementation | empty (AC-9) | Pi 5 | implementer
 
+- PASS | python3 -m unittest discover tests | 42 tests OK; AC-6 traversal/symlink protection, AC-7 route matrix and Node replay test included; initial sandbox attempt blocked socket creation, rerun outside sandbox passed | Python 3.13, local loopback | reviewer
+- PASS | /home/patrick/.venvs/pw/bin/python /tmp/brewbot-review-browser.py (production-route checks) | run list, live/finished batch, determinism, game, status and mockup index return 200; appended game_end updates without reload using offset=1769; chart toggle/zoom and replay first/next work; no production page errors or external requests | Chromium, synthetic JSONL, 1280/390 px, light/dark; AC-3 | reviewer
+- FAIL | /home/patrick/.venvs/pw/bin/python /tmp/brewbot-review-browser.py; /home/patrick/.venvs/pw/bin/python /tmp/brewbot-review-followup.py | AC-5: retained mockups overflow at 390 px (neutral batch 431 px; report batch 393 px, report status 405 px); both themes. All 13 round-2 mockups and tested production routes fit. E2/E3 batch mockups also throw JSON parse errors | Chromium, all 31 static mockups, light/dark | reviewer
+- PASS | independent standard-library contrast calculation over ui.CSS theme variables | light/dark: ink/bg 15.123/16.358, muted/bg 5.966/8.184, muted/art 6.847/7.742, good/bg 4.521/8.249, bad/bg 5.066/6.205, A/bg 5.520/7.447, B/bg 5.923/7.822, on/good 5.275/8.249, on/bad 5.911/6.205, on/warn 5.003/9.883; checked pairs only, not exhaustive gradient/composited-text coverage (AC-5) | standard-library WCAG relative luminance | reviewer
+- PASS | AST import audit of scripts/*.py; EXTERNAL resource regex over docs/mockups/*.html; browser network audit | only standard-library/local imports; no external resource references or requests (AC-4); AGENTS.md 77 lines and documents both mockup path and route (AC-8) | Python 3.13, Chromium | reviewer
+- PASS | git diff ad6ee0e...HEAD -- vendor/forge engine-spike scripts/determinism-check.sh scripts/runevents.py docs/AGENT_PROTOCOL.md docs/PROMPTS.md .githooks .agents .claude docs/DECISIONS.md | empty; AC-9 | committed review snapshot | reviewer
+- NOT RUN | scripts/determinism-check.sh | skipped: engine, event parser and determinism script unchanged; review exercised synthetic event streaming instead | reviewer
+- NOT RUN | start scripts/serve.py and curl every route during/after a new Forge run | skipped: equivalent HTTP/browser route checks used synthetic JSONL with an appended completion; no new Forge batch launched | reviewer
+- NOT RUN | user visual check of live pages from the tailnet | requires the user's visual judgement; this review used local Chromium | reviewer
+
 ## Review
 
-Outcome: none
+Outcome: FAIL
+Reviewer: Codex/GPT-6, 2026-12-04
+Reviewed at: 60552b6d285f9937e68cc1de5ea35c80e7c6ef18
+Contract: 798d0ab30c9525bda583d7fb2dacedbc5af73815
+Working tree clean at review: yes
+Baseline: base-commit diff
+Artifact coverage: partial (production source inspected; aggregate diff output was truncated and not every retained mockup/generator was read line by line; all 31 HTML mockups exercised in Chromium)
+Validation provenance: reviewer-executed
+
+- AC-1: VERIFIED | Six initial direction files and 13 round-2 page/state files exist and render; theme controls/media rules present. Completed records approval on 2026-12-04 for r2-*.html. Historical stop points and approval chronology cannot independently be established at HEAD.
+- AC-2: INFERRED | Shared card frame, hierarchy, palettes and system typography match inspected round-2 structures; deviations and later user requests are documented. Full line-by-line mockup comparison remains incomplete; live in-play caption has a rendering defect (F1).
+- AC-3: VERIFIED | Existing API handlers, parameters, tail offsets and response formats preserved in inspected diff; polling uses 1000 ms (run list 2000 ms). Browser appended-completion check requested only offset 1769 and updated the loaded page.
+- AC-4: VERIFIED | AST audit found only standard-library/local imports; resource regex and browser requests found no external loads across production routes and 31 mockups.
+- AC-5: UNSATISFIED | Light/dark production and round-2 pages fit tested 390 px viewport, and listed core contrast pairs pass; retained neutral/report mockups overflow outside chart/table scroll containers (F2). Full contrast coverage, including gradients and later replay components, remains incomplete.
+- AC-6: VERIFIED | Filename/extension allowlist, symlink rejection and resolved-parent checks inspected; MockupsTest passes for direct files, encoded traversal, nested paths, hidden files, symlinks and missing files.
+- AC-7: VERIFIED | Reviewer reran all 42 tests successfully; route matrix includes neutral/active/missing task files with populated/empty/missing runs, testing available HTML routes and API listing.
+- AC-8: VERIFIED | AGENTS.md documents docs/mockups/, /mockups/ and ui.py; 77 lines.
+- AC-9: VERIFIED | Protected paths and docs/DECISIONS.md have an empty committed diff from the recorded base.
+
+Findings:
+- F1 (P2): scripts/serve.py:308 builds the in-play caption with a single-quoted string, so every live batch displays `life, ${esc(sa)} / ${esc(sb)}` literally. Confirmed in Chromium with Burn/Stompy. Interpolate the deck labels and verify the visible caption, including a mirror match.
+- F2 (P2, blocks AC-5): docs/mockups/src/dir_a.py:67-70 leaves the neutral batch duel wider than the phone viewport (431 px at 390 px); docs/mockups/src/dir_e.py:23-27 leaves report header clocks beyond the viewport (393 px batch, 405 px status). These are ordinary labels, not scroll-contained charts/tables. Fix responsive source styles, regenerate the retained HTML and rerun both themes at 390 px, or obtain an explicit contract change excluding superseded mockups.
+- F3 (P3): r1c-e2-report-batch.html and r1d-e3-report-batch.html raise `"undefined" is not valid JSON` on load. docs/mockups/src/dir_f.py:238-239 treats every `.sp` (including the banner spacer without data-s) as a sparkline. Restrict selection to elements carrying sparkline data and regenerate both files; rerun a page-error check. No such error observed in production or round-2 pages.
+- Remaining evidence: complete the unread mockup/generator diff coverage and exhaustive contrast audit (including composited replay labels), then rerun review after fixes. A fresh Forge-backed curl check and the user's live tailnet visual check remain unperformed by this reviewer.
+- Acceptance criteria were user-confirmed on 2026-12-03. This is a new Codex/GPT-6 session reviewing work attributed to Claude Code/Opus 5.5; no same-session or same-model implementation review applies.
 
 ## Exact next steps
 
