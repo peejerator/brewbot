@@ -165,12 +165,12 @@ th, td { text-align:left; padding:9px 12px 9px 0; border-top:1px solid var(--lin
   box-shadow:inset 0 -3px 6px #0002, inset 0 1px 2px #fff4; }
 .gem b { font-size:18px; display:flex; justify-content:space-between; align-items:center; letter-spacing:-.02em; }
 .gem.good { background:var(--good); } .gem.bad { background:var(--bad); } .gem.warn { background:var(--warn); }
-.gem.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.gem.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--neutral); }
 .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0 28px; margin-top:28px; }
 .fact { display:flex; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line2); }
 .orb { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:15px; color:var(--on); flex:none;
   box-shadow:inset 0 -3px 6px #0003, inset 0 2px 3px #fff5; }
-.orb.good { background:var(--good); } .orb.warn { background:var(--warn); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.orb.good { background:var(--good); } .orb.warn { background:var(--warn); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--neutral); }
 .fact .k { font-size:13px; color:var(--muted); } .fact .v { font-size:20px; font-weight:800; letter-spacing:-.02em; line-height:1.1; }
 .rows { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; gap:10px 14px; align-items:center; font-size:14px; }
 .track { position:relative; height:24px; } .track::before { content:""; position:absolute; left:0; right:0; top:11px; height:2px; border-radius:1px; background:var(--line); }
@@ -187,7 +187,7 @@ dialog .track .lo { background:var(--raised); }
 .library a { aspect-ratio:5/7; border-radius:3px; transition:transform .12s; }
 .library a:hover, .library a:focus-visible { transform:scale(1.6); position:relative; z-index:2; box-shadow:0 4px 10px #0004; }
 .library .A { background:var(--a); } .library .B { background:var(--b); } .library .O { background:var(--neutral); } .library .X { background:var(--bad); }
-.library .R { box-shadow:inset 0 0 0 2px var(--good); } .library .Q { box-shadow:inset 0 0 0 1px var(--line2); }
+.library .R { box-shadow:inset 0 0 0 2px var(--good); } .library .Q { box-shadow:inset 0 0 0 1px var(--neutral); }
 .wk { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; gap:10px 12px; align-items:center; font-size:14px; }
 .wk .bar2 { height:8px; border-radius:4px; background:var(--sunk); overflow:hidden; } .wk .bar2 i { display:block; height:100%; background:var(--good); border-radius:4px; }
 .wk .val { color:var(--muted); font-variant-numeric:tabular-nums; } .wk .val b { color:var(--ink); }
@@ -385,7 +385,7 @@ def batch():
         t = f'Seed {g["seed"]}: ' + ({"Q": "queued", "R": "running", "X": f'crashed on turn {g.get("turns")}'}.get(k) or f'{g["result"]}, {g["turns"]} turns')
         return f'<a class="{k}" href="#" title="{esc(t)}" aria-label="{esc(t)}"></a>'
     libkey = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
-    libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>'
+    libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--neutral)"></i>Queued</span>'
     workers = "".join(
         f'<div class="wrow"><code title="{r["file"]}, seeds {r["seeds"]}">{r["file"].split(".")[0]}</code>'
         f'<div class="library">{"".join(cell(g) for g in sorted((g for g in D.games if g["file"] == r["file"]), key=lambda g: g["seed"]))}</div>'

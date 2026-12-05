@@ -97,7 +97,7 @@ svg.chart { display:block; width:100%; height:auto; overflow:visible; }
 .cells .A { background:var(--a); color:var(--on-a); } .cells .B { background:var(--b); color:var(--on-b); } .cells .O { background:var(--other); color:var(--on-other); }
 .cells .X { background:var(--bad); color:var(--on-bad); } .cells .R { background:transparent; box-shadow:inset 0 0 0 2px var(--good); }
 .cells .R::after { content:""; width:40%; height:40%; border-radius:50%; background:var(--good); }
-.cells .Q { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line); }
+.cells .Q { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--muted); }
 details > summary { cursor:pointer; list-style:none; padding:14px 18px; display:flex; gap:10px; align-items:baseline; }
 details > summary::-webkit-details-marker { display:none; }
 details > summary::before { content:"›"; display:inline-block; width:10px; color:var(--muted); font-weight:700; transition:transform .12s; }
@@ -200,7 +200,7 @@ def batch():
             ("background:var(--a)", "A won", C["A"]), ("background:var(--b)", "B won", C["B"]),
             ("background:var(--other)", "timeout / draw –", oth), ("background:var(--bad)", "crashed ✕", C["crash"]),
             ("box-shadow:inset 0 0 0 2px var(--good)", "running ●", C["running"]),
-            ("background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line)", "queued", C["queued"]))) + "</div>")
+            ("background:var(--sunk);box-shadow:inset 0 0 0 1px var(--muted)", "queued", C["queued"]))) + "</div>")
     files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td>'
                     f'<td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
     body = (top("runs") + '<main><div class="crumbs"><a href="#">Runs</a> / batch</div>'

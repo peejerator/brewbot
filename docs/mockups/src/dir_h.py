@@ -134,7 +134,7 @@ dialog .big { position:relative; height:min(62vh, 520px); } dialog .big > svg { 
 .library a { aspect-ratio:5/7; border-radius:4px; transition:transform .12s; }
 .library a:hover { transform:scale(1.5); position:relative; z-index:2; box-shadow:0 4px 10px #0004; }
 .library .A { background:var(--a); } .library .B { background:var(--b); } .library .O { background:var(--neutral); } .library .X { background:var(--bad); }
-.library .R { background:var(--surface); box-shadow:inset 0 0 0 2px var(--good); } .library .Q { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line); }
+.library .R { background:var(--surface); box-shadow:inset 0 0 0 2px var(--good); } .library .Q { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--muted); }
 details.tile { padding:0; } details.tile summary { cursor:pointer; list-style:none; padding:16px 20px; font-weight:700; display:flex; gap:10px; align-items:center; }
 details.tile summary::-webkit-details-marker { display:none; } details.tile summary::after { content:"⌄"; margin-left:auto; color:var(--muted); transition:transform .15s; }
 details.tile[open] summary::after { transform:rotate(180deg); }
@@ -143,7 +143,7 @@ th, td { text-align:left; padding:9px 20px; border-top:1px solid var(--line); wh
 /* status */
 .orb { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-weight:900; font-size:16px; color:var(--on); flex:none;
   box-shadow:inset 0 -3px 6px #0003, inset 0 2px 3px #fff5; }
-.orb.good { background:var(--good); } .orb.bad { background:var(--bad); } .orb.warn { background:var(--warn); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.orb.good { background:var(--good); } .orb.bad { background:var(--bad); } .orb.warn { background:var(--warn); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--muted); }
 .fact { display:flex; align-items:center; gap:12px; }
 .fact .v { font-size:22px; letter-spacing:-.02em; }
 .taskcard { display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:24px; background:var(--frame); box-shadow:var(--shadow); color:var(--ink); }

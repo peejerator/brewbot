@@ -322,7 +322,7 @@ function renderBatch(run, id){
 
   // every game, one row per JVM
   const LIBKEY = L => [['var(--a)', `${L[0]} won`], ['var(--b)', `${L[1]} won`], ['var(--neutral)', 'Other'], ['var(--bad)', 'Crash']].map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('')
-    + '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>';
+    + '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--neutral)"></i>Queued</span>';
   put('libkey', LIBKEY([sa, sb]));
   const cell = g => { const k = { queued: 'Q', running: 'R', crashed: 'X' }[g.state] || ({ A: 'A', B: 'B' }[g.end.result] || 'O');
     const t = `Seed ${g.seed}: ` + ({ Q: 'queued', R: `running, turn ${g.last ? g.last.turn + 1 : 1}`, X: `crashed after turn ${g.end ? g.end.turns : '?'}` }[k] || `${resultText(g.end.result, [sa, sb])}, ${g.end.turns} turns, ${(g.end.ms / 1000).toFixed(1)} s`);
@@ -597,7 +597,7 @@ async function gameView(){
 EXTRA_CSS = """
 .wrow .library { grid-template-columns:repeat(var(--cols), minmax(0,1fr)); max-width:calc(var(--cols) * 22px); }
 @media (max-width:860px) { .wrow .library { grid-template-columns:repeat(var(--colsm), minmax(0,1fr)); max-width:calc(var(--colsm) * 22px); } }
-.library .Q { aspect-ratio:5/7; border-radius:3px; box-shadow:inset 0 0 0 1px var(--line2); }
+.library .Q { aspect-ratio:5/7; border-radius:3px; box-shadow:inset 0 0 0 1px var(--neutral); }
 .errline { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 /* game replay: controls, a life timeline to click along, then the table: B across, the turn's actions, A near */
 .replay { display:grid; gap:12px; }
@@ -622,7 +622,7 @@ EXTRA_CSS = """
 .stk { display:flex; height:26px; align-items:flex-end; margin-bottom:3px; }
 .cb { display:block; width:15px; height:21px; border-radius:2.5px; background:radial-gradient(ellipse at 50% 45%, #c79a52, #6a4220 70%); box-shadow:0 0 0 1px #2a170b, 0 1px 2px #0004; flex:none; }
 .zh .cb + .cb { margin-left:-9px; } .zh .cb { transform:rotate(calc((var(--i, 0) - 3) * 4deg)); }
-.zl .cb + .cb, .zg .cb + .cb { margin-left:-14px; margin-bottom:1px; } .zg .cb { background:var(--sunk); box-shadow:0 0 0 1px var(--line2); } .cb.none { background:none; box-shadow:inset 0 0 0 1px var(--line2); }
+.zl .cb + .cb, .zg .cb + .cb { margin-left:-14px; margin-bottom:1px; } .zg .cb { background:var(--sunk); box-shadow:0 0 0 1px var(--line2); } .cb.none { background:none; box-shadow:inset 0 0 0 1px var(--neutral); }
 .field { display:grid; gap:10px; align-content:start; }
 .perms { display:flex; flex-wrap:wrap; gap:8px; min-height:92px; align-items:flex-start; }
 .pc { position:relative; width:84px; height:92px; padding:6px 6px 22px; border-radius:7px; font-size:11.5px; line-height:1.2; font-weight:700; color:var(--ink);

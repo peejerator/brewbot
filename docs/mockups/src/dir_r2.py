@@ -100,8 +100,8 @@ CSS = G.CSS + BANNER_CSS + """
   background-image:repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 1.5px), var(--art) 0 calc(100% / var(--n))); }
 .lane i.diff { background-color:transparent; background-image:repeating-linear-gradient(90deg, transparent 0 calc(100% / var(--n) - 1.5px), var(--art) 0 calc(100% / var(--n))),
   linear-gradient(90deg, var(--good) var(--d), var(--bad) var(--d)); }
-.lane i.run { background-color:color-mix(in srgb, var(--good) 45%, transparent); }
-.lane i.wait { height:5px; width:100%; background:none; border:1px dashed var(--line2); }
+.lane i.run { background-color:color-mix(in srgb, var(--good) 45%, transparent); box-shadow:inset 0 0 0 1px var(--good); }
+.lane i.wait { height:5px; width:100%; background:none; border:1px dashed var(--neutral); }
 .lane.big i { height:14px; } .lanes .ax { display:flex; justify-content:space-between; padding-left:30px; color:var(--muted); }
 dialog .lanes { position:relative; inset:auto; height:100%; font-size:14px; gap:6px; } dialog .lane i { height:13px; }
 .pairs { list-style:none; margin:0; padding:0; }
@@ -110,7 +110,7 @@ dialog .lanes { position:relative; inset:auto; height:100%; font-size:14px; gap:
 .pairs .s { font-weight:800; font-variant-numeric:tabular-nums; } .pairs .j { color:var(--ink); } .pairs .j span { color:var(--muted); }
 .pairs .j a { font-weight:650; margin-left:6px; white-space:nowrap; } .pairs .j em { font-style:normal; display:none; color:var(--muted); }
 .chip { white-space:nowrap; display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; padding:2px 10px; border-radius:999px; color:var(--on); }
-.chip.good { background:var(--good); } .chip.bad { background:var(--bad); } .chip.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.chip.good { background:var(--good); } .chip.bad { background:var(--bad); } .chip.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--neutral); }
 .chip.live { background:color-mix(in srgb, var(--good) 18%, transparent); color:var(--ink); box-shadow:inset 0 0 0 1px var(--good); }
 .from { font-size:13px; color:var(--bad); font-weight:700; margin-left:6px; }
 details.files pre { margin:0 0 12px; padding:12px 14px; border-radius:10px; overflow-x:auto; background:color-mix(in srgb, var(--ink) 5%, transparent);
@@ -350,7 +350,7 @@ def batch_page(X, current):
         href = {"X": "r2-game-crash.html", "R": "r2-game-live.html", "Q": "#"}.get(k, "r2-game-done.html")
         return f'<a class="{k}" href="{href}" title="{esc(t)}" aria-label="{esc(t)}"></a>'
     libkey = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A won"), ("var(--b)", "B won"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash")))
-    libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--line2)"></i>Queued</span>'
+    libkey += '<span><i style="box-shadow:inset 0 0 0 2px var(--good)"></i>Running</span><span><i style="box-shadow:inset 0 0 0 1px var(--neutral)"></i>Queued</span>'
     workers = "".join(
         f'<div class="wrow"><code title="{r["file"]}, seeds {r["seeds"]}">{r["file"].split(".")[0]}</code>'
         f'<div class="library">{"".join(cell(g) for g in sorted((g for g in games if g["file"] == r["file"]), key=lambda g: g["seed"]))}</div>'

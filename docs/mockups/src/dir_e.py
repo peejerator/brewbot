@@ -204,7 +204,7 @@ def batch():
             f'<section class="s"><div class="sh"><span class="n">03</span><h2>Every game</h2><span class="aside">bar height = turns · hover for details, click to open</span></div>'
             f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span>'
             f'<span><span class="sw" style="background:var(--other)"></span>timeout (full height) or draw</span><span><span class="sw" style="background:var(--bad)"></span>✕ crashed</span>'
-            f'<span><span class="sw" style="background:var(--good)"></span>running</span><span><span class="sw" style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--line2)"></span>queued</span></div>{barcode()}</section>'
+            f'<span><span class="sw" style="background:var(--good)"></span>running</span><span><span class="sw" style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--muted)"></span>queued</span></div>{barcode()}</section>'
             f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Game length</h2></div>'
             f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span></div>{hist_chart(520, 170)}</div>'
             f'<div><div class="sh"><span class="n">05</span><h2>Pace</h2><span class="aside">games/s per 5 s</span></div><div style="padding-top:22px">{rate_chart(520, 170)}</div></div></div></section>'

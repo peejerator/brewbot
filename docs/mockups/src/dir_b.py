@@ -92,7 +92,7 @@ svg.spark { width:100%; height:44px; display:block; } .c-sa { stroke:var(--a); s
 .library a:hover { outline:2px solid var(--fg); outline-offset:1px; text-decoration:none; }
 .library .A { background:var(--a); color:var(--on-a); } .library .B { background:var(--b); color:var(--on-b); } .library .O { background:var(--other); color:var(--on-other); }
 .library .X { background:var(--bad); color:var(--on-bad); } .library .R { background:var(--card); box-shadow:inset 0 0 0 2px var(--good); color:var(--good-fg); }
-.library .Q { background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px); box-shadow:inset 0 0 0 1px var(--line2); }
+.library .Q { background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px); box-shadow:inset 0 0 0 1px var(--muted); }
 .jvm { display:flex; align-items:baseline; gap:10px; margin:12px 0 6px; font-size:12.5px; color:var(--muted); } .jvm:first-child { margin-top:0; }
 .legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted); margin-bottom:12px; } .legend span { display:inline-flex; align-items:center; gap:6px; }
 .legend .k { width:11px; height:15px; border-radius:2px; display:inline-block; }
@@ -113,7 +113,7 @@ th { font-variant:small-caps; letter-spacing:.06em; color:var(--muted); font-wei
 .orb { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:17px; flex:none;
   box-shadow:inset 0 -3px 0 #0003, inset 0 2px 0 #fff4, 0 0 0 2px var(--card), 0 0 0 3px var(--line2); }
 .orb.good { background:var(--good); color:var(--on-good); } .orb.bad { background:var(--bad); color:var(--on-bad); } .orb.warn { background:var(--warn); color:var(--on-warn); } .orb.info { background:var(--a); color:var(--on-a); }
-.orb.none { background:var(--sunk); color:var(--muted); }
+.orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--muted); }
 .token .v { font:600 17px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; } .token .d { font-size:12px; color:var(--muted); }
 .taskcard { display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; padding:9px; border-radius:16px; background:var(--frame); margin-bottom:20px; box-shadow:var(--shadow); }
 .taskcard > div { background:var(--card); border-radius:8px; box-shadow:inset 0 0 0 1px var(--line2); }
@@ -191,7 +191,7 @@ def batch():
     legend = ('<div class="legend">' + "".join(f'<span><i class="k" style="{s}"></i>{t}</span>' for s, t in (
         ("background:var(--a)", "A won"), ("background:var(--b)", "B won"), ("background:var(--other)", "timeout or draw"),
         ("background:var(--bad)", "crashed"), ("box-shadow:inset 0 0 0 2px var(--good)", "in play"),
-        ("background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px);box-shadow:inset 0 0 0 1px var(--line2)", "queued"))) + "</div>")
+        ("background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px);box-shadow:inset 0 0 0 1px var(--muted)", "queued"))) + "</div>")
     files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
     body = (top("runs") + '<main><div class="crumbs"><a href="#">Runs</a> · batch</div>'
             f'<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>{D.RUN_ID}</h1><span class="badge live">live</span></div>'

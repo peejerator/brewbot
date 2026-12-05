@@ -97,7 +97,7 @@ svg.chart { width:100%; height:auto; display:block; overflow:visible; }
 .library a:hover { outline:2px solid var(--fg); outline-offset:1px; text-decoration:none; }
 .library .A { background:var(--a); color:var(--on-a); } .library .B { background:var(--b); color:var(--on-b); } .library .O { background:var(--other); color:var(--on-other); } .library .X { background:var(--bad); color:var(--on-bad); }
 .library .R { background:var(--card); box-shadow:inset 0 0 0 2px var(--good); color:var(--good-fg); }
-.library .Q { background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px); box-shadow:inset 0 0 0 1px var(--line2); }
+.library .Q { background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px); box-shadow:inset 0 0 0 1px var(--muted); }
 details > summary { cursor:pointer; list-style:none; padding:16px 20px; display:flex; align-items:baseline; gap:10px; }
 details > summary::-webkit-details-marker { display:none; } details > summary::before { content:"▸"; color:var(--gold); transition:transform .12s; } details[open] > summary::before { transform:rotate(90deg); }
 details > summary .aside { margin-left:auto; font-size:12.5px; color:var(--muted); }
@@ -107,7 +107,7 @@ table { width:100%; border-collapse:collapse; font-size:13.5px; } td, th { text-
 .tokens { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:18px; }
 .token { display:flex; align-items:center; gap:12px; padding:12px 14px; }
 .orb { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:850; font-size:16px; flex:none; box-shadow:inset 0 -3px 0 #0003, inset 0 2px 0 #fff3; }
-.orb.good { background:var(--good); color:var(--on-good); } .orb.bad { background:var(--bad); color:var(--on-bad); } .orb.warn { background:var(--warn); color:var(--on-warn); } .orb.info { background:var(--a); color:var(--on-a); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.orb.good { background:var(--good); color:var(--on-good); } .orb.bad { background:var(--bad); color:var(--on-bad); } .orb.warn { background:var(--warn); color:var(--on-warn); } .orb.info { background:var(--a); color:var(--on-a); } .orb.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--muted); }
 .token .v { font-weight:800; font-size:17px; letter-spacing:-.01em; } .token .d { font-size:12.5px; color:var(--muted); }
 .taskcard { display:grid; gap:6px; padding:9px; border-radius:20px; background:var(--frame); margin-bottom:18px; box-shadow:var(--shadow); }
 .taskcard > div { background:var(--card); border-radius:10px; }
@@ -182,7 +182,7 @@ def batch():
         lib.append(f'<div class="jvm"><span class="lbl">JVM {j + 1}</span><code>w{j}.jsonl</code><span class="num">{D.DONE_PER_JVM[j]} / 50</span></div><div class="library">{"".join(cells)}</div>')
     legend = '<div class="legend">' + "".join(f'<span><i class="k" style="{s}"></i>{t}</span>' for s, t in (
         ("background:var(--a)", "A won"), ("background:var(--b)", "B won"), ("background:var(--other)", "timeout or draw"), ("background:var(--bad)", "crashed"),
-        ("box-shadow:inset 0 0 0 2px var(--good)", "in play"), ("background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px);box-shadow:inset 0 0 0 1px var(--line2)", "queued"))) + "</div>"
+        ("box-shadow:inset 0 0 0 2px var(--good)", "in play"), ("background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px);box-shadow:inset 0 0 0 1px var(--muted)", "queued"))) + "</div>"
     files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
     body = (top("runs") + '<main><div class="crumbs"><a href="#">Runs</a> / batch</div>'
             f'<div class="head"><h1>{D.RUN_ID}</h1><span class="badge live">live</span></div>'
