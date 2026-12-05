@@ -73,7 +73,7 @@ svg.chart { width:100%; height:auto; display:block; overflow:visible; }
 .c-area { fill:color-mix(in srgb, var(--gold) 24%, transparent); } .c-line { stroke:var(--gold); stroke-width:2.4; stroke-linejoin:round; }
 .c-ref { stroke:var(--muted); stroke-dasharray:5 4; } .c-reft { fill:var(--muted); } .c-a { fill:var(--a); } .c-b { fill:var(--b); }
 .c-pa { fill:color-mix(in srgb, var(--a) 30%, transparent); } .c-pb { fill:color-mix(in srgb, var(--b) 30%, transparent); } .c-worm { stroke:var(--fg); stroke-width:2; fill:none; stroke-linejoin:round; }
-.c-o { fill:var(--other); } .c-x { fill:var(--bad); } .c-r { fill:var(--good); } .c-q { fill:var(--sunk); }
+.c-o { fill:var(--other); } .c-x { fill:var(--bad); } .c-r { fill:var(--good); } .c-q { fill:var(--muted); }
 .legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--muted); margin-bottom:8px; } .legend span { display:inline-flex; align-items:center; gap:7px; }
 .sw { display:inline-block; width:11px; height:11px; border-radius:2px; flex:none; }
 .scroll { overflow-x:auto; }

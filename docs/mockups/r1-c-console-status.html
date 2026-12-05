@@ -20,7 +20,7 @@ main { max-width:1280px; margin:0 auto; padding:14px 16px 48px; }
 .hdr h1 { font-size:15px; margin:0; font-weight:700; } .hdr .m { color:var(--muted); }
 .tag { padding:0 6px; font-weight:700; white-space:nowrap; } .tag::before { content:"["; color:var(--muted); font-weight:400; } .tag::after { content:"]"; color:var(--muted); font-weight:400; }
 .tag.ok { color:var(--good); } .tag.err { color:var(--bad); } .tag.wrn { color:var(--warn); } .tag.dim { color:var(--muted); }
-.tag.live { color:var(--good); animation:blink 1.4s steps(1) infinite; } @keyframes blink { 50% { opacity:.55 } }
+.tag.live { color:var(--good); animation:blink 1.4s steps(1) infinite; } @keyframes blink { 50% { text-shadow:0 0 6px var(--good); } }
 .box { border:1px solid var(--line); background:var(--panel); position:relative; margin-bottom:14px; min-width:0; }
 .box > .t { position:absolute; top:-9px; left:10px; padding:0 6px; background:var(--panel); color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
 .box > .t b { color:var(--fg); font-weight:700; }
