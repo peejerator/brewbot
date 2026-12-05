@@ -280,7 +280,9 @@ function renderBatch(run, id){
   const n = c.A + c.B, [lo, hi] = n ? UI.wilson(c.A, n) : [0, 1], aLead = c.A >= c.B, lead = aLead ? sa : sb, share = n ? (aLead ? c.A : c.B) / n : 0;
   const h1 = !n ? 'No decisive game yet' : lo <= .5 && .5 <= hi ? 'Too close to call' : ended ? `${lead} won the run` : `${lead} is ahead`;
   put('h1', esc(h1));
-  put('sub', (n ? `<b style="color:var(--${aLead ? 'a' : 'b'})">${esc(lead)} ${Math.round(share * 100)}% ± ${Math.round((hi - lo) / 2 * 100)}</b><span class="num">${Math.max(c.A, c.B)}–${Math.min(c.A, c.B)}</span>` : '')
+  const [rl, rh] = aLead ? [lo, hi] : [1 - hi, 1 - lo];
+  const pmNote = `Margin of error, in points: with 95% confidence ${lead}'s true win rate in this matchup is between ${Math.round(rl * 100)}% and ${Math.round(rh * 100)}%. It narrows as more games finish; while the range includes 50%, the run is too close to call.`;
+  put('sub', (n ? `<b style="color:var(--${aLead ? 'a' : 'b'})">${esc(lead)} ${Math.round(share * 100)}% <abbr class="pm" title="${esc(pmNote)}">± ${Math.round((hi - lo) / 2 * 100)}</abbr></b><span class="num">${Math.max(c.A, c.B)}–${Math.min(c.A, c.B)}</span>` : '')
     + `<span>${esc(decks[0])} vs ${esc(decks[1])}</span>`);
   const crashes = games.filter(g => g.state === 'crashed');
   put('figs', `<div><span>Played</span><b>${c.done}<small> / ${total}</small></b><em>${ended ? 'all done' : `${c.running} running · ${queued} queued`}</em></div>`

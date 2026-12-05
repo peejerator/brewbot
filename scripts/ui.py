@@ -342,7 +342,8 @@ details.files { overflow:hidden; } .scroll { max-width:100%; }
 /* pointer tracing: crosshair and one tooltip per chart */
 .tip { position:absolute; z-index:6; pointer-events:none; min-width:120px; padding:7px 11px 8px; border-radius:10px; background:var(--raised); color:var(--ink);
   box-shadow:0 0 0 1px var(--line2), 0 8px 22px #0003; font-size:13px; line-height:1.35; white-space:nowrap; }
-.tip .tt { color:var(--muted); font-size:12.5px; margin-bottom:3px; } .tip .tf { color:var(--muted); font-size:12px; margin-top:4px; }
+.tip .tt { color:var(--muted); font-size:12.5px; margin-bottom:3px; } .tip .tf { color:var(--muted); font-size:12px; margin-top:4px; } .tip .tn { white-space:normal; width:220px; line-height:1.35; }
+abbr.pm { text-decoration:underline dotted; text-underline-offset:3px; cursor:help; }
 .tip > div:not(.tt):not(.tf) { display:flex; align-items:center; gap:7px; } .tip i { width:12px; height:3px; border-radius:2px; flex:none; }
 .tip i.nk { background:color-mix(in srgb, var(--ink) 16%, transparent); height:8px; } .tip b { font-weight:800; font-variant-numeric:tabular-nums; } .tip span { color:var(--muted); }
 .plot { touch-action:pan-y; }
@@ -382,7 +383,8 @@ C.wr = (el, W, H, big, d) => {
   g += `<text x="${ex + 10}" y="${ey - 2}" style="fill:${col}" font-weight="800">${X(nm(d, lead))} ${Math.round(share * 100)}%</text><text x="${ex + 10}" y="${ey + 14}">± ${Math.round(pm * 100)}</text>`;
   g += side(ex + 10, T + 12, H - B - 4, ey, d);
   el._hov = { T, B, xs: pts.map(p => sx(p[0])), at: i => { const p = pts[i]; return { title: `After ${p[0]} decisive games`, dots: [[sy(p[1]), 'var(--ink)']],
-    rows: [['var(--ink)', `${Math.round(p[1] * 100)}%`, `${nm(d, 'A')} share`], ['', `${Math.round(p[2] * 100)}–${Math.round(p[3] * 100)}%`, '95% range']] }; } };
+    rows: [['var(--ink)', `${Math.round(p[1] * 100)}%`, `${nm(d, 'A')} share`], ['', `${Math.round(p[2] * 100)}–${Math.round(p[3] * 100)}%`, '95% range']],
+    foot: `The shaded band and the ± are the margin of error: ${nm(d, 'A')}'s true share is very likely inside it. It narrows as games finish.` }; } };
   const wide = big && W > 640;
   g += `<text x="${L}" y="${H - 4}">${wide ? 'decisive games' : '5'}</text><text x="${W - R}" y="${H - 4}" text-anchor="end">${n}</text>`;
   if (wide) for (const v of tick(0, n, 5)) if (v > 10 && v < n - 8) g += `<text x="${sx(v)}" y="${H - 4}" text-anchor="middle">${v}</text>`;
@@ -519,7 +521,7 @@ function trace(el, x){
   const hd = document.createElement('div'); hd.className = 'tt'; hd.textContent = a.title; tip.appendChild(hd);
   for (const [c, v, l] of a.rows || []) { const r = document.createElement('div'), k = document.createElement('i'), b = document.createElement('b'), s = document.createElement('span');
     if (c) k.style.background = c; else k.className = 'nk'; b.textContent = v; s.textContent = l; r.append(k, b, s); tip.appendChild(r); }
-  if (h.pick) { const f = document.createElement('div'); f.className = 'tf'; f.textContent = 'Click to show this turn'; tip.appendChild(f); }
+  for (const [t, c] of [[a.foot, 'tf tn'], [h.pick && 'Click to show this turn', 'tf']]) if (t) { const f = document.createElement('div'); f.className = c; f.textContent = t; tip.appendChild(f); }
   el.appendChild(tip);
   const tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(W - tw, px + 14 + tw > W ? px - 14 - tw : px + 14)) + 'px'; tip.style.top = (h.T || 0) + 'px';
 }
