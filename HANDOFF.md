@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-04 by Codex (GPT-6)
+Last updated: 2026-12-05 by Claude Code (Opus 5.5)
 Branch: ui-polish
 Task: standard
 
@@ -39,6 +39,7 @@ validating
 - Review F5 (Codex/GPT-6 review of 078c9c2) addressed, 2026-12-04: semantic state indicators now outline in a colour with ≥ 3:1 against their fill and surroundings in both themes. Production (`scripts/ui.py`, `scripts/serve.py`) and approved round-2 sources (`src/dir_i.py`, `src/dir_r2.py`): queued games (`.library .Q` and the batch key swatch), pending determinism lanes (`.lane i.wait`), and `none` gems/orbs/chips (and the replay's empty-zone `.cb.none`) outline in `--neutral` instead of `--line2`; running determinism lanes keep their 45% fill and gain a 1 px `--good` inset outline. Retained round-1 sources (`src/dir_a.py`, `dir_b.py`, `dir_d.py`, `dir_e.py`, `dir_h.py`): queued cells/swatches and `.orb.none` outline in each direction's `--muted`. Mockups regenerated (25 HTML files changed). Decorative rules (section borders, chart grid lines, tooltip frames) still use `--line`/`--line2`: they carry no state. Deviation from the approved mockups: none, since the mockups carry the same change.
 - Review F5 follow-up (Codex/GPT-6 review of 73a9e9a) addressed, 2026-12-04: the pending/unverified acceptance-criterion indicators in the retained round-1 status mockups, which the earlier F5 fix had missed, now outline in each direction's `--muted` instead of `--line`/`--line2`: `src/dir_a.py` `.ic.none` and `.acbar i`, `dir_b.py` `.o.none`, `dir_d.py` `.acbar i` and `.o.none`, `dir_e.py` `.acgrid .none`, `dir_h.py` `.bar9 .none i`. Regenerated: the 10 round-1 A, B, D, E and F files (shared CSS); round-1 C, 1c, 1d, 1f and all `r2-*` files are byte-identical, and `scripts/` did not change. This corrects the earlier F5 entry, which claimed every semantic state indicator passed when the retained status mockups did not. Left unchanged on purpose: `.mtg .art` (B's art box) and the `.hb .bar` meter tracks (B, D), which are containers whose fill carries the value, not states.
 - AC-5, F6/F7 repaired (2026-12-04): `src/dir_c.py` pulses a decorative text glow instead of fading LIVE text/running glyphs. `dir_a.py`/`dir_b.py` use fully opaque running arcs; queued arcs in A/B/D and queued barcode cells in E use `--muted`; E2/E3 pending station circles use a 3 px `--muted` inset outline. Regenerated 14 retained A–E3 mockups (shared CSS); approved round-2 and production files remain byte-identical. Targeted browser audits cover the selectors omitted previously: `.st.none .dot`, `.ring .q`, `.ring .r`, `rect.c-q`. Review below is historical and unchanged; these uncommitted repairs need a new independent review.
+- Review F8 (Claude Code/Opus 5.5 review of c0b0afb) addressed, 2026-12-05: `.ok2` (the determinism page's SAME and `determinism: PASS` Script output lines) is `color-mix(in srgb, var(--good) 85%, var(--ink))` in `scripts/ui.py` and `docs/mockups/src/dir_r2.py`; 4.97 light / 8.32 dark on the log panel (was 4.10 light). `.bad2` unchanged (4.59 / 5.66). Regenerated the 13 `r2-*` files (shared CSS; one line each); round-1 files byte-identical. Deviation from the approved mockups: none, since the mockups carry the same change. Also `tests/test_serve.py`: the `EXTERNAL` pattern matched any `@import` text, so `/status` failed once `HANDOFF.md` quoted the word; it now matches only `@import url(` or `@import "`/`'` (a real CSS import; escaped page text cannot form one).
 - AC-8: `AGENTS.md` names `scripts/ui.py`, `docs/mockups/` and `/mockups/`; 77 lines.
 
 ## Current working area
@@ -180,6 +181,8 @@ validating
 - PASS | <scratch>/prod.py computed-style comparison of production pages with r2 mockups | runs list, finished batch, determinism, game and status at 1280 px, light and dark: 32 selectors × 12 properties (font, colour, background, radius, borders, shadow, display) identical; the only differences are the first run-list orb's state colour, which follows the data (AC-2) | system Chromium | reviewer
 - PASS | <scratch>/prod.py overflow, page-error and request audit | nine production pages (run list, live/finished/empty batch, determinism, live/finished game, determinism game, status) at 1280/390 px in light/dark: no document wider than the viewport, no page errors, no requests outside the server (AC-4, AC-5) | system Chromium | reviewer
 - FAIL | <scratch>/prod.py text-contrast scan (9,126 text elements, composited over their background chain) and a standard-library recomputation | one failing pair: the determinism page's Script output lines classed ok2 (SAME ... and determinism: PASS), --good #2d7a45 on the log panel (5% ink over --bg, #e7e2d9), 4.10:1 in light mode, 12.5 px bold, below 4.5:1; dark 7.52. bad2 lines pass (4.59 / 5.66). Text over gradients, skipped by the scan, computed separately: replay card tops ink 12.62 / 9.33, active-side muted 6.00 / 6.55, life numerals 5.56 / 6.00, good 4.55 / 6.60, bad 5.10 / 4.97 (AC-5) | system Chromium; standard-library sRGB and WCAG luminance | reviewer
+- PASS | python3 -m unittest discover tests (F8 working tree, 2026-12-05) | Ran 42 tests, OK (before the EXTERNAL pattern fix: 1 failure, /status matched the literal "@import" in HANDOFF.md) (AC-7) | Pi 5, Python 3.13 | implementer
+- PASS | ~/.venvs/pw/bin/python <scratch>/ok2.py, all details opened, computed colour composited over the background chain | .ok2 4.97 light / 8.32 dark, .bad2 4.59 / 5.66 on r2-det-pass, r2-det-fail, r2-det-live and the production page of runs/determinism-20261204-220759 (AC-5, F8) | system Chromium | implementer
 - NOT RUN | scripts/determinism-check.sh and a fresh Forge batch | engine, runner, event parser and scripts unchanged since earlier reviewer runs at 4f7fbc2; this commit changes only retained mockup CSS | reviewer
 - NOT RUN | user's visual check of live pages from the tailnet (c0b0afb) | requires the user's judgement before acceptance | reviewer
 
@@ -214,8 +217,8 @@ Findings:
 
 ## Exact next steps
 
-1. The user commits the staged F6/F7 repair: `git commit -m "Fix retained mockup animation and status contrast"`, then `git push origin ui-polish`.
-2. Run `$review` in a different agent against the committed repairs. The unchanged FAIL below describes the earlier snapshot, not a review of these fixes. Targeted check scripts and JSON reports are in `/tmp/brewbot-f6-f7/` on this machine.
+1. The user commits the F8 repair: `git commit -m "Fix review finding F8: contrast of determinism PASS lines"`, then `git push origin ui-polish`.
+2. Run `$review` in a different agent against that commit. The FAIL above describes c0b0afb, not this fix.
 3. The user visually checks the live pages from the tailnet before acceptance; the task remains active.
 
 ## Blockers / open questions

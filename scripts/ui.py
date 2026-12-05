@@ -282,7 +282,7 @@ dialog .lanes { position:relative; inset:auto; height:100%; font-size:14px; gap:
 .chip.live { background:color-mix(in srgb, var(--good) 18%, transparent); color:var(--ink); box-shadow:inset 0 0 0 1px var(--good); }
 .from { font-size:13px; color:var(--bad); font-weight:700; margin-left:6px; }
 details.files pre { margin:0 0 12px; padding:12px 14px; border-radius:10px; overflow-x:auto; background:color-mix(in srgb, var(--ink) 5%, transparent);
-  font:12.5px/1.6 ui-monospace, Menlo, Consolas, monospace; } .ok2 { color:var(--good); font-weight:700; } .bad2 { color:var(--bad); font-weight:700; }
+  font:12.5px/1.6 ui-monospace, Menlo, Consolas, monospace; } .ok2 { color:color-mix(in srgb, var(--good) 85%, var(--ink)); font-weight:700; } .bad2 { color:var(--bad); font-weight:700; }
 
 /* game: the two seats, then the turn log */
 .seats { margin-top:26px; display:grid; gap:0; }

@@ -16,7 +16,7 @@ from helpers import ROOT, run_events, write_jsonl
 
 import serve
 
-EXTERNAL = re.compile(r"""(src|href|action)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import|fetch\(\s*["'`]https?:""")
+EXTERNAL = re.compile(r"""(src|href|action)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import\s*(url\(|["'])|fetch\(\s*["'`]https?:""")
 
 
 class ChooseHostTest(unittest.TestCase):
