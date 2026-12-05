@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Direction E: "Match report" — a broadcast scoreboard and editorial sections instead of a grid of boxes."""
-from common import esc, themed, banner, doc, rate_chart, hist_chart, spark
+from common import esc, themed_on, banner, doc, rate_chart, hist_chart, spark
 import data as D
 
 LABEL = 'Direction E — "Match report"'
 FILES = [("/status", "r1b-e-report-status.html"), ("batch view (live)", "r1b-e-report-batch.html")]
 
-CSS = themed(
+CSS = themed_on(("good", "bad", "warn"),
     "--bg:#f6f4ef; --card:#ffffff; --sunk:#ece9e1; --line:#dcd7cc; --line2:#c2bba9; --fg:#191714; --muted:#5c574d;"
     "--a:#1f5fa8; --b:#6d4a91; --a-deep:#18487f; --b-deep:#54366f; --ink:#1d1a16;"
     "--good:#2d7a45; --good-fg:#236338; --bad:#b9322a; --bad-fg:#a1281f; --warn:#a87200; --warn-fg:#7a5600; --other:#857b68; --gold:#7e621c; --accent:#1f5fa8;",
@@ -89,11 +89,11 @@ table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-al
 .hero2 .big b small { font-size:28px; color:#ffffff88; } .hero2 .big div { font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#d9d4ca; }
 .ticker { max-width:1200px; margin:0 auto; display:flex; flex-wrap:wrap; border-top:1px solid #ffffff22; }
 .ticker span { display:inline-flex; align-items:center; gap:8px; padding:10px 22px 10px 26px; font-size:13.5px; color:#d9d4ca; border-right:1px solid #ffffff22; }
-.ticker b { color:#fff; } .ticker i { width:18px; height:18px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; font-weight:850; font-style:normal; color:#fff; }
-.ticker i.good { background:#3f9a5c; } .ticker i.bad { background:#d0463c; } .ticker i.warn { background:#a87200; } .ticker i.info { background:#3f86d8; } .ticker i.none { background:#ffffff2b; }
+.ticker b { color:#fff; } .ticker i { width:18px; height:18px; border-radius:50%; display:inline-grid; place-items:center; font-size:10px; font-weight:850; font-style:normal; color:#111111; }
+.ticker i.good { background:#3f9a5c; } .ticker i.bad { background:#d0463c; color:#fff; } .ticker i.warn { background:#a87200; } .ticker i.info { background:#3f86d8; } .ticker i.none { background:#ffffff2b; color:#fff; }
 .acgrid { display:grid; grid-template-columns:repeat(9, 1fr); gap:4px; margin-bottom:14px; }
-.acgrid div { padding:8px 6px; border-radius:4px; text-align:center; font-size:12px; font-weight:800; color:#fff; }
-.acgrid .good { background:var(--good); } .acgrid .bad { background:var(--bad); } .acgrid .warn { background:var(--warn); } .acgrid .none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
+.acgrid div { padding:8px 6px; border-radius:4px; text-align:center; font-size:12px; font-weight:800; }
+.acgrid .good { background:var(--good); color:var(--on-good); } .acgrid .bad { background:var(--bad); color:var(--on-bad); } .acgrid .warn { background:var(--warn); color:var(--on-warn); } .acgrid .none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
 .aclist { list-style:none; margin:0; padding:0; } .aclist li { display:grid; grid-template-columns:52px 1fr auto; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
 .aclist li b { font-weight:800; } .aclist li .who { font-size:12.5px; white-space:nowrap; font-weight:700; }
 .hb { display:grid; grid-template-columns:minmax(80px, 110px) 1fr; gap:9px 12px; align-items:center; font-size:14px; }

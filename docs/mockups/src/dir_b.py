@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Direction B: Magic-flavoured (mana-colour accents, card-like tiles, serif display face)."""
 from common import *  # noqa: F401,F403
-from common import esc, themed, banner, doc, rate_chart, hist_chart, spark, ring
+from common import esc, themed_on, banner, doc, rate_chart, hist_chart, spark, ring
 import data as D
 
 LABEL = 'Direction B — "Magic-flavoured"'
 FILES = [("/status", "r1-b-magic-status.html"), ("batch view (live)", "r1-b-magic-batch.html")]
 
 # Mana colours carry meaning: U blue = seat A, B violet = seat B, G green = good, R red = bad, W gold = warning.
-CSS = themed(
+CSS = themed_on(("a", "b", "other", "good", "bad", "warn"),
     "--bg:#efe7d8; --card:#fbf7ee; --sunk:#efe8da; --line:#dccfb7; --line2:#c4b393; --fg:#2a2118; --muted:#66584a; --faint:#9a8b76;"
     "--a:#1f5fa8; --b:#6d4a91; --good:#2d7a45; --good-fg:#236338; --bad:#b9322a; --bad-fg:#a1281f; --warn:#a87200; --warn-fg:#7f5b00;"
     "--other:#a89a84; --gold:#a5832f; --frame:#3b3027; --accent:#1f5fa8;"
@@ -29,7 +29,7 @@ code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.9em; }
 .brand { display:flex; align-items:center; gap:10px; color:var(--fg); font:700 19px/1 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; margin-right:18px; letter-spacing:.01em; }
 .pips { display:inline-flex; gap:2px; } .pip { width:11px; height:11px; border-radius:50%; display:inline-block; box-shadow:inset 0 -1px 0 #0003; }
 .pW { background:var(--warn); } .pU { background:var(--a); } .pB { background:var(--b); } .pR { background:var(--bad); } .pG { background:var(--good); }
-.top nav a { color:var(--muted); padding:6px 10px; font-variant:small-caps; letter-spacing:.06em; font-weight:600; font-size:15px; }
+.top nav a { color:var(--muted); padding:6px 10px; white-space:nowrap; font-variant:small-caps; letter-spacing:.06em; font-weight:600; font-size:15px; }
 .top nav a.on { color:var(--fg); border-bottom:2px solid var(--gold); }
 .clock { margin-left:auto; font-size:12px; color:var(--muted); white-space:nowrap; font-style:italic; }
 main { max-width:1180px; margin:0 auto; padding:24px 22px 64px; }
@@ -68,7 +68,7 @@ h2 { font-size:18px; margin:0; font-weight:600; }
 /* the crash, as a ruling */
 .ruling { display:flex; gap:14px; align-items:center; padding:12px 16px; border-left:4px solid var(--bad); background:color-mix(in srgb, var(--bad) 8%, var(--card));
   border-radius:0 10px 10px 0; margin-bottom:18px; flex-wrap:wrap; }
-.ruling .ic { width:26px; height:26px; border-radius:50%; background:var(--bad); color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
+.ruling .ic { width:26px; height:26px; border-radius:50%; background:var(--bad); color:var(--on-bad); display:grid; place-items:center; font-weight:800; flex:none; }
 .ruling .msg { flex:1; min-width:220px; }
 /* card-like game tiles */
 .hand { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
@@ -77,7 +77,7 @@ h2 { font-size:18px; margin:0; font-weight:600; }
 .mtg .tb { display:flex; justify-content:space-between; align-items:center; padding:4px 9px; border-radius:7px; background:var(--card);
   font:600 15px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; box-shadow:inset 0 0 0 1px var(--line2); }
 .mtg .cost { display:inline-flex; align-items:center; gap:4px; font:700 11.5px/1 system-ui, sans-serif; }
-.mtg .cost i { min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--good); color:#fff; display:inline-grid; place-items:center; font-style:normal; }
+.mtg .cost i { min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--good); color:var(--on-good); display:inline-grid; place-items:center; font-style:normal; }
 .mtg .art { background:var(--sunk); border-radius:4px; padding:6px 8px; box-shadow:inset 0 0 0 1px var(--line2); }
 .mtg .tl { padding:2px 9px; border-radius:6px; background:var(--card); font-size:12px; font-variant:small-caps; letter-spacing:.05em; color:var(--muted);
   box-shadow:inset 0 0 0 1px var(--line2); }
@@ -88,10 +88,10 @@ h2 { font-size:18px; margin:0; font-weight:600; }
 svg.spark { width:100%; height:44px; display:block; } .c-sa { stroke:var(--a); stroke-width:2.2; } .c-sb { stroke:var(--b); stroke-width:2.2; }
 /* library of card backs */
 .library { display:grid; grid-template-columns:repeat(auto-fill, minmax(22px, 1fr)); gap:4px; }
-.library a { aspect-ratio:5/7; border-radius:3px; display:grid; place-items:center; font:700 10px/1 system-ui, sans-serif; color:#fff; }
+.library a { aspect-ratio:5/7; border-radius:3px; display:grid; place-items:center; font:700 10px/1 system-ui, sans-serif; }
 .library a:hover { outline:2px solid var(--fg); outline-offset:1px; text-decoration:none; }
-.library .A { background:var(--a); } .library .B { background:var(--b); } .library .O { background:var(--other); }
-.library .X { background:var(--bad); } .library .R { background:var(--card); box-shadow:inset 0 0 0 2px var(--good); color:var(--good-fg); }
+.library .A { background:var(--a); color:var(--on-a); } .library .B { background:var(--b); color:var(--on-b); } .library .O { background:var(--other); color:var(--on-other); }
+.library .X { background:var(--bad); color:var(--on-bad); } .library .R { background:var(--card); box-shadow:inset 0 0 0 2px var(--good); color:var(--good-fg); }
 .library .Q { background:repeating-linear-gradient(45deg, var(--sunk) 0 3px, var(--card) 3px 6px); box-shadow:inset 0 0 0 1px var(--line2); }
 .jvm { display:flex; align-items:baseline; gap:10px; margin:12px 0 6px; font-size:12.5px; color:var(--muted); } .jvm:first-child { margin-top:0; }
 .legend { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; color:var(--muted); margin-bottom:12px; } .legend span { display:inline-flex; align-items:center; gap:6px; }
@@ -110,9 +110,9 @@ th { font-variant:small-caps; letter-spacing:.06em; color:var(--muted); font-wei
 /* status */
 .tokens { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; margin-bottom:20px; }
 .token { display:flex; align-items:center; gap:12px; padding:12px 14px; }
-.orb { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:17px; color:#fff; flex:none;
+.orb { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:17px; flex:none;
   box-shadow:inset 0 -3px 0 #0003, inset 0 2px 0 #fff4, 0 0 0 2px var(--card), 0 0 0 3px var(--line2); }
-.orb.good { background:var(--good); } .orb.bad { background:var(--bad); } .orb.warn { background:var(--warn); color:#2a2118; } .orb.info { background:var(--a); }
+.orb.good { background:var(--good); color:var(--on-good); } .orb.bad { background:var(--bad); color:var(--on-bad); } .orb.warn { background:var(--warn); color:var(--on-warn); } .orb.info { background:var(--a); color:var(--on-a); }
 .orb.none { background:var(--sunk); color:var(--muted); }
 .token .v { font:600 17px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; } .token .d { font-size:12px; color:var(--muted); }
 .taskcard { display:grid; grid-template-columns:minmax(0, 1fr); gap:6px; padding:9px; border-radius:16px; background:var(--frame); margin-bottom:20px; box-shadow:var(--shadow); }
@@ -123,8 +123,8 @@ th { font-variant:small-caps; letter-spacing:.06em; color:var(--muted); font-wei
 .taskcard .tx { padding:12px 14px 30px; position:relative; }
 .acl { list-style:none; margin:0; padding:0; columns:2 360px; column-gap:28px; }
 .acl li { break-inside:avoid; display:grid; grid-template-columns:20px 42px 1fr; gap:8px; padding:5px 0; font-size:13px; }
-.acl .o { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:800; color:#fff; margin-top:1px; }
-.o.good { background:var(--good); } .o.bad { background:var(--bad); } .o.warn { background:var(--warn); color:#2a2118; } .o.none { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line2); }
+.acl .o { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:800; margin-top:1px; }
+.o.good { background:var(--good); color:var(--on-good); } .o.bad { background:var(--bad); color:var(--on-bad); } .o.warn { background:var(--warn); color:var(--on-warn); } .o.none { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line2); }
 .acl b { font-family:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
 .taskcard .pt { position:absolute; right:10px; bottom:-14px; padding:3px 14px; border-radius:10px; background:var(--card); box-shadow:0 0 0 3px var(--frame), inset 0 0 0 1px var(--line2);
   font:700 22px/1.2 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
@@ -140,7 +140,8 @@ th { font-variant:small-caps; letter-spacing:.06em; color:var(--muted); font-wei
 .chron li::before { content:"◆"; color:var(--gold); font-size:9px; }
 .rul { list-style:none; margin:0; padding:4px 18px 10px; } .rul li { display:flex; gap:12px; padding:8px 0; border-bottom:1px solid var(--line); align-items:baseline; font-size:13.5px; }
 .rul li:last-child { border-bottom:0; } .rul li b { font-family:"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; } .rul .badge { margin-left:auto; }
-@media (max-width:560px) { main { padding:16px 12px 48px; } .top { padding:0 12px; } .brand span.t { display:none; } .top nav a { padding:6px 6px; font-size:14px; }
+@media (max-width:560px) { main { padding:16px 12px 48px; } .top { padding:0 12px; } .brand span.t { display:none; } .brand { margin-right:6px; } .top nav a { padding:6px 6px; font-size:14px; }
+  .clock { min-width:0; overflow:hidden; text-overflow:ellipsis; }
   .duel { grid-template-columns:1fr 1fr; padding:16px; } .duel .center { grid-column:1 / -1; grid-row:1; margin:0 auto; } .big { font-size:40px; }
   .nameplate b { font-size:17px; } .hb { grid-template-columns:1fr; gap:4px; } .chron li { grid-template-columns:14px 62px 1fr; } }
 """

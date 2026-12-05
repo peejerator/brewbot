@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Direction C: dense terminal / ops console."""
 from common import *  # noqa: F401,F403
-from common import esc, themed, banner, doc, rate_chart, spark
+from common import esc, themed_on, banner, doc, rate_chart, spark
 import data as D
 
 LABEL = 'Direction C — "Ops console"'
 FILES = [("/status", "r1-c-console-status.html"), ("batch view (live)", "r1-c-console-batch.html")]
 
-CSS = themed(
+CSS = themed_on(("bad",),
     "--bg:#f4f2ea; --panel:#fbfaf5; --sunk:#ebe8dd; --line:#d6d2c4; --fg:#1c1c19; --muted:#5b5a52; --faint:#8b897e;"
     "--a:#0a6b94; --b:#a3367f; --good:#1d7a31; --bad:#b3261e; --warn:#8a5a00; --other:#6f6d64; --hl:#0a6b94; --sel:#0a6b9422;",
     "--bg:#0a0c0b; --panel:#0f1311; --sunk:#151a17; --line:#24302a; --fg:#d5e0d8; --muted:#8c9a91; --faint:#5d6a62;"
@@ -44,7 +44,7 @@ svg.chart { display:block; width:100%; height:auto; overflow:visible; }
 svg.spark { width:100%; height:30px; display:block; } .c-sa { stroke:var(--a); stroke-width:1.5; } .c-sb { stroke:var(--b); stroke-width:1.5; }
 .grid-games { font-size:14px; line-height:1.35; letter-spacing:.12em; overflow-x:auto; white-space:nowrap; }
 .grid-games a { color:inherit; } .grid-games a:hover { background:var(--sel); text-decoration:none; }
-.gA { color:var(--a); } .gB { color:var(--b); } .gO { color:var(--other); } .gX { color:#fff; background:var(--bad); } .gR { color:var(--good); animation:blink 1s steps(1) infinite; } .gQ { color:var(--faint); }
+.gA { color:var(--a); } .gB { color:var(--b); } .gO { color:var(--other); } .gX, .grid-games a.gX { color:var(--on-bad); background:var(--bad); } .gR { color:var(--good); animation:blink 1s steps(1) infinite; } .gQ { color:var(--muted); }
 .lg { display:flex; flex-wrap:wrap; gap:4px 16px; color:var(--muted); margin-bottom:8px; }
 table { border-collapse:collapse; width:100%; } td, th { text-align:left; padding:3px 10px 3px 0; white-space:nowrap; vertical-align:top; } th { color:var(--muted); font-weight:400; border-bottom:1px solid var(--line); }
 td.r, th.r { text-align:right; } td.wrap { white-space:normal; }

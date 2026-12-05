@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Page scaffolding and inline-SVG charts shared by the mockup directions."""
+import re
+
 from data import *  # noqa: F401,F403
 from data import esc, RATE_PTS, HIST, RATE_ALL
 
@@ -24,6 +26,34 @@ def themed(light: str, dark: str) -> str:
     return (f":root {{ color-scheme:light; {light} }}\n"
             f"@media (prefers-color-scheme: dark) {{ :root:not([data-theme=light]) {{ color-scheme:dark; {dark} }} }}\n"
             f":root[data-theme=dark] {{ color-scheme:dark; {dark} }}\n")
+
+
+def _lum(hex6: str) -> float:
+    def ch(v: int) -> float:
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (int(hex6[i:i + 2], 16) for i in (1, 3, 5))
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+
+
+def on_colour(fill: str) -> str:
+    """The first of white, near-black and black that reads at 4.5:1 or more on the solid fill."""
+    for fg in ("#ffffff", "#111111", "#000000"):
+        hi, lo = sorted((_lum(fg), _lum(fill)), reverse=True)
+        if (hi + 0.05) / (lo + 0.05) >= 4.5:
+            return fg
+    raise ValueError(f"no text colour reads at 4.5:1 on {fill}")
+
+
+def with_on(theme: str, names: tuple[str, ...]) -> str:
+    """Append --on-<name> to a theme string for each named fill variable (6-digit hex), for glyphs drawn on that fill."""
+    vals = dict(re.findall(r"--([\w-]+):(#[0-9a-fA-F]{6})\b", theme))
+    return theme + "".join(f" --on-{n}:{on_colour(vals[n])};" for n in names)
+
+
+def themed_on(names: tuple[str, ...], light: str, dark: str) -> str:
+    """themed(), with --on-<name> text colours for the named fills in each theme."""
+    return themed(with_on(light, names), with_on(dark, names))
 
 
 def banner(rnd: str, label: str, pages: list[tuple[str, str]], current: str) -> str:

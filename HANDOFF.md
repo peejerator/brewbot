@@ -35,6 +35,7 @@ validating
   - F2: retained round-1 mockups fit 390 px: `.duel > div { min-width:0 }` in `src/dir_a.py`; tighter header (brand margin, nav padding, clock ellipsis) under 640 px in `src/dir_e.py`; regenerated (`r1-a-neutral-*`, `r1b-e-report-*`).
   - F3: `src/dir_f.py` draws sparklines only for `.sp[data-s]`; regenerated `r1c-e2-report-batch.html` and `r1d-e3-report-batch.html`.
   - Contrast of the replay board (reviewer's remaining evidence), light / dark: muted on turn side (A/B 9%) 6.00 / 6.60 (B 6.55); ink on card top (22% tint) 12.62 / 9.33 (worst); on-colour on badge A 6.44 / 7.45, B 6.91 / 7.82; ink on land chip 15.40 / 13.06; ink on step buttons 15.08 / 12.71; ink on power box 16.36 / 14.88; ink on action chip 17.65 / 13.96; bad on action chip 5.91 / 5.30; bad on surface 5.81 / 5.71; muted on surface 6.85 / 7.53. Two pairs failed and were fixed: the land chip's "new" label (gold 4.40 light) now mixes gold 80% with ink (5.71 / 8.68); the face-down card's "?" (#f3e3c0, 2.03) is now #2a170b (6.67 at the centre, 3.78 at mid-radius; 20 px bold, large text).
+- Review F4 (Codex/GPT-6 re-review of 223cc45) addressed, 2026-12-04: retained round-1 directions A–E now draw glyphs on coloured fills in a colour derived from the fill per theme. `docs/mockups/src/common.py` gains `on_colour()` (first of #fff, #111, #000 reaching 4.5:1, else an error at build time), `with_on()` and `themed_on()`, which add `--on-<fill>` variables; `dir_a`–`dir_e` use them for status icons, orbs, criteria dots and grid, library and waffle cells, the turn badge and the crash icon (E's fixed-colour ticker dots get #111111, its red dot keeps white). Also: C's queued dot uses `--muted` (was `--faint`, 3.36 / 3.30) and its crash cell no longer inherits the text colour; D's `--muted` is #4a4034 light / #b4bec6 dark (was 4.04–4.25 over the scoreboard gradients and ring line); B's nav links stay on one line at 390 px with the clock truncated. Round 1c–1f and all `r2-*` files are byte-identical.
 - AC-8: `AGENTS.md` names `scripts/ui.py`, `docs/mockups/` and `/mockups/`; 77 lines.
 
 ## Current working area
@@ -44,6 +45,13 @@ validating
 - `docs/mockups/`, `AGENTS.md`
 
 ## Validation
+
+- PASS | Playwright (system Chromium) contrast audit of every visible text element in all 31 mockups, light and dark, after F4: foreground composited over its background chain | 0 failing pairs (was 47, all in round-1 A–E); 26 elements sit on gradients, checked by the next entry (AC-5) | Pi 5 | implementer
+- PASS | Playwright gradient audit: for each text element over a gradient or image, all text hidden, then the worst contrast between its colour and every rendered pixel of its text box, 1280 and 390 px, light and dark | 308 checks, 0 below threshold (was 12: D scoreboard muted text, B wrapped nav) (AC-5) | Pi 5 | implementer
+- PASS | Playwright, all 31 mockups at 390 px, light and dark | no document wider than the viewport, no page errors (62 of 62) (AC-5) | Pi 5 | implementer
+- PASS | python3 docs/mockups/src/build.py into a scratch directory; byte comparison with docs/mockups/*.html | all 31 identical; only the 10 round-1 A–E files changed (AC-1) | Pi 5 | implementer
+- PASS | python3 -m unittest discover tests after F4 | 42 tests OK | Pi 5 | implementer
+- PASS | git diff ad6ee0e of the protected paths; git diff --check after F4 | empty; no whitespace errors (AC-9) | Pi 5 | implementer
 
 - PASS | Playwright (system Chromium) over all 31 mockups at 390 px, light and dark, after the F2/F3 fixes | no element past the viewport outside a scroll container, no page errors (62 of 62) (AC-5) | Pi 5 | implementer
 - PASS | Playwright against scripts/serve.py on 127.0.0.1 with a scratch runs/ (real seed10 events cut mid-game; a copy relabelled as a mirror match) | "In play" caption reads "life, Burn / Stompy" and "life, Burn A / Burn B"; mini card labels named; no page errors (F1) | Pi 5 | implementer
@@ -119,8 +127,8 @@ Findings:
 
 ## Exact next steps
 
-1. The user commits the review fixes (staged).
-2. Re-review in a different agent, covering F1–F3 and the replay contrast pairs; then the user's visual check of the live pages from the tailnet and acceptance.
+1. The user commits the F4 fix (staged).
+2. Re-review in a different agent, covering F4 and the contrast evidence above; then the user's visual check of the live pages from the tailnet and acceptance.
 
 ## Blockers / open questions
 
