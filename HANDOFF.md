@@ -37,6 +37,7 @@ validating
   - Contrast of the replay board (reviewer's remaining evidence), light / dark: muted on turn side (A/B 9%) 6.00 / 6.60 (B 6.55); ink on card top (22% tint) 12.62 / 9.33 (worst); on-colour on badge A 6.44 / 7.45, B 6.91 / 7.82; ink on land chip 15.40 / 13.06; ink on step buttons 15.08 / 12.71; ink on power box 16.36 / 14.88; ink on action chip 17.65 / 13.96; bad on action chip 5.91 / 5.30; bad on surface 5.81 / 5.71; muted on surface 6.85 / 7.53. Two pairs failed and were fixed: the land chip's "new" label (gold 4.40 light) now mixes gold 80% with ink (5.71 / 8.68); the face-down card's "?" (#f3e3c0, 2.03) is now #2a170b (6.67 at the centre, 3.78 at mid-radius; 20 px bold, large text).
 - Review F4 (Codex/GPT-6 re-review of 223cc45) addressed, 2026-12-04: retained round-1 directions A–E now draw glyphs on coloured fills in a colour derived from the fill per theme. `docs/mockups/src/common.py` gains `on_colour()` (first of #fff, #111, #000 reaching 4.5:1, else an error at build time), `with_on()` and `themed_on()`, which add `--on-<fill>` variables; `dir_a`–`dir_e` use them for status icons, orbs, criteria dots and grid, library and waffle cells, the turn badge and the crash icon (E's fixed-colour ticker dots get #111111, its red dot keeps white). Also: C's queued dot uses `--muted` (was `--faint`, 3.36 / 3.30) and its crash cell no longer inherits the text colour; D's `--muted` is #4a4034 light / #b4bec6 dark (was 4.04–4.25 over the scoreboard gradients and ring line); B's nav links stay on one line at 390 px with the clock truncated. Round 1c–1f and all `r2-*` files are byte-identical.
 - Review F5 (Codex/GPT-6 review of 078c9c2) addressed, 2026-12-04: semantic state indicators now outline in a colour with ≥ 3:1 against their fill and surroundings in both themes. Production (`scripts/ui.py`, `scripts/serve.py`) and approved round-2 sources (`src/dir_i.py`, `src/dir_r2.py`): queued games (`.library .Q` and the batch key swatch), pending determinism lanes (`.lane i.wait`), and `none` gems/orbs/chips (and the replay's empty-zone `.cb.none`) outline in `--neutral` instead of `--line2`; running determinism lanes keep their 45% fill and gain a 1 px `--good` inset outline. Retained round-1 sources (`src/dir_a.py`, `dir_b.py`, `dir_d.py`, `dir_e.py`, `dir_h.py`): queued cells/swatches and `.orb.none` outline in each direction's `--muted`. Mockups regenerated (25 HTML files changed). Decorative rules (section borders, chart grid lines, tooltip frames) still use `--line`/`--line2`: they carry no state. Deviation from the approved mockups: none, since the mockups carry the same change.
+- Review F5 follow-up (Codex/GPT-6 review of 73a9e9a) addressed, 2026-12-04: the pending/unverified acceptance-criterion indicators in the retained round-1 status mockups, which the earlier F5 fix had missed, now outline in each direction's `--muted` instead of `--line`/`--line2`: `src/dir_a.py` `.ic.none` and `.acbar i`, `dir_b.py` `.o.none`, `dir_d.py` `.acbar i` and `.o.none`, `dir_e.py` `.acgrid .none`, `dir_h.py` `.bar9 .none i`. Regenerated: the 10 round-1 A, B, D, E and F files (shared CSS); round-1 C, 1c, 1d, 1f and all `r2-*` files are byte-identical, and `scripts/` did not change. This corrects the earlier F5 entry, which claimed every semantic state indicator passed when the retained status mockups did not. Left unchanged on purpose: `.mtg .art` (B's art box) and the `.hb .bar` meter tracks (B, D), which are containers whose fill carries the value, not states.
 - AC-8: `AGENTS.md` names `scripts/ui.py`, `docs/mockups/` and `/mockups/`; 77 lines.
 
 ## Current working area
@@ -46,6 +47,12 @@ validating
 - `docs/mockups/`, `AGENTS.md`
 
 ## Validation
+
+- PASS | reviewer's indicator audit (`/tmp/brewbot-review-73a9e9/all-indicators.py`, copied to the scratchpad with its output path changed; same selectors, pages, themes and widths) after the F5 follow-up | 2,612 measurements, 0 below 3:1 (was 56). Worst outline by retained direction, light / dark: A `.ic.none`/`.acbar` 6.22 / 7.46; B `.o.none` 6.42 / 7.33; D `.o.none`/`.acbar` 9.46 / 8.52; E `.acgrid .none` 6.53 / 8.30; F `.bar9 .none` 6.85 / 7.53; overall worst is still A's legend swatch at 3.51 (light) (AC-5, F5) | Playwright, system Chromium, Pi 5 | implementer
+- PASS | standard-library contrast of each direction's `--muted` against `--sunk` and its surroundings | worst 5.54 (A light, on sunk); all ≥ 5.5 in both themes (AC-5) | Pi 5 | implementer
+- PASS | python3 docs/mockups/src/build.py into a scratch directory; byte comparison with docs/mockups/*.html | all 31 identical (AC-1) | Pi 5 | implementer
+- PASS | python3 -m unittest discover tests after the F5 follow-up | 42 tests OK | Pi 5 | implementer
+- PASS | git diff ad6ee0e of the protected paths; git diff --check | empty; no whitespace errors (AC-9) | Pi 5 | implementer
 
 - PASS | Playwright (system Chromium) indicator audit (`/tmp/claude-1000/s/838035717067/scratchpad/ind.py`): outline colour of queued, running, waiting and `none` indicators and legend swatches, composited against the element's own fill and its parent background chain, light and dark, all 31 mockups and live production pages (scratch `--runs` with a live batch and a live determinism run, plus repo runs) | 0 below 3:1 (was 6 in round-1 mockups before the orb fix). Production / r2 worst, light / dark: queued 3.85 / 4.66, running lane 5.19 / 7.80, waiting lane (r2-det-live) 4.42 / 4.41, none gem/orb/chip 3.58 / 3.83 (`--neutral` on `--sunk`); round-1 worst 3.51 (A swatch) (AC-5, F5) | Pi 5 | implementer
 - PASS | python3 docs/mockups/src/build.py into a scratch directory; byte comparison with docs/mockups/*.html after F5 | all 31 identical (AC-1) | Pi 5 | implementer
@@ -164,8 +171,8 @@ Findings:
 
 ## Exact next steps
 
-1. The user commits the F5 fix (staged).
-2. Re-review in a different agent, covering F5 and the indicator audit above; then the user's visual check of the live pages from the tailnet and acceptance.
+1. The user commits the F5 follow-up (staged).
+2. Re-review in a different agent, covering the F5 follow-up and the remaining evidence the review asked for; then the user's visual check of the live pages from the tailnet, then acceptance.
 
 ## Blockers / open questions
 

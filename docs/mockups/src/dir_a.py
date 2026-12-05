@@ -114,8 +114,8 @@ th { color:var(--muted); font-weight:600; font-size:12px; } td.r, th.r { text-al
 .hi .d { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .ic { width:22px; height:22px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; font-weight:800; flex:none; }
 .ic.good { background:var(--good); color:var(--on-good); } .ic.bad { background:var(--bad); color:var(--on-bad); } .ic.warn { background:var(--warn); color:var(--on-warn); } .ic.info { background:var(--accent); color:var(--on-accent); }
-.ic.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--line2); }
-.acbar { display:flex; gap:4px; margin:14px 0 8px; } .acbar i { flex:1; height:10px; border-radius:3px; background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line); }
+.ic.none { background:var(--sunk); color:var(--muted); box-shadow:inset 0 0 0 1px var(--muted); }
+.acbar { display:flex; gap:4px; margin:14px 0 8px; } .acbar i { flex:1; height:10px; border-radius:3px; background:var(--sunk); box-shadow:inset 0 0 0 1px var(--muted); }
 .acbar i.good { background:var(--good); box-shadow:none; } .acbar i.bad { background:var(--bad); box-shadow:none; } .acbar i.warn { background:var(--warn); box-shadow:none; }
 .acs { list-style:none; margin:6px 0 0; padding:0; }
 .acs li { display:grid; grid-template-columns:22px 44px 1fr auto; gap:10px; align-items:start; padding:8px 0; border-top:1px solid var(--line); font-size:13px; }

@@ -114,12 +114,12 @@ table { width:100%; border-collapse:collapse; font-size:13.5px; } td, th { text-
 .taskcard .tb { display:flex; align-items:center; gap:12px; padding:10px 16px; font-weight:850; font-size:20px; letter-spacing:-.02em; flex-wrap:wrap; } .taskcard .tb .pips { margin-left:auto; }
 .taskcard .tl { padding:6px 16px; display:flex; gap:8px 14px; flex-wrap:wrap; font-size:13.5px; color:var(--muted); font-weight:600; }
 .taskcard .tx { padding:14px 16px 32px; position:relative; }
-.acbar { display:flex; gap:4px; margin-bottom:12px; } .acbar i { flex:1; height:10px; border-radius:5px; background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line2); }
+.acbar { display:flex; gap:4px; margin-bottom:12px; } .acbar i { flex:1; height:10px; border-radius:5px; background:var(--sunk); box-shadow:inset 0 0 0 1px var(--muted); }
 .acbar i.good { background:var(--good); box-shadow:none; } .acbar i.bad { background:var(--bad); box-shadow:none; } .acbar i.warn { background:var(--warn); box-shadow:none; }
 .acl { list-style:none; margin:0; padding:0; columns:2 360px; column-gap:28px; }
 .acl li { break-inside:avoid; display:grid; grid-template-columns:20px 44px 1fr; gap:8px; padding:5px 0; font-size:13.5px; }
 .o { width:19px; height:19px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:850; margin-top:1px; }
-.o.good { background:var(--good); color:var(--on-good); } .o.bad { background:var(--bad); color:var(--on-bad); } .o.warn { background:var(--warn); color:var(--on-warn); } .o.none { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--line2); }
+.o.good { background:var(--good); color:var(--on-good); } .o.bad { background:var(--bad); color:var(--on-bad); } .o.warn { background:var(--warn); color:var(--on-warn); } .o.none { background:var(--sunk); box-shadow:inset 0 0 0 1px var(--muted); }
 .goal { font-size:15px; color:var(--muted); border-top:1px solid var(--line); margin-top:12px; padding-top:10px; font-style:italic; }
 .taskcard .pt { position:absolute; right:12px; bottom:-15px; padding:3px 16px; border-radius:11px; background:var(--card); box-shadow:0 0 0 3px var(--frame); font-weight:850; font-size:22px; }
 .hb { display:grid; grid-template-columns:minmax(80px, 110px) 1fr; gap:9px 12px; align-items:center; font-size:13.5px; }
