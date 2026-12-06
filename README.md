@@ -19,11 +19,11 @@ The project moved from Manabrew's Rust engine to Java Forge after Manabrew itsel
 
 ## Getting started
 
-Requires JDK 17, Maven 3.9+, and network access for the first build. Fetch the submodule with `git submodule update --init --depth 1 vendor/forge` (the setup script does this) rather than `git clone --recurse-submodules`: when the pin is not the tip of Forge's branch, the latter downloads about 1.3 GB of history.
+Requires JDK 17, Maven 3.9+, and network access for the first build. Fetch the submodule with `git submodule update --init --depth 1 vendor/forge` (the setup script does this) rather than `git clone --recurse-submodules`: when the pin is not the tip of Forge's branch, the latter downloads about 1.3 GB of history. The setup script applies brewbot's Forge patches (`patches/forge/`, D-003) to the submodule's working tree, so `git status` then shows `vendor/forge (modified content)`; that is expected.
 
 ```sh
 git clone <repository-url> brewbot && cd brewbot
-scripts/setup-forge.sh                       # fetches vendor/forge at the pinned commit (depth 1), installs it into ~/.m2
+scripts/setup-forge.sh                       # fetches vendor/forge at the pinned commit (depth 1), applies patches/forge/, installs it into ~/.m2
 mvn -B -q -f engine-spike/pom.xml package    # builds engine-spike/target/engine-spike.jar
 java -XX:+DisableExplicitGC -XX:-UsePerfData -jar engine-spike/target/engine-spike.jar \
   --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1

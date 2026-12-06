@@ -1,0 +1,1938 @@
+{
+  "recording": {
+    "events": [
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:01.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/util\/HashMap",
+                    "package": {
+                      "name": "java\/util"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "get",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/card\/Card",
+                    "package": {
+                      "name": "forge\/game\/card"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "getController",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:01.500000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/staticability\/StaticAbilityContinuous",
+                    "package": {
+                      "name": "forge\/game\/staticability"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "applyContinuousAbility",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:02.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/spellability\/SpellAbility",
+                    "package": {
+                      "name": "forge\/game\/spellability"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "canPlay",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/RandomController",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "legalPlays",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/RandomController",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "chooseSpellAbilityToPlay",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:03.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/ComputerUtilMana",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "canPayManaCost",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/ComputerUtilCost",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "canPayCost",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/RandomController",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "legalPlays",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:04.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/mana\/ManaPool",
+                    "package": {
+                      "name": "forge\/game\/mana"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "tryPayCostWithColor",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/ComputerUtilMana",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "payManaCost",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/ComputerUtil",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "handlePlayingSpellAbility",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/RandomController",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playChosenSpellAbility",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:05.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/StringBuilder",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "append",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/GameLog",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "add",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/ability\/AbilityUtils",
+                    "package": {
+                      "name": "forge\/game\/ability"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "resolve",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:06.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/EventLog$GameRecorder",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "receiveGameEvent",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:07.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/GameLog",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "add",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/GameCopier",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "makeCopy",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "stashGameState",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:08.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/card\/CardCopyService",
+                    "package": {
+                      "name": "forge\/game\/card"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "copyLastState",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:09.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/combat\/Combat",
+                    "package": {
+                      "name": "forge\/game\/combat"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "getAttackers",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/AiBlockController",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "assignBlockersForCombat",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/PlayerControllerAi",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "orderBlockers",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:10.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/util\/ArrayList",
+                    "package": {
+                      "name": "java\/util"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "add",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/ai\/AiBlockController",
+                    "package": {
+                      "name": "forge\/ai"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "orderBlockers",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:11.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/util\/Random",
+                    "package": {
+                      "name": "java\/util"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "nextInt",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/RandomController",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "declareAttackers",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/phase\/PhaseHandler",
+                    "package": {
+                      "name": "forge\/game\/phase"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "mainGameLoop",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/Match",
+                    "package": {
+                      "name": "forge\/game"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "startGame",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "brewbot\/spike\/Main",
+                    "package": {
+                      "name": "brewbot\/spike"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "playOne",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              },
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Thread",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "run",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:12.000000000-05:00",
+          "sampledThread": {
+            "osName": "pool-1-thread-1",
+            "javaName": "pool-1-thread-1",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": true,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "java\/lang\/Object",
+                    "package": {
+                      "name": "java\/lang"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "wait",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.ExecutionSample",
+        "values": {
+          "startTime": "2026-12-05T10:00:12.000000000-05:00",
+          "sampledThread": {
+            "osName": "main",
+            "javaName": "main",
+            "javaThreadId": 20,
+            "group": {
+              "parent": null,
+              "name": "main"
+            }
+          },
+          "state": "STATE_RUNNABLE",
+          "stackTrace": {
+            "truncated": false,
+            "frames": [
+              {
+                "method": {
+                  "type": {
+                    "classLoader": null,
+                    "name": "forge\/game\/card\/Card",
+                    "package": {
+                      "name": "forge\/game\/card"
+                    },
+                    "modifiers": 1,
+                    "hidden": false
+                  },
+                  "name": "getName",
+                  "descriptor": "()V",
+                  "modifiers": 1,
+                  "hidden": false
+                },
+                "lineNumber": 1,
+                "bytecodeIndex": 0,
+                "type": "JIT compiled"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "jdk.CompilerStatistics",
+        "values": {
+          "startTime": "2026-12-05T10:00:00.000000000-05:00",
+          "compileCount": 100,
+          "totalTimeSpent": "PT1.5S",
+          "peakTimeSpent": "PT0.5S"
+        }
+      },
+      {
+        "type": "jdk.CompilerStatistics",
+        "values": {
+          "startTime": "2026-12-05T10:00:06.000000000-05:00",
+          "compileCount": 300,
+          "totalTimeSpent": "PT4S",
+          "peakTimeSpent": "PT0.5S"
+        }
+      },
+      {
+        "type": "jdk.CompilerStatistics",
+        "values": {
+          "startTime": "2026-12-05T10:00:12.000000000-05:00",
+          "compileCount": 400,
+          "totalTimeSpent": "PT1M2.5S",
+          "peakTimeSpent": "PT0.5S"
+        }
+      },
+      {
+        "type": "jdk.Compilation",
+        "values": {
+          "startTime": "2026-12-05T10:00:02.000000000-05:00",
+          "duration": "PT0.25S",
+          "compiler": "c1",
+          "compileLevel": 3
+        }
+      },
+      {
+        "type": "jdk.Compilation",
+        "values": {
+          "startTime": "2026-12-05T10:00:03.000000000-05:00",
+          "duration": "PT1.5S",
+          "compiler": "c2",
+          "compileLevel": 4
+        }
+      },
+      {
+        "type": "jdk.Compilation",
+        "values": {
+          "startTime": "2026-12-05T10:00:08.000000000-05:00",
+          "duration": "PT0.5S",
+          "compiler": "c2",
+          "compileLevel": 4
+        }
+      },
+      {
+        "type": "jdk.GarbageCollection",
+        "values": {
+          "startTime": "2026-12-05T10:00:04.000000000-05:00",
+          "duration": "PT0.2S",
+          "gcId": 1,
+          "name": "G1New",
+          "cause": "G1 Evacuation Pause",
+          "sumOfPauses": "PT0.1S",
+          "longestPause": "PT0.1S"
+        }
+      },
+      {
+        "type": "jdk.GarbageCollection",
+        "values": {
+          "startTime": "2026-12-05T10:00:09.000000000-05:00",
+          "duration": "PT0.3S",
+          "gcId": 1,
+          "name": "G1New",
+          "cause": "G1 Evacuation Pause",
+          "sumOfPauses": "PT0.3S",
+          "longestPause": "PT0.3S"
+        }
+      }
+    ]
+  }
+}

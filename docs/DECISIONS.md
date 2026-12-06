@@ -88,3 +88,47 @@ Moving the pin, done deliberately (to pick up rules fixes or new cards):
 ### Supersedes
 
 None
+
+## D-003: Patch Forge's shared static state for concurrent games, as patch files applied by the setup script
+
+Date: 2026-12-05
+Status: Accepted
+
+### Decision
+
+brewbot carries two patches to Forge so that games running on concurrent threads in one JVM are independent and `--threads N` reproduces single-threaded results.
+
+`patches/forge/0001-thread-safe-id-counters.patch` (`forge-game`):
+
+- `Trigger`: the id counter becomes per thread (`ThreadLocal`). `Trigger.resetIDs()`, which `Match.prepareAllZones` calls at every game start, now resets only the calling thread's counter. Before, it reset one global counter to 50000, so a game starting on one thread rewound the trigger ids of games running on other threads.
+- `Game`, `SpellAbility`, `SpellAbilityStackInstance`, `ReplacementEffect`, `StaticAbility`: the static `maxId` counters become `AtomicInteger` (they were incremented with a plain `++maxId`, which loses updates and repeats ids under concurrency). `CombatView`'s negative id counter likewise.
+- `Card.cp2card` (the cache behind `Card.getCardForUi`) becomes a synchronized map (it was a plain `HashMap` written from game threads).
+
+`patches/forge/0002-per-thread-ai-cache.patch` (`forge-ai`): `AiCache`, a static memo cache of AI computations whose entries hold the game's players and the game itself, becomes per thread (`ThreadLocal`), and `AiCache.clear()` clears only the calling thread's cache. Forge's AI clears it at each of its own priority decisions; brewbot's random player replaces that method, so nothing cleared it: it kept every finished game reachable (an `OutOfMemoryError` after about 600 games in one JVM with the default heap) and was shared by concurrent games. The runner (`Main.playOne`) now clears the worker thread's cache at the start of each game, which is safe only because the cache is per thread.
+
+The evidence (which change makes `--threads 4` match `--threads 1`, and the leak) is in `docs/research/throughput.md`. A single-threaded game gets the same ids as before, and the cache gives it the same values (an entry from an earlier game could match only on the deck objects shared by all games, whose statistics are recomputed to the same value), so single-threaded results do not change (checked against unpatched Forge over seeds 1000-1099).
+
+Mechanism: each patch is a plain `git diff` of the submodule's working tree. `scripts/setup-forge.sh`, after checking out the pinned commit (D-002, unchanged at `f6a508a01a341f906ca986c2f4fdbcce11440533`), applies every `patches/forge/*.patch` in name order with `git apply` in place, skips a patch that is already applied (`git apply --reverse --check`), fails naming the patch when one does not apply, and then checks that the submodule's changes are exactly the patches (pinned commit plus the patches, built in a scratch index, against the working tree; untracked files not ignored by Forge also fail) before installing Forge into `~/.m2`. The patches are not committed inside the submodule, so `git status` in the superproject shows `modified:   vendor/forge (modified content)` (short form ` m vendor/forge`). That line is expected and stays visible: no `ignore = dirty` in `.gitmodules`. `git submodule status` still shows the pinned commit.
+
+When the pin moves (D-002, step 2), each patch is regenerated against the new commit (`git -C vendor/forge diff -- <its files> > patches/forge/<name>.patch` after resolving it) or dropped if upstream has fixed the problem, and the 1- and 4-thread comparison in `throughput.md` is rerun.
+
+### Rationale
+
+- Concurrent games in one JVM are the cheapest parallelism (one card database, one JIT warm-up), and the optimizer needs reproducible results. Without the patches, 7 and 8 of 100 games differed between `--threads 4` and `--threads 1`.
+- Runs of thousands of games in one JVM, which the optimizer needs, were impossible with the cache leak.
+- The changes are small (nine files, about 35 lines), mechanical, and keep single-threaded behaviour identical, so the patch is easy to review and to carry forward when the pin moves.
+- A patch file in the superproject keeps brewbot's changes reviewable in brewbot's own history, keeps the pin an upstream commit, and needs no fork to host.
+
+### Alternatives considered
+
+- One JVM per worker (the earlier workaround): reproducible without a patch, but every JVM loads the card database and compiles Forge separately; it is measured against the patched `--threads 4` in `throughput.md`.
+- Commit the change inside the submodule (a brewbot commit on top of the pin): the pin would name a commit that exists in no public repository, so a fresh clone could not fetch it without a hosted fork.
+- A hosted fork of Forge with the change: another repository to maintain and keep in step with upstream, for a 35-line change.
+- For the cache only, no Forge patch: clearing the global `AiCache` from the runner. With concurrent games, one game's clear would empty the cache of the others in the middle of their decisions, which makes results depend on timing.
+- Per-game id counters (held by `Game`): the cleanest model, but the constructors of these objects do not always have a game, so the change would be far larger.
+- Running each game in its own class loader: isolates all statics, but loads Forge (and its card database) once per worker, which is the cost one JVM per worker already has.
+- Submitting the fix upstream: worth doing, but brewbot cannot wait on it, and the pin would still need moving.
+
+### Supersedes
+
+None. D-002 stays in force; its step 2 (re-apply patches when moving the pin) now applies.

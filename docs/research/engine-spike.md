@@ -8,7 +8,7 @@ Question: can brewbot play complete headless games on a pinned Java Forge, repro
 
 | Item | Value |
 |---|---|
-| Engine | upstream `Card-Forge/forge` at `f6a508a01a341f906ca986c2f4fdbcce11440533` (2026-12-02), Forge version `2.0.17-SNAPSHOT`, no local patches |
+| Engine | upstream `Card-Forge/forge` at `f6a508a01a341f906ca986c2f4fdbcce11440533` (2026-12-02), Forge version `2.0.17-SNAPSHOT`, no local patches at the time (since 2026-12-05 brewbot applies two patches, D-003) |
 | Hardware | Raspberry Pi 5 Model B Rev 1.1: 4 × Cortex-A76 at up to 2.4 GHz, 15 GB RAM, aarch64, Linux 6.18 |
 | JDK | Eclipse Temurin 17.0.21+9 (OpenJDK 64-Bit Server VM), default G1 GC, default max heap (about 4 GB) |
 | JVM flags | `-XX:+DisableExplicitGC` (Forge's `Match.startGame` calls `System.gc()` after every game) |
@@ -178,9 +178,11 @@ Since the observability task, the script also compares the full per-turn event s
 Further checks, beyond AC-5:
 
 - **Single-threaded batches are reproducible.** A game's result does not depend on the games played before it in the same JVM. For example, seed 1010 gives the same result as game 10 of a batch starting at seed 1000 and as a single game in a fresh JVM. Four separate JVMs each playing 25 of the 100 seeds in parallel reproduced the single-threaded 100-game run exactly.
-- **Multi-threaded batches are not reproducible.** With `--threads 4` in one JVM, games ended differently from the single-threaded run with the same seeds. Two runs on the current decks: in one, 10 of 100 games differed, all with the same winner but different turn counts or life totals (game 1042 lasted 13 turns single-threaded and 19 with 4 threads). In the other run the win split itself changed (22/78 against 21/79 single-threaded), so at least one game had a different winner. Runs with the earlier Burn list (with Fireblast) differed in 6 and 8 games. Separate JVMs under the same CPU load reproduced exactly, so the cause is not timing or load. It is state shared between concurrent games inside one JVM. The shared state is not identified yet. Candidates seen in Forge: unsynchronized static caches such as `Card.cp2card`, and the non-atomic static `Game.maxId` counter, whose ids key AI bookkeeping (`AITimeoutTracker`, `SimAudit`). Until that is fixed, reproducible parallel runs need one JVM per worker.
+- **Multi-threaded batches were not reproducible on unpatched Forge** (fixed since: the cause was Forge's trigger-id counter, patched by D-003; `--threads 4` now reproduces `--threads 1`, evidence in `throughput.md`). With `--threads 4` in one JVM, games ended differently from the single-threaded run with the same seeds. Two runs on the current decks: in one, 10 of 100 games differed, all with the same winner but different turn counts or life totals (game 1042 lasted 13 turns single-threaded and 19 with 4 threads). In the other run the win split itself changed (22/78 against 21/79 single-threaded), so at least one game had a different winner. Runs with the earlier Burn list (with Fireblast) differed in 6 and 8 games. Separate JVMs under the same CPU load reproduced exactly, so the cause is not timing or load. It is state shared between concurrent games inside one JVM. At the time the shared state was not identified; the candidates named here (`Card.cp2card`, the non-atomic `Game.maxId`) turned out not to cause the differences. See `throughput.md`.
 
 ### Stability and throughput (AC-6, AC-7)
+
+These are the spike's 100-game figures on unpatched Forge. Steady-state throughput over 2,000-game runs, and reproducible `--threads 4` runs on patched Forge, are in `throughput.md`, which supersedes the throughput and concurrency figures of this section.
 
 100 games, seeds 1000 to 1099, same JVM flags:
 
@@ -196,7 +198,7 @@ All figures in this section and the next are for the current, Modern-legal decks
 
 No run had an uncaught exception or JVM crash. The explicit fallback counters stayed at zero; inherited `PlayerController` callbacks and AI payment fallbacks are not counted. Each 100-game run logs four `AI failed to play` messages from Forge's AI mana payment (Blossoming Defense, Vines of Vastwood). The random player chose a spell that the payability check predicted it could pay for, the payment code then found no mana, and the spell was not cast. The game continues. These come from the unchanged Stompy list and appeared with the earlier Burn list too. "First 10" is the time until 10 games had completed, measured from the end of startup. The longest game took 38 turns.
 
-**Why 4 threads barely beat 1:** a "single-threaded" run already uses about 2.2 cores. Per-thread CPU time over the first 75 s of a 1-thread run (60-game batch, earlier Burn list) was:
+**Why 4 threads barely beat 1** (in these 100-game runs; over 2,000 games, 4 threads reach 1.9 times one thread, `throughput.md`): a "single-threaded" run already uses about 2.2 cores. Per-thread CPU time over the first 75 s of a 1-thread run (60-game batch, earlier Burn list) was:
 
 | Thread | CPU time |
 |---|---|
@@ -206,7 +208,7 @@ No run had an uncaught exception or JVM crash. The explicit fallback counters st
 | C1 JIT compiler | 8.4 s |
 | G1 GC (all threads) | about 5 s |
 
-Forge is a large code base, and on this CPU the C2 compiler is still compiling heavily after a minute of play. Throughput is still rising at the end of a 100-game run: 0.39 games/s over the first 10 games, 1.0 over the next 90. With 4 game threads, the JIT competes with the games for the same 4 cores. With 4 JVMs, each JVM compiles the same code separately, which is why that configuration was slowest. The steady-state rate after JIT warm-up has not been measured. A longer run (thousands of games) is needed for that.
+Forge is a large code base, and on this CPU the C2 compiler is still compiling heavily after a minute of play. Throughput is still rising at the end of a 100-game run: 0.39 games/s over the first 10 games, 1.0 over the next 90. With 4 game threads, the JIT competes with the games for the same 4 cores. With 4 JVMs, each JVM compiles the same code separately, which is why that configuration was slowest. The steady-state rate after JIT warm-up was measured later, over 2,000-game runs: see `throughput.md`, which supersedes the throughput and concurrency figures of this section.
 
 ### Cloning a game mid-way (AC-8)
 
@@ -273,7 +275,7 @@ Paired seeds (common random numbers) can reduce this, but with random or samplin
 
 **Required throughput.** Target: 100 candidate changes per overnight run (12 h = 43,200 s). That is about 310,000 games, or **about 7.2 games/s**, for random-vs-random games. Search players multiply the cost of each game. A player that copies the game and plays k random rollouts at each of its d decisions costs about d × k × (clone + rollout) per game. With the measured 11 ms copies and roughly 0.5 s rollouts (half of a 1 s game), d = 30 and k = 20 give about 300 s per game, which is about 300 times a random game.
 
-**Measured throughput.** 1.0 games/s single-threaded and 1.26 games/s with 4 threads (after the first 10 games, not yet at JIT steady state) on a Raspberry Pi 5. For random-vs-random games, that is **about 6 to 7 times short** of the 7.2 games/s target on this machine. For Monte Carlo players, any engine is short by orders of magnitude at these settings. Search budgets, not engine speed alone, will decide feasibility there.
+**Measured throughput.** (Superseded: the steady-state figures are in `throughput.md`, 1.16 games/s single-threaded and 2.23 games/s with 4 threads over the last 1,000 of 2,000 games, about 3.2 times short of the target; the paragraph below is the spike's original estimate.) 1.0 games/s single-threaded and 1.26 games/s with 4 threads (after the first 10 games, not yet at JIT steady state) on a Raspberry Pi 5. For random-vs-random games, that is **about 6 to 7 times short** of the 7.2 games/s target on this machine. For Monte Carlo players, any engine is short by orders of magnitude at these settings. Search budgets, not engine speed alone, will decide feasibility there.
 
 **When a Rust backend would be justified.** Only if all of these hold:
 
@@ -281,7 +283,7 @@ Paired seeds (common random numbers) can reduce this, but with random or samplin
 2. In-process parallelism has been fixed (concurrent games reproducible), or replaced by one JVM per core, and the throughput still misses the target.
 3. The shortfall is large: more than about 5 times after steps 1 and 2. A port costs far more than tuning, and has to cover the cards brewbot needs.
 
-**Follow-up step.** Throughput falls short, so the next step is a measurement, not a port:
+**Follow-up step.** Throughput falls short, so the next step is a measurement, not a port (done on the Pi 5 only, without the x86 comparison: `throughput.md` has the results and evaluates the three conditions above against them):
 
 - Run 2,000 or more games on the target machine (and on a desktop x86 machine for comparison), long enough to reach JIT steady state.
 - Profile with Java Flight Recorder.
@@ -292,7 +294,7 @@ Reopen the Rust question with those numbers (a new decision entry superseding or
 
 ## Changes to Forge (AC-10)
 
-None. `git -C vendor/forge status` and `git -C vendor/forge diff` are empty against `f6a508a01a341f906ca986c2f4fdbcce11440533`. The build writes `target/` and `.flattened-pom.xml` files inside `vendor/forge`, which Forge's own `.gitignore` ignores. Determinism needed no patch, so there are no decisions entries for patches.
+None at the time of this spike; since 2026-12-05 brewbot applies two patches, to Forge's id counters and its AI cache (D-003, `patches/forge/`). At the time, `git -C vendor/forge status` and `git -C vendor/forge diff` were empty against `f6a508a01a341f906ca986c2f4fdbcce11440533`. The build writes `target/` and `.flattened-pom.xml` files inside `vendor/forge`, which Forge's own `.gitignore` ignores. Single-threaded determinism needed no patch.
 
 ## Reproducing
 

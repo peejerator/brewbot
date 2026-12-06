@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
 
+import forge.ai.AiCache;
 import forge.ai.simulation.GameCopier;
 import forge.deck.Deck;
 import forge.game.Game;
@@ -264,6 +265,11 @@ public final class Main {
         }
         // MyRandom is thread-local in Forge, so each worker thread seeds its own stream per game.
         MyRandom.setRandom(new Random(gameSeed));
+        // Forge's AI clears its AiCache at each of its own priority decisions, which RandomController replaces, so
+        // nothing else clears it: without this, it keeps every finished game reachable (OutOfMemoryError after about
+        // 600 games with the default heap) and its lookups slow down. Per thread with the D-003 patch, so this
+        // clears only this worker's cache. Within a game the cache behaves as before (not cleared).
+        AiCache.clear();
         long t = System.nanoTime();
         Game game = null;
         EventLog.GameRecorder recorder = null;

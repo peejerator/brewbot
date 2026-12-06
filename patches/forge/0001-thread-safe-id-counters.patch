@@ -1,0 +1,138 @@
+diff --git a/forge-game/src/main/java/forge/game/Game.java b/forge-game/src/main/java/forge/game/Game.java
+index 90e80e71..54f22bdf 100644
+--- a/forge-game/src/main/java/forge/game/Game.java
++++ b/forge-game/src/main/java/forge/game/Game.java
+@@ -65,8 +65,9 @@ public class Game {
+ 
+     private static final TaggedLogger netLog = Logger.tag("NETWORK");
+ 
+-    private static int maxId = 0;
+-    private static int nextId() { return ++maxId; }
++    // Atomic: games running on concurrent threads share this counter (brewbot patch, D-003).
++    private static final java.util.concurrent.atomic.AtomicInteger maxId = new java.util.concurrent.atomic.AtomicInteger();
++    private static int nextId() { return maxId.incrementAndGet(); }
+ 
+     private boolean noGUIUser;
+ 
+diff --git a/forge-game/src/main/java/forge/game/card/Card.java b/forge-game/src/main/java/forge/game/card/Card.java
+index 97d10e7c..cdbfc805 100644
+--- a/forge-game/src/main/java/forge/game/card/Card.java
++++ b/forge-game/src/main/java/forge/game/card/Card.java
+@@ -7607,7 +7607,8 @@ public class Card extends GameEntity implements Comparable<Card>, IHasSVars, ITr
+         return CardFactory.getCard(pc, owner, owner == null ? null : owner.getGame());
+     }
+ 
+-    private static final Map<PaperCard, Card> cp2card = Maps.newHashMap();
++    // Synchronized map: shared by games on concurrent threads (brewbot patch, D-003).
++    private static final Map<PaperCard, Card> cp2card = java.util.Collections.synchronizedMap(Maps.newHashMap());
+     public static Card getCardForUi(IPaperCard pc) {
+         if (pc instanceof PaperCard) {
+             Card res = cp2card.get(pc);
+diff --git a/forge-game/src/main/java/forge/game/combat/CombatView.java b/forge-game/src/main/java/forge/game/combat/CombatView.java
+index 82e33e85..79a9364c 100644
+--- a/forge-game/src/main/java/forge/game/combat/CombatView.java
++++ b/forge-game/src/main/java/forge/game/combat/CombatView.java
+@@ -21,10 +21,10 @@ public class CombatView extends TrackableObject {
+ 
+     // Unique negative IDs so TrackableObject.equals() distinguishes instances.
+     // Negative IDs avoid tracker registration (only id >= 0 is registered).
+-    private static int nextId = -2;
++    private static final java.util.concurrent.atomic.AtomicInteger nextId = new java.util.concurrent.atomic.AtomicInteger(-2); // atomic: brewbot patch, D-003
+ 
+     public CombatView(final Tracker tracker) {
+-        super(nextId--, tracker);
++        super(nextId.getAndDecrement(), tracker);
+         set(TrackableProperty.AttackersWithDefenders, new ConcurrentHashMap<CardView, GameEntityView>());
+         set(TrackableProperty.AttackersWithBlockers, new ConcurrentHashMap<CardView, FCollection<CardView>>());
+         set(TrackableProperty.BandsWithDefenders, new ConcurrentHashMap<FCollection<CardView>, GameEntityView>());
+diff --git a/forge-game/src/main/java/forge/game/replacement/ReplacementEffect.java b/forge-game/src/main/java/forge/game/replacement/ReplacementEffect.java
+index fa5ebf3f..4d1a05f7 100644
+--- a/forge-game/src/main/java/forge/game/replacement/ReplacementEffect.java
++++ b/forge-game/src/main/java/forge/game/replacement/ReplacementEffect.java
+@@ -44,8 +44,9 @@ import forge.util.TextUtil;
+  *
+  */
+ public abstract class ReplacementEffect extends TriggerReplacementBase {
+-    private static int maxId = 0;
+-    private static int nextId() { return ++maxId; }
++    // Atomic: games running on concurrent threads share this counter (brewbot patch, D-003).
++    private static final java.util.concurrent.atomic.AtomicInteger maxId = new java.util.concurrent.atomic.AtomicInteger();
++    private static int nextId() { return maxId.incrementAndGet(); }
+ 
+     /** The ID. */
+     private int id;
+diff --git a/forge-game/src/main/java/forge/game/spellability/SpellAbility.java b/forge-game/src/main/java/forge/game/spellability/SpellAbility.java
+index 89e36d18..ec48d53b 100644
+--- a/forge-game/src/main/java/forge/game/spellability/SpellAbility.java
++++ b/forge-game/src/main/java/forge/game/spellability/SpellAbility.java
+@@ -88,8 +88,9 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
+         "CloakUp", "CumulativeUpkeep", "DisguiseUp", "ManifestUp", "MorphUp", "Unlock",
+     };
+ 
+-    private static int maxId = 0;
+-    private static int nextId() { return ++maxId; }
++    // Atomic: games running on concurrent threads share this counter (brewbot patch, D-003).
++    private static final java.util.concurrent.atomic.AtomicInteger maxId = new java.util.concurrent.atomic.AtomicInteger();
++    private static int nextId() { return maxId.incrementAndGet(); }
+ 
+     public static class EmptySa extends SpellAbility {
+         public EmptySa(Card sourceCard) { super(sourceCard, Cost.Zero); setActivatingPlayer(sourceCard.getController());}
+diff --git a/forge-game/src/main/java/forge/game/spellability/SpellAbilityStackInstance.java b/forge-game/src/main/java/forge/game/spellability/SpellAbilityStackInstance.java
+index bbee2448..20b674c3 100644
+--- a/forge-game/src/main/java/forge/game/spellability/SpellAbilityStackInstance.java
++++ b/forge-game/src/main/java/forge/game/spellability/SpellAbilityStackInstance.java
+@@ -38,8 +38,9 @@ import forge.util.TextUtil;
+  * @version $Id$
+  */
+ public class SpellAbilityStackInstance implements IIdentifiable, IHasCardView {
+-    private static int maxId = 0;
+-    public static int nextId() { return ++maxId; }
++    // Atomic: games running on concurrent threads share this counter (brewbot patch, D-003).
++    private static final java.util.concurrent.atomic.AtomicInteger maxId = new java.util.concurrent.atomic.AtomicInteger();
++    public static int nextId() { return maxId.incrementAndGet(); }
+ 
+     // At some point I want this functioning more like Target/Target Choices
+     // where the SA has an "active"
+diff --git a/forge-game/src/main/java/forge/game/staticability/StaticAbility.java b/forge-game/src/main/java/forge/game/staticability/StaticAbility.java
+index f594f233..95d5595a 100644
+--- a/forge-game/src/main/java/forge/game/staticability/StaticAbility.java
++++ b/forge-game/src/main/java/forge/game/staticability/StaticAbility.java
+@@ -52,8 +52,9 @@ import forge.util.*;
+  * The Class StaticAbility.
+  */
+ public class StaticAbility extends CardTraitBase implements IIdentifiable, Cloneable, Comparable<StaticAbility> {
+-    private static int maxId = 0;
+-    private static int nextId() { return ++maxId; }
++    // Atomic: games running on concurrent threads share this counter (brewbot patch, D-003).
++    private static final java.util.concurrent.atomic.AtomicInteger maxId = new java.util.concurrent.atomic.AtomicInteger();
++    private static int nextId() { return maxId.incrementAndGet(); }
+ 
+     private int id;
+ 
+diff --git a/forge-game/src/main/java/forge/game/trigger/Trigger.java b/forge-game/src/main/java/forge/game/trigger/Trigger.java
+index 7f5a1939..226a2857 100644
+--- a/forge-game/src/main/java/forge/game/trigger/Trigger.java
++++ b/forge-game/src/main/java/forge/game/trigger/Trigger.java
+@@ -54,8 +54,11 @@ import java.util.function.Predicate;
+  * @version $Id$
+  */
+ public abstract class Trigger extends TriggerReplacementBase {
+-    private static int maxId = 0;
+-    private static int nextId() { return ++maxId; }
++    // Per thread, because resetIDs() runs at every game start: with one global counter, a game starting on one
++    // thread rewound the ids of a game running on another (brewbot patch, D-003). A game runs on one thread, so
++    // single-threaded runs get the same ids as before.
++    private static final ThreadLocal<int[]> maxId = ThreadLocal.withInitial(() -> new int[] {0});
++    private static int nextId() { return ++maxId.get()[0]; }
+ 
+     /**
+      * <p>
+@@ -63,7 +66,7 @@ public abstract class Trigger extends TriggerReplacementBase {
+      * </p>
+      */
+     public static void resetIDs() {
+-        Trigger.maxId = 50000;
++        maxId.get()[0] = 50000;
+     }
+ 
+     /** The ID. */
