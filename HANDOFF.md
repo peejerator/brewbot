@@ -36,9 +36,43 @@ Done; awaiting the user's commit and an independent review.
 - PASS | `mvn -B -q -f engine-spike/pom.xml package` | exit 0 (AC-9) | Pi 5 | implementer
 - PASS | `python3 -m unittest discover tests` | 59 tests OK (AC-9) | Pi 5 | implementer
 
+- PASS | `/tmp/brewbot-review-clean-dc344751/scripts/setup-forge.sh` twice; `cmp /tmp/brewbot-review-clean-first.diff /tmp/brewbot-review-clean-second.diff`; `git submodule status` | clean application then already-applied skips, both installs succeed, identical diffs, original pin retained (AC-1) | Pi 5; logs in `runs/review-dc344751/setup1.log` and `setup2.log` | reviewer
+- PASS | setup rejection probes and binary-diff comparison against a fresh application | invalid patch named; stray edit and untracked file refused; original checkout contains exactly the committed patches and no untracked files (AC-1) | isolated temporary checkout; original sources unchanged | reviewer
+- PASS | `mvn -B -q -f engine-spike/pom.xml package` | exit 0, including after fresh patched Forge installation (AC-9) | Pi 5, JDK 17 / Maven | reviewer
+- PASS | `python3 -m unittest discover tests` | 59 tests OK (AC-6, AC-7, AC-9) | Pi 5; Node replay test included | reviewer
+- PASS | `scripts/determinism-check.sh` | all 10 seeds match, including full per-turn event streams (AC-4) | Pi 5; `runs/determinism-20261205-221912/` | reviewer
+- PASS | `java -XX:+DisableExplicitGC -XX:-UsePerfData -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1000 --games 100 --threads 1`; repeat with `--threads 4` twice; compare game lines excluding ms | 0/100 differences in both comparisons; 21/79, mean 16.8 turns; fresh single-threaded results also identical to saved unpatched baseline (AC-3, AC-4) | Pi 5; `runs/review-dc344751/t1.txt`, `t4a.txt`, `t4b.txt`; quiet omitted to retain comparison data | reviewer
+- PASS | independent JSONL reconciliation; `scripts/record-measurement.py runs/<run-id> --dry-run --note "Forge patches 0001-0002 (D-003)"` for each AC-5 directory | outcomes, seeds, means and all documented rates match raw events; 2000/2000 results identical across configurations; all 21 CSV rows match and prior rows unchanged (AC-5, AC-6) | Pi 5; three `throughput-*-20261205-1955` directories | reviewer
+- PASS | `scripts/jfr-breakdown.py runs/profile-20261205-1955/threads1.jfr`; repeat with `--from 900` | both output blocks match throughput.md verbatim (AC-7) | Pi 5; outputs saved in `runs/review-dc344751/jfr-full.txt` and `jfr-steady.txt` | reviewer
+- PASS | `uv run --no-project .agents/skills/resume/scripts/state.py check` | no violations | Pi 5 | reviewer
+
 ## Review
 
-Outcome: none
+Outcome: PASS
+Reviewer: Codex / GPT-6, 2026-12-05
+Reviewed at: dc344751dd53f7f18d632e4ddf0fddf07f076607
+Contract: aeb6901e91a956ec64146b9a98834001aaa25aa4
+Working tree clean at review: no
+Baseline: base-commit diff
+Artifact coverage: complete
+Validation provenance: reviewer-executed
+
+- AC-1: VERIFIED | Both setup runs succeeded from a clean temporary Forge checkout, applying then skipping both patches; their binary diffs are identical and match this checkout. Invalid patch, stray tracked edit, and untracked-file probes were rejected. Forge pin remains f6a508a01a341f906ca986c2f4fdbcce11440533.
+- AC-2: VERIFIED | D-003 explains both patches, the runner's cache clear, rationale, alternatives, and expected modified-content status. D-001 and D-002 are byte-for-byte unchanged from the base.
+- AC-3: VERIFIED | Fresh seeds 1000-1099: 0/100 differences with 4 threads in each of two runs, comparing every game line without timing. Saved ablation outputs independently reproduce 7/8, 0/0, 11/9, and 0/0 differences; the reset, id equality, and id checks support the documented cause.
+- AC-4: VERIFIED | Reviewer determinism check passes all 10 seeds and per-turn comparisons. Fresh single-threaded seeds 1000-1099 match the saved unpatched results exactly: 21/79, mean 16.8 turns, no timeouts or crashes.
+- AC-5: VERIFIED | Independently reconciled game_end events with run_start/run_end in all three saved directories: exactly seeds 1000-2999, 409/1591, no timeouts, draws, or crashes, mean 16.9395 turns. Documented overall, per-250, and last-1000 rates match; all 2000 per-seed results agree across configurations.
+- AC-6: VERIFIED | Unit tests cover last-1000 and combined rows. All 21 appended CSV rows match the three directories' dry-run output exactly; existing rows are unchanged.
+- AC-7: VERIFIED | Standard-library implementation and complete synthetic fixture inspected; categorization tests pass. Both saved-profile replays reproduce the documented tables verbatim. Profile output confirms the separate 2000-game run; location and exact recording command are documented.
+- AC-8: VERIFIED | All three Rust conditions are evaluated against the measured figures, with a recommendation and estimated optimization gains. Engine-spike and setup/reproducibility documentation agree with the patches and measured results; unmeasured scaling and collision-path explanations remain explicitly qualified.
+- AC-9: VERIFIED | Maven package succeeds, including after the fresh patched Forge install; all 59 Python unit tests pass.
+
+Findings:
+- No blocking findings. Acceptance criteria were user-confirmed on 2026-12-05.
+- The user explicitly allowed a task-specific exception to review step 3 for the expected ` m vendor/forge` status, conditional on matching the committed patches. That match was verified byte for byte against a fresh application; there is no other uncommitted implementation.
+- This is an independent review session. The implementing model is not recorded, so cross-model independence cannot be established.
+- TASK.md's comparison command includes `--quiet`, which suppresses game lines. Reviewer comparisons omitted that flag, as the reproducibility recipe in throughput.md does, to check all game lines rather than empty output.
+- The AiCache patch and runner clear address the shared cache and the long-run memory failure within the task's scope; README's setup clarification is related documentation. No unrelated source changes or new dependencies were found.
 
 ## Exact next steps
 
