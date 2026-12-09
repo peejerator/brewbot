@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package brewbot.spike;
 
+import forge.ai.AiCache;
+import forge.ai.simulation.GameCopier;
+import forge.deck.Deck;
+import forge.game.Game;
+import forge.game.GameOutcome;
+import forge.game.GameRules;
+import forge.game.GameType;
+import forge.game.Match;
+import forge.game.player.Player;
+import forge.game.player.RegisteredPlayer;
+import forge.gui.GuiBase;
+import forge.model.FModel;
+import forge.util.MyRandom;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -18,26 +31,13 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.BiConsumer;
 
-import forge.ai.AiCache;
-import forge.ai.simulation.GameCopier;
-import forge.deck.Deck;
-import forge.game.Game;
-import forge.game.GameOutcome;
-import forge.game.GameRules;
-import forge.game.GameType;
-import forge.game.Match;
-import forge.game.player.Player;
-import forge.game.player.RegisteredPlayer;
-import forge.gui.GuiBase;
-import forge.model.FModel;
-import forge.util.MyRandom;
-
 /**
  * Engine spike runner: plays headless games between two random-choice players on Forge, and measures the cost of
  * copying a game mid-way. See {@code docs/research/engine-spike.md}.
  */
 public final class Main {
-    private static final String USAGE = String.join("\n",
+    private static final String USAGE = String.join(
+            "\n",
             "usage: engine-spike --deck-a FILE --deck-b FILE --seed N [--games N] [options]",
             "       engine-spike --deck-a FILE --deck-b FILE --seed N --clone-bench [--samples N] [--playouts N]",
             "       engine-spike --list-fallbacks",
@@ -54,7 +54,7 @@ public final class Main {
             "  --samples N      clone benchmark: mid-game copies to time (default 200)",
             "  --playouts N     clone benchmark: copies to play on to the end (default 20)");
 
-    private Main() { }
+    private Main() {}
 
     public static void main(String[] args) {
         try {
@@ -67,7 +67,9 @@ public final class Main {
     }
 
     static final class UsageException extends Exception {
-        UsageException(String m) { super(m); }
+        UsageException(String m) {
+            super(m);
+        }
     }
 
     private static int run(String[] args) throws UsageException {
@@ -103,7 +105,8 @@ public final class Main {
 
         Path forgeGui = Path.of(opt.getOrDefault("forge-gui", "vendor/forge/forge-gui"));
         if (!Files.isDirectory(forgeGui.resolve("res").resolve("cardsfolder"))) {
-            System.err.println("error: " + forgeGui + " has no res/cardsfolder; run scripts/setup-forge.sh or pass --forge-gui");
+            System.err.println(
+                    "error: " + forgeGui + " has no res/cardsfolder; run scripts/setup-forge.sh or pass --forge-gui");
             return 2;
         }
 
@@ -120,9 +123,17 @@ public final class Main {
             return 1;
         }
         double initSeconds = (System.nanoTime() - t0) / 1e9;
-        System.out.printf(Locale.ROOT, "init: %.1f s (JVM start excluded; card database and decks loaded)%n", initSeconds);
-        System.out.printf(Locale.ROOT, "decks: A=%s B=%s seed=%d games=%d threads=%d max-turns=%d%n",
-                a.getName(), b.getName(), seed, games, threads, maxTurns);
+        System.out.printf(
+                Locale.ROOT, "init: %.1f s (JVM start excluded; card database and decks loaded)%n", initSeconds);
+        System.out.printf(
+                Locale.ROOT,
+                "decks: A=%s B=%s seed=%d games=%d threads=%d max-turns=%d%n",
+                a.getName(),
+                b.getName(),
+                seed,
+                games,
+                threads,
+                maxTurns);
 
         if (opt.containsKey("clone-bench")) {
             int samples = (int) parseLong(opt.getOrDefault("samples", "200"), "samples");
@@ -131,19 +142,42 @@ public final class Main {
         }
         EventLog events = null;
         if (opt.containsKey("events")) {
-            String name = label != null ? label : "seed" + seed + "-pid" + ProcessHandle.current().pid();
+            String name = label != null
+                    ? label
+                    : "seed" + seed + "-pid" + ProcessHandle.current().pid();
             try {
                 events = EventLog.create(Path.of(opt.get("events")), name);
             } catch (IOException e) {
-                System.err.println("error: cannot create events file " + name + ".jsonl in " + opt.get("events") + ": " + e);
+                System.err.println(
+                        "error: cannot create events file " + name + ".jsonl in " + opt.get("events") + ": " + e);
                 return 2;
             }
             System.err.println("events: " + events.file());
-            events.emit("run_start", EventLog.fields(
-                    "label", label, "pid", ProcessHandle.current().pid(),
-                    "deck_a", a.getName(), "deck_b", b.getName(), "deck_a_file", deckA, "deck_b_file", deckB,
-                    "seed", seed, "games", games, "threads", threads, "max_turns", maxTurns,
-                    "init_s", initSeconds));
+            events.emit(
+                    "run_start",
+                    EventLog.fields(
+                            "label",
+                            label,
+                            "pid",
+                            ProcessHandle.current().pid(),
+                            "deck_a",
+                            a.getName(),
+                            "deck_b",
+                            b.getName(),
+                            "deck_a_file",
+                            deckA,
+                            "deck_b_file",
+                            deckB,
+                            "seed",
+                            seed,
+                            "games",
+                            games,
+                            "threads",
+                            threads,
+                            "max_turns",
+                            maxTurns,
+                            "init_s",
+                            initSeconds));
         }
         try {
             return playBatch(a, b, seed, games, threads, maxTurns, quiet, events);
@@ -160,11 +194,20 @@ public final class Main {
 
     // ---------------------------------------------------------------- batch play
 
-    record GameResult(int index, long seed, String result, String winner, int turns, int lifeA, int lifeB,
-                      double millis, long endNanos, String error) { }
+    record GameResult(
+            int index,
+            long seed,
+            String result,
+            String winner,
+            int turns,
+            int lifeA,
+            int lifeB,
+            double millis,
+            long endNanos,
+            String error) {}
 
-    private static int playBatch(Deck a, Deck b, long seed, int games, int threads, int maxTurns, boolean quiet,
-                                 EventLog events) {
+    private static int playBatch(
+            Deck a, Deck b, long seed, int games, int threads, int maxTurns, boolean quiet, EventLog events) {
         ExecutorService pool = Executors.newFixedThreadPool(threads);
         long start = System.nanoTime();
         List<Future<GameResult>> futures = new ArrayList<>();
@@ -203,38 +246,94 @@ public final class Main {
             }
             turnSum += r.turns();
         }
-        System.out.printf(Locale.ROOT, "summary: games=%d winsA=%d (%s) winsB=%d (%s) timeouts=%d draws=%d crashes=%d mean-turns=%.1f%n",
-                games, winsA, a.getName(), winsB, b.getName(), timeouts, draws, crashes, (double) turnSum / games);
+        System.out.printf(
+                Locale.ROOT,
+                "summary: games=%d winsA=%d (%s) winsB=%d (%s) timeouts=%d draws=%d crashes=%d mean-turns=%.1f%n",
+                games,
+                winsA,
+                a.getName(),
+                winsB,
+                b.getName(),
+                timeouts,
+                draws,
+                crashes,
+                (double) turnSum / games);
 
         double total = (end - start) / 1e9;
-        System.out.printf(Locale.ROOT, "throughput: %.3f games/s over %d games in %.1f s (threads=%d)%n", games / total, games, total, threads);
+        System.out.printf(
+                Locale.ROOT,
+                "throughput: %.3f games/s over %d games in %.1f s (threads=%d)%n",
+                games / total,
+                games,
+                total,
+                threads);
         Double first10Rate = null;
         Double after10Rate = null;
         if (games > 10) {
-            long[] ends = results.stream().mapToLong(GameResult::endNanos).sorted().toArray();
+            long[] ends =
+                    results.stream().mapToLong(GameResult::endNanos).sorted().toArray();
             double first10 = (ends[9] - start) / 1e9;
             double rest = (end - ends[9]) / 1e9;
             first10Rate = 10 / first10;
             after10Rate = (games - 10) / rest;
-            System.out.printf(Locale.ROOT, "throughput-first10: %.3f games/s (first 10 completions in %.1f s)%n", 10 / first10, first10);
-            System.out.printf(Locale.ROOT, "throughput-after10: %.3f games/s (remaining %d games in %.1f s)%n", (games - 10) / rest, games - 10, rest);
+            System.out.printf(
+                    Locale.ROOT,
+                    "throughput-first10: %.3f games/s (first 10 completions in %.1f s)%n",
+                    10 / first10,
+                    first10);
+            System.out.printf(
+                    Locale.ROOT,
+                    "throughput-after10: %.3f games/s (remaining %d games in %.1f s)%n",
+                    (games - 10) / rest,
+                    games - 10,
+                    rest);
         }
         Map<String, Long> fb = RandomController.fallbackUses();
         System.out.println("fallback-uses: " + (fb.isEmpty() ? "none" : fb));
         if (events != null) {
-            events.emit("run_end", EventLog.fields(
-                    "games", games, "wins_a", winsA, "wins_b", winsB, "timeouts", timeouts, "draws", draws,
-                    "crashes", crashes, "mean_turns", (double) turnSum / games,
-                    "seconds", total, "throughput", games / total,
-                    "throughput_first10", first10Rate, "throughput_after10", after10Rate,
-                    "fallback_uses", new java.util.TreeMap<>(fb)));
+            events.emit(
+                    "run_end",
+                    EventLog.fields(
+                            "games",
+                            games,
+                            "wins_a",
+                            winsA,
+                            "wins_b",
+                            winsB,
+                            "timeouts",
+                            timeouts,
+                            "draws",
+                            draws,
+                            "crashes",
+                            crashes,
+                            "mean_turns",
+                            (double) turnSum / games,
+                            "seconds",
+                            total,
+                            "throughput",
+                            games / total,
+                            "throughput_first10",
+                            first10Rate,
+                            "throughput_after10",
+                            after10Rate,
+                            "fallback_uses",
+                            new java.util.TreeMap<>(fb)));
         }
         return crashes == 0 ? 0 : 3;
     }
 
     static String format(GameResult r) {
-        String s = String.format(Locale.ROOT, "game=%d seed=%d result=%s winner=%s turns=%d life=%d,%d ms=%.0f",
-                r.index(), r.seed(), r.result(), r.winner(), r.turns(), r.lifeA(), r.lifeB(), r.millis());
+        String s = String.format(
+                Locale.ROOT,
+                "game=%d seed=%d result=%s winner=%s turns=%d life=%d,%d ms=%.0f",
+                r.index(),
+                r.seed(),
+                r.result(),
+                r.winner(),
+                r.turns(),
+                r.lifeA(),
+                r.lifeB(),
+                r.millis());
         return r.error() == null ? s : s + " error=" + r.error();
     }
 
@@ -258,8 +357,8 @@ public final class Main {
         return new Match(rules, List.of(ra, rb), "brewbot-spike");
     }
 
-    static GameResult playOne(Deck a, Deck b, int index, long gameSeed, int maxTurns, BiConsumer<Game, Player> hook,
-                              EventLog events) {
+    static GameResult playOne(
+            Deck a, Deck b, int index, long gameSeed, int maxTurns, BiConsumer<Game, Player> hook, EventLog events) {
         if (events != null) {
             events.emit("game_start", EventLog.fields("game", index, "seed", gameSeed));
         }
@@ -297,9 +396,25 @@ public final class Main {
                     System.err.println("events: last-turn snapshot of game " + index + " failed: " + e);
                 }
             }
-            events.emit("game_end", EventLog.fields("game", index, "seed", gameSeed, "result", r.result(),
-                    "winner", r.winner(), "turns", r.turns(), "life", List.of(r.lifeA(), r.lifeB()),
-                    "ms", r.millis(), "error", r.error()));
+            events.emit(
+                    "game_end",
+                    EventLog.fields(
+                            "game",
+                            index,
+                            "seed",
+                            gameSeed,
+                            "result",
+                            r.result(),
+                            "winner",
+                            r.winner(),
+                            "turns",
+                            r.turns(),
+                            "life",
+                            List.of(r.lifeA(), r.lifeB()),
+                            "ms",
+                            r.millis(),
+                            "error",
+                            r.error()));
         }
         return r;
     }
@@ -308,8 +423,17 @@ public final class Main {
         long end = System.nanoTime();
         double ms = (end - startNanos) / 1e6;
         if (error != null || game == null || game.getOutcome() == null) {
-            return new GameResult(index, gameSeed, "crash", "-", game == null ? 0 : game.getPhaseHandler().getTurn(),
-                    0, 0, ms, end, error == null ? "no outcome" : error);
+            return new GameResult(
+                    index,
+                    gameSeed,
+                    "crash",
+                    "-",
+                    game == null ? 0 : game.getPhaseHandler().getTurn(),
+                    0,
+                    0,
+                    ms,
+                    end,
+                    error == null ? "no outcome" : error);
         }
         GameOutcome o = game.getOutcome();
         List<Player> ps = new ArrayList<>(game.getRegisteredPlayers());
@@ -326,8 +450,11 @@ public final class Main {
         } else {
             String name = o.getWinningLobbyPlayer().getName();
             result = name;
-            winner = (name.equals("A") ? game.getMatch().getPlayers().get(0) : game.getMatch().getPlayers().get(1))
-                    .getDeck().getName();
+            winner = (name.equals("A")
+                            ? game.getMatch().getPlayers().get(0)
+                            : game.getMatch().getPlayers().get(1))
+                    .getDeck()
+                    .getName();
         }
         return new GameResult(index, gameSeed, result, winner, turns, lifeA, lifeB, ms, end, null);
     }
@@ -335,7 +462,7 @@ public final class Main {
     // ---------------------------------------------------------------- clone benchmark
 
     static final class CloneBench {
-        private CloneBench() { }
+        private CloneBench() {}
 
         static int run(Deck a, Deck b, long seed, int maxTurns, int samples, int playouts) {
             List<Double> cloneMs = new ArrayList<>();
@@ -348,8 +475,10 @@ public final class Main {
             while (cloneMs.size() + failures[0] < samples && gamesPlayed < 10_000) {
                 int[] perGame = {0};
                 BiConsumer<Game, Player> hook = (game, p) -> {
-                    if (game.getPhaseHandler().getTurn() < 3 || perGame[0] >= 10
-                            || cloneMs.size() + failures[0] >= samples || sampler.nextInt(15) != 0) {
+                    if (game.getPhaseHandler().getTurn() < 3
+                            || perGame[0] >= 10
+                            || cloneMs.size() + failures[0] >= samples
+                            || sampler.nextInt(15) != 0) {
                         return;
                     }
                     perGame[0]++;
@@ -374,13 +503,25 @@ public final class Main {
 
             List<Double> sorted = new ArrayList<>(cloneMs);
             sorted.sort(Double::compare);
-            double mean = sorted.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
-            double median = sorted.isEmpty() ? Double.NaN
-                    : sorted.size() % 2 == 1 ? sorted.get(sorted.size() / 2)
-                    : (sorted.get(sorted.size() / 2 - 1) + sorted.get(sorted.size() / 2)) / 2;
-            double p90 = sorted.isEmpty() ? Double.NaN : sorted.get((int) Math.min(sorted.size() - 1, Math.floor(sorted.size() * 0.9)));
-            System.out.printf(Locale.ROOT, "clone: samples=%d failures=%d source-games=%d mean=%.2f ms median=%.2f ms p90=%.2f ms max=%.2f ms%n",
-                    cloneMs.size(), failures[0], gamesPlayed, mean, median, p90,
+            double mean =
+                    sorted.stream().mapToDouble(Double::doubleValue).average().orElse(Double.NaN);
+            double median = sorted.isEmpty()
+                    ? Double.NaN
+                    : sorted.size() % 2 == 1
+                            ? sorted.get(sorted.size() / 2)
+                            : (sorted.get(sorted.size() / 2 - 1) + sorted.get(sorted.size() / 2)) / 2;
+            double p90 = sorted.isEmpty()
+                    ? Double.NaN
+                    : sorted.get((int) Math.min(sorted.size() - 1, Math.floor(sorted.size() * 0.9)));
+            System.out.printf(
+                    Locale.ROOT,
+                    "clone: samples=%d failures=%d source-games=%d mean=%.2f ms median=%.2f ms p90=%.2f ms max=%.2f ms%n",
+                    cloneMs.size(),
+                    failures[0],
+                    gamesPlayed,
+                    mean,
+                    median,
+                    p90,
                     sorted.isEmpty() ? Double.NaN : sorted.get(sorted.size() - 1));
             if (!failureTypes.isEmpty()) {
                 System.out.println("clone-failures: " + failureTypes);
@@ -398,7 +539,8 @@ public final class Main {
                     if (!copy.isGameOver()) {
                         crashed++;
                         System.out.println("playout: loop returned without game over");
-                    } else if (copy.getOutcome() != null && copy.getOutcome().isDraw()
+                    } else if (copy.getOutcome() != null
+                            && copy.getOutcome().isDraw()
                             && copy.getPhaseHandler().getTurn() > maxTurns) {
                         timedOut++;
                     } else {
@@ -410,8 +552,13 @@ public final class Main {
                     e.printStackTrace();
                 }
             }
-            System.out.printf(Locale.ROOT, "playouts: copies=%d finished=%d timeouts=%d crashes=%d%n",
-                    kept.size(), finished, timedOut, crashed);
+            System.out.printf(
+                    Locale.ROOT,
+                    "playouts: copies=%d finished=%d timeouts=%d crashes=%d%n",
+                    kept.size(),
+                    finished,
+                    timedOut,
+                    crashed);
             return failures[0] == 0 && crashed == 0 ? 0 : 3;
         }
     }
@@ -420,8 +567,18 @@ public final class Main {
 
     private static Map<String, String> parse(String[] args) throws UsageException {
         List<String> flags = Arrays.asList("quiet", "clone-bench", "list-fallbacks", "help");
-        List<String> valued = Arrays.asList("deck-a", "deck-b", "seed", "games", "threads", "max-turns", "forge-gui",
-                "samples", "playouts", "events", "label");
+        List<String> valued = Arrays.asList(
+                "deck-a",
+                "deck-b",
+                "seed",
+                "games",
+                "threads",
+                "max-turns",
+                "forge-gui",
+                "samples",
+                "playouts",
+                "events",
+                "label");
         Map<String, String> out = new HashMap<>();
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];

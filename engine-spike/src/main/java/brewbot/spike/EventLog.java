@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package brewbot.spike;
 
+import com.google.common.eventbus.Subscribe;
+import forge.game.Game;
+import forge.game.GameLogEntry;
+import forge.game.GameLogEntryType;
+import forge.game.event.GameEventTurnBegan;
+import forge.game.player.Player;
+import forge.game.zone.ZoneType;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -12,15 +19,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import com.google.common.eventbus.Subscribe;
-
-import forge.game.Game;
-import forge.game.GameLogEntry;
-import forge.game.GameLogEntryType;
-import forge.game.event.GameEventTurnBegan;
-import forge.game.player.Player;
-import forge.game.zone.ZoneType;
 
 /**
  * Run events as JSON Lines, one file per JVM process (option {@code --events DIR}). Each event is one JSON object on
@@ -42,8 +40,8 @@ final class EventLog implements AutoCloseable {
     static EventLog create(Path dir, String name) throws IOException {
         Files.createDirectories(dir);
         Path file = dir.resolve(name + ".jsonl");
-        BufferedWriter w = Files.newBufferedWriter(file, StandardCharsets.UTF_8,
-                StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+        BufferedWriter w = Files.newBufferedWriter(
+                file, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
         return new EventLog(file, w);
     }
 
@@ -148,14 +146,17 @@ final class EventLog implements AutoCloseable {
                         "battlefield", p.getZone(ZoneType.Battlefield).size(),
                         "graveyard", p.getZone(ZoneType.Graveyard).size()));
             }
-            log.emit("turn", fields("game", index, "seed", seed, "turn", turn, "active", active,
-                    "players", players, "log", lines));
+            log.emit(
+                    "turn",
+                    fields(
+                            "game", index, "seed", seed, "turn", turn, "active", active, "players", players, "log",
+                            lines));
         }
     }
 
     /** Minimal JSON serialization for maps, lists, strings, numbers, booleans and null. */
     static final class Json {
-        private Json() { }
+        private Json() {}
 
         static void write(StringBuilder sb, Object v) {
             if (v == null) {

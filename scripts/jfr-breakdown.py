@@ -62,12 +62,23 @@ LABELS = {
     "other": "other",
 }
 EVENTS = ("jdk.ExecutionSample", "jdk.CompilerStatistics", "jdk.Compilation", "jdk.GarbageCollection")
-LIBRARY_PREFIXES = ("java.", "javax.", "jdk.", "sun.", "com.sun.", "com.google.", "org.apache.", "org.tinylog.",
-                    "io.sentry.", "kotlin.")
+LIBRARY_PREFIXES = (
+    "java.",
+    "javax.",
+    "jdk.",
+    "sun.",
+    "com.sun.",
+    "com.google.",
+    "org.apache.",
+    "org.tinylog.",
+    "io.sentry.",
+    "kotlin.",
+)
 STASH_METHODS = ("stashGameState", "copyLastState")
 
 
 # ---------------------------------------------------------------- reading
+
 
 def stream_events(f: IO[str], chunk_size: int = 1 << 20) -> Iterator[dict]:
     """Yields the objects of `recording.events` in `jfr print --json` output, one at a time."""
@@ -182,6 +193,7 @@ def recording_start(summary: str) -> float:
 
 # ---------------------------------------------------------------- analysis
 
+
 def analyze(events, thread_prefix: str = "pool-", from_s: float = 0.0, origin: float | None = None) -> dict:
     """Aggregates a stream of jfr events. See the module docstring for the rules.
 
@@ -245,36 +257,51 @@ def analyze(events, thread_prefix: str = "pool-", from_s: float = 0.0, origin: f
         b = before[-1] if before else (0.0, 0.0, 0)
         jit_s, jit_compiles = inside[-1][1] - b[1], inside[-1][2] - b[2]
     return {
-        "samples": counts, "game_samples": sum(counts.values()), "samples_by_thread": by_thread,
-        "truncated": truncated, "max_depth": max_depth, "span_s": span, "from_s": from_s,
-        "jit_s": jit_s, "jit_compiles": jit_compiles,
-        "compile_s": compile_s, "compile_n": compile_n,
-        "gc_count": gc_n, "gc_s": gc_s, "gc_pause_s": gc_pause_s,
+        "samples": counts,
+        "game_samples": sum(counts.values()),
+        "samples_by_thread": by_thread,
+        "truncated": truncated,
+        "max_depth": max_depth,
+        "span_s": span,
+        "from_s": from_s,
+        "jit_s": jit_s,
+        "jit_compiles": jit_compiles,
+        "compile_s": compile_s,
+        "compile_n": compile_n,
+        "gc_count": gc_n,
+        "gc_s": gc_s,
+        "gc_pause_s": gc_pause_s,
     }
 
 
 def report(r: dict, thread_prefix: str) -> list[str]:
     n = r["game_samples"]
-    out = [f"window: {r['span_s']:.1f} s, from {r['from_s']:g} s after the recording's start",
-           f"execution samples on game threads ({thread_prefix}*): {n}"
-           + (f"; {r['truncated']} truncated stacks" if r["truncated"] else "; no truncated stacks")
-           + f"; deepest stack {r['max_depth']} frames",
-           "",
-           "| Category | Samples | Share |",
-           "|---|---|---|"]
+    out = [
+        f"window: {r['span_s']:.1f} s, from {r['from_s']:g} s after the recording's start",
+        f"execution samples on game threads ({thread_prefix}*): {n}"
+        + (f"; {r['truncated']} truncated stacks" if r["truncated"] else "; no truncated stacks")
+        + f"; deepest stack {r['max_depth']} frames",
+        "",
+        "| Category | Samples | Share |",
+        "|---|---|---|",
+    ]
     for c in CATEGORIES:
         k = r["samples"][c]
         out.append(f"| {LABELS[c]} | {k} | {100 * k / n if n else 0:.1f}% |")
     out.append("")
     if r["jit_s"] is not None:
-        out.append(f"JIT: {r['jit_s']:.1f} s compiling ({r['jit_compiles']} compilations, jdk.CompilerStatistics; "
-                   f"compiler threads run beside the game threads)")
+        out.append(
+            f"JIT: {r['jit_s']:.1f} s compiling ({r['jit_compiles']} compilations, jdk.CompilerStatistics; "
+            f"compiler threads run beside the game threads)"
+        )
     for comp in sorted(r["compile_s"]):
         out.append(f"  {comp}: {r['compile_n'][comp]} compilations recorded, {r['compile_s'][comp]:.1f} s")
     span = r["span_s"]
     pct = (lambda s: f" ({100 * s / span:.1f}% of the window)") if span > 0 else (lambda s: "")
-    out.append(f"GC: {r['gc_count']} collections, {r['gc_s']:.1f} s total{pct(r['gc_s'])}, "
-               f"{r['gc_pause_s']:.1f} s paused{pct(r['gc_pause_s'])}")
+    out.append(
+        f"GC: {r['gc_count']} collections, {r['gc_s']:.1f} s total{pct(r['gc_s'])}, "
+        f"{r['gc_pause_s']:.1f} s paused{pct(r['gc_pause_s'])}"
+    )
     return out
 
 
@@ -283,8 +310,13 @@ def main(argv: list[str] | None = None) -> int:
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("recording", nargs="?", help="a .jfr file (read with `jfr print --json`)")
     src.add_argument("--json", help="output of `jfr print --json` already written to a file")
-    ap.add_argument("--from", dest="from_s", type=float, default=0.0,
-                    help="ignore events before this many seconds after the recording's start")
+    ap.add_argument(
+        "--from",
+        dest="from_s",
+        type=float,
+        default=0.0,
+        help="ignore events before this many seconds after the recording's start",
+    )
     ap.add_argument("--threads", default="pool-", help="name prefix of the game threads (default pool-)")
     ap.add_argument("--jfr", default="jfr", help="the jfr tool (default: jfr on PATH)")
     args = ap.parse_args(argv)

@@ -81,8 +81,12 @@ def machine_name() -> str:
 
 def forge_commit(root: Path = ROOT) -> str:
     try:
-        return subprocess.run(["git", "-C", str(root / "vendor" / "forge"), "rev-parse", "HEAD"],
-                              capture_output=True, text=True, check=True).stdout.strip()
+        return subprocess.run(
+            ["git", "-C", str(root / "vendor" / "forge"), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return "unknown"
 
@@ -103,38 +107,69 @@ def rows_for_run(run_dir: Path, commit: str, machine: str, note: str = "") -> li
             raise RunNotFinished(f"{f}: the run has not ended (no run_end event); nothing recorded")
         threads = start.get("threads", 1)
         date = datetime.datetime.fromtimestamp(start["t"] / 1000).date().isoformat()
-        source = (f"{run_dir.name}/{f.name}: seed {start.get('seed')} games {start.get('games')} "
-                  f"{start.get('deck_a')} vs {start.get('deck_b')} events on")
+        source = (
+            f"{run_dir.name}/{f.name}: seed {start.get('seed')} games {start.get('games')} "
+            f"{start.get('deck_a')} vs {start.get('deck_b')} events on"
+        )
         if note:
             source += " " + note
         source = source.replace(",", ";")
-        for metric, key in (("throughput", "throughput"), ("throughput_first10", "throughput_first10"),
-                            ("throughput_after10", "throughput_after10")):
+        for metric, key in (
+            ("throughput", "throughput"),
+            ("throughput_first10", "throughput_first10"),
+            ("throughput_after10", "throughput_after10"),
+        ):
             value = end.get(key)
             if value is None:
                 continue
-            rows.append({"date": date, "forge_commit": commit, "machine": machine,
-                         "metric": f"{metric}_threads{threads}", "value": f"{value:.3f}",
-                         "unit": "games/s", "source": source})
+            rows.append(
+                {
+                    "date": date,
+                    "forge_commit": commit,
+                    "machine": machine,
+                    "metric": f"{metric}_threads{threads}",
+                    "value": f"{value:.3f}",
+                    "unit": "games/s",
+                    "source": source,
+                }
+            )
         games = end.get("games", 0)
         if games >= LAST_N_MIN_GAMES:
             value = last_n_rate(events)
             if value is not None:
-                rows.append({"date": date, "forge_commit": commit, "machine": machine,
-                             "metric": f"throughput_last{LAST_N}_threads{threads}", "value": f"{value:.3f}",
-                             "unit": "games/s", "source": source})
+                rows.append(
+                    {
+                        "date": date,
+                        "forge_commit": commit,
+                        "machine": machine,
+                        "metric": f"throughput_last{LAST_N}_threads{threads}",
+                        "value": f"{value:.3f}",
+                        "unit": "games/s",
+                        "source": source,
+                    }
+                )
         spans.append((start["t"], end["t"], date))
         total_games += games
     if len(files) > 1:
         first, last = min(s[0] for s in spans), max(s[1] for s in spans)
-        source = (f"{run_dir.name}: {len(files)} event files; {total_games} games from the earliest run_start "
-                  f"to the latest run_end; events on")
+        source = (
+            f"{run_dir.name}: {len(files)} event files; {total_games} games from the earliest run_start "
+            f"to the latest run_end; events on"
+        )
         if note:
             source += " " + note
         source = source.replace(",", ";")
-        rows.append({"date": min(s[2] for s in spans), "forge_commit": commit, "machine": machine,
-                     "metric": f"throughput_combined_jvms{len(files)}",
-                     "value": f"{total_games / ((last - first) / 1000):.3f}", "unit": "games/s", "source": source})
+        rows.append(
+            {
+                "date": min(s[2] for s in spans),
+                "forge_commit": commit,
+                "machine": machine,
+                "metric": f"throughput_combined_jvms{len(files)}",
+                "value": f"{total_games / ((last - first) / 1000):.3f}",
+                "unit": "games/s",
+                "source": source,
+            }
+        )
     return rows
 
 
@@ -149,23 +184,32 @@ def summary(run_dir: Path) -> list[str]:
         if start is None or end is None:
             raise RunNotFinished(f"{f}: the run has not ended (no run_end event)")
         last = last_n_rate(events)
-        out.append(f"{f.name}: seed {start.get('seed')} games {end['games']} threads {start.get('threads')}: "
-                   f"wins_a {end['wins_a']} wins_b {end['wins_b']} timeouts {end['timeouts']} draws {end['draws']} "
-                   f"crashes {end['crashes']} mean_turns {end['mean_turns']:.2f}")
-        out.append(f"  overall {end['throughput']:.3f} games/s over {end['seconds']:.1f} s; "
-                   f"last {LAST_N}: {'-' if last is None else f'{last:.3f}'} games/s")
+        out.append(
+            f"{f.name}: seed {start.get('seed')} games {end['games']} threads {start.get('threads')}: "
+            f"wins_a {end['wins_a']} wins_b {end['wins_b']} timeouts {end['timeouts']} draws {end['draws']} "
+            f"crashes {end['crashes']} mean_turns {end['mean_turns']:.2f}"
+        )
+        out.append(
+            f"  overall {end['throughput']:.3f} games/s over {end['seconds']:.1f} s; "
+            f"last {LAST_N}: {'-' if last is None else f'{last:.3f}'} games/s"
+        )
         out.append(f"  per {BLOCK} games: " + " ".join(f"{r:.3f}" for r in block_rates(events)))
         merged.append(events)
     if len(merged) > 1:
         # All files as one run: every completion, from the earliest run_start to the latest run_end.
         start = min(next(e for e in ev if e.get("type") == "run_start")["t"] for ev in merged)
         end = max(next(e for e in ev if e.get("type") == "run_end")["t"] for ev in merged)
-        combined = ([{"type": "run_start", "t": start}] + [e for ev in merged for e in ev if e.get("type") == "game_end"]
-                    + [{"type": "run_end", "t": end}])
+        combined = (
+            [{"type": "run_start", "t": start}]
+            + [e for ev in merged for e in ev if e.get("type") == "game_end"]
+            + [{"type": "run_end", "t": end}]
+        )
         games = sum(1 for e in combined if e["type"] == "game_end")
         last = last_n_rate(combined)
-        out.append(f"combined ({len(merged)} files): {games} games, overall {games / ((end - start) / 1000):.3f} games/s "
-                   f"over {(end - start) / 1000:.1f} s; last {LAST_N}: {'-' if last is None else f'{last:.3f}'} games/s")
+        out.append(
+            f"combined ({len(merged)} files): {games} games, overall {games / ((end - start) / 1000):.3f} games/s "
+            f"over {(end - start) / 1000:.1f} s; last {LAST_N}: {'-' if last is None else f'{last:.3f}'} games/s"
+        )
         out.append(f"  per {BLOCK} games: " + " ".join(f"{r:.3f}" for r in block_rates(combined)))
     return out
 
@@ -186,8 +230,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--note", default="", help="text added to each row's source")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the rows instead of appending them")
-    mode.add_argument("--summary", action="store_true",
-                      help=f"print outcomes and rates per {BLOCK} games of each file; record nothing")
+    mode.add_argument(
+        "--summary",
+        action="store_true",
+        help=f"print outcomes and rates per {BLOCK} games of each file; record nothing",
+    )
     args = ap.parse_args(argv)
     if not args.run_dir.is_dir():
         print(f"error: {args.run_dir} is not a directory", file=sys.stderr)

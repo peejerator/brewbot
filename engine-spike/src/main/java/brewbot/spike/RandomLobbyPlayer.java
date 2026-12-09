@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package brewbot.spike;
 
-import java.util.function.BiConsumer;
-
 import forge.LobbyPlayer;
 import forge.ai.LobbyPlayerAi;
 import forge.game.Game;
 import forge.game.player.Player;
 import forge.game.player.PlayerController;
+import java.util.function.BiConsumer;
 
 /**
  * Lobby entry for a random-choice player. It extends {@link LobbyPlayerAi} so that Forge's {@code GameCopier} keeps it
@@ -43,5 +42,5 @@ final class RandomLobbyPlayer extends LobbyPlayerAi {
     }
 
     @Override
-    public void hear(LobbyPlayer player, String message) { }
+    public void hear(LobbyPlayer player, String message) {}
 }

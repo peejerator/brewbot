@@ -1,22 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package brewbot.spike;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.TreeMap;
-import java.util.TreeSet;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.LongAdder;
-import java.util.function.BiConsumer;
-
-import org.apache.commons.lang3.tuple.ImmutablePair;
-
+import forge.LobbyPlayer;
 import forge.ai.ComputerUtil;
 import forge.ai.ComputerUtilAbility;
 import forge.ai.ComputerUtilCard;
@@ -46,7 +31,20 @@ import forge.game.spellability.TargetRestrictions;
 import forge.game.trigger.WrappedAbility;
 import forge.game.zone.ZoneType;
 import forge.util.collect.FCollectionView;
-import forge.LobbyPlayer;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
+import java.util.function.BiConsumer;
+import org.apache.commons.lang3.tuple.ImmutablePair;
 
 /**
  * A player that chooses uniformly at random among the options Forge offers, using its own seeded RNG.
@@ -60,13 +58,15 @@ final class RandomController extends PlayerControllerAi {
     static final Map<String, LongAdder> FALLBACK_USES = new ConcurrentHashMap<>();
     /** Largest range {@link #chooseNumber(SpellAbility, String, int, int)} draws from uniformly. */
     static final int MAX_UNIFORM_NUMBER_RANGE = 20;
+
     private static final int COMBAT_ATTEMPTS = 10;
 
     private final Random rng;
     private final int maxTurns;
     private final BiConsumer<Game, Player> priorityHook;
 
-    RandomController(Game game, Player p, LobbyPlayer lp, long seed, int maxTurns, BiConsumer<Game, Player> priorityHook) {
+    RandomController(
+            Game game, Player p, LobbyPlayer lp, long seed, int maxTurns, BiConsumer<Game, Player> priorityHook) {
         super(game, p, lp);
         this.rng = new Random(seed);
         this.maxTurns = maxTurns;
@@ -116,7 +116,8 @@ final class RandomController extends PlayerControllerAi {
                 plays.add(sa);
                 continue;
             }
-            if (!sa.isLegalAfterStack() || !conditionMet(sa)
+            if (!sa.isLegalAfterStack()
+                    || !conditionMet(sa)
                     || !ComputerUtilCost.canPayCost(sa, player, sa.isTrigger())
                     || !ComputerUtilAbility.isFullyTargetable(sa)) {
                 continue;
@@ -307,8 +308,13 @@ final class RandomController extends PlayerControllerAi {
     // ---------------------------------------------------------------- choices offered by effects and costs
 
     @Override
-    public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options,
-            Card cardToShow, Map<String, Object> params) {
+    public boolean confirmAction(
+            SpellAbility sa,
+            PlayerActionConfirmMode mode,
+            String message,
+            List<String> options,
+            Card cardToShow,
+            Map<String, Object> params) {
         return rng.nextBoolean();
     }
 
@@ -318,7 +324,8 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public boolean chooseBinary(SpellAbility sa, String question, BinaryChoiceType kindOfChoice, Map<String, Object> params) {
+    public boolean chooseBinary(
+            SpellAbility sa, String question, BinaryChoiceType kindOfChoice, Map<String, Object> params) {
         return rng.nextBoolean();
     }
 
@@ -328,14 +335,26 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public CardCollectionView chooseCardsForEffect(CardCollectionView sourceList, SpellAbility sa, String title,
-            int min, int max, boolean isOptional, Map<String, Object> params) {
+    public CardCollectionView chooseCardsForEffect(
+            CardCollectionView sourceList,
+            SpellAbility sa,
+            String title,
+            int min,
+            int max,
+            boolean isOptional,
+            Map<String, Object> params) {
         return new CardCollection(randomSubset(sourceList, isOptional ? 0 : min, max));
     }
 
     @Override
-    public <T extends GameEntity> T chooseSingleEntityForEffect(FCollectionView<T> optionList, DelayedReveal delayedReveal,
-            SpellAbility sa, String title, boolean isOptional, Player targetedPlayer, Map<String, Object> params) {
+    public <T extends GameEntity> T chooseSingleEntityForEffect(
+            FCollectionView<T> optionList,
+            DelayedReveal delayedReveal,
+            SpellAbility sa,
+            String title,
+            boolean isOptional,
+            Player targetedPlayer,
+            Map<String, Object> params) {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
@@ -350,8 +369,15 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public <T extends GameEntity> List<T> chooseEntitiesForEffect(FCollectionView<T> optionList, int min, int max,
-            DelayedReveal delayedReveal, SpellAbility sa, String title, Player targetedPlayer, Map<String, Object> params) {
+    public <T extends GameEntity> List<T> chooseEntitiesForEffect(
+            FCollectionView<T> optionList,
+            int min,
+            int max,
+            DelayedReveal delayedReveal,
+            SpellAbility sa,
+            String title,
+            Player targetedPlayer,
+            Map<String, Object> params) {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
@@ -359,20 +385,20 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public List<SpellAbility> chooseSpellAbilitiesForEffect(List<SpellAbility> spells, SpellAbility sa, String title,
-            int num, Map<String, Object> params) {
+    public List<SpellAbility> chooseSpellAbilitiesForEffect(
+            List<SpellAbility> spells, SpellAbility sa, String title, int num, Map<String, Object> params) {
         return randomExactly(spells, num);
     }
 
     @Override
-    public SpellAbility chooseSingleSpellForEffect(List<SpellAbility> spells, SpellAbility sa, String title,
-            Map<String, Object> params) {
+    public SpellAbility chooseSingleSpellForEffect(
+            List<SpellAbility> spells, SpellAbility sa, String title, Map<String, Object> params) {
         return spells.isEmpty() ? null : pick(spells);
     }
 
     @Override
-    public List<AbilitySub> chooseModeForAbility(SpellAbility sa, List<AbilitySub> possible, int min, int num,
-            boolean allowRepeat) {
+    public List<AbilitySub> chooseModeForAbility(
+            SpellAbility sa, List<AbilitySub> possible, int min, int num, boolean allowRepeat) {
         if (possible.isEmpty()) {
             return new ArrayList<>();
         }
@@ -449,15 +475,16 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public CardCollectionView orderMoveToZoneList(CardCollectionView cards, ZoneType destinationZone, SpellAbility source) {
+    public CardCollectionView orderMoveToZoneList(
+            CardCollectionView cards, ZoneType destinationZone, SpellAbility source) {
         List<Card> shuffled = new ArrayList<>(cards);
         Collections.shuffle(shuffled, rng);
         return new CardCollection(shuffled);
     }
 
     @Override
-    public CardCollection chooseCardsToDiscardFrom(Player p, SpellAbility sa, CardCollection validCards, int min, int max,
-            DelayedReveal delayedReveal) {
+    public CardCollection chooseCardsToDiscardFrom(
+            Player p, SpellAbility sa, CardCollection validCards, int min, int max, DelayedReveal delayedReveal) {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
@@ -475,8 +502,15 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public Card chooseSingleCardForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa,
-            CardCollection fetchList, DelayedReveal delayedReveal, String selectPrompt, boolean isOptional, Player decider) {
+    public Card chooseSingleCardForZoneChange(
+            ZoneType destination,
+            List<ZoneType> origin,
+            SpellAbility sa,
+            CardCollection fetchList,
+            DelayedReveal delayedReveal,
+            String selectPrompt,
+            boolean isOptional,
+            Player decider) {
         if (delayedReveal != null) {
             reveal(delayedReveal);
         }
@@ -491,7 +525,8 @@ final class RandomController extends PlayerControllerAi {
     }
 
     @Override
-    public List<OptionalCostValue> chooseOptionalCosts(SpellAbility chosen, List<OptionalCostValue> optionalCostValues) {
+    public List<OptionalCostValue> chooseOptionalCosts(
+            SpellAbility chosen, List<OptionalCostValue> optionalCostValues) {
         return randomSubset(optionalCostValues, 0, optionalCostValues.size());
     }
 

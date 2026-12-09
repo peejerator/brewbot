@@ -2,6 +2,7 @@
 """Direction F: "Modern Magic". B's warm palette, mana colours and card motifs, made modern: system sans,
 bento grid of tiles, frosted sticky header, soft glow background, foil sheen on live game cards,
 small charts that open large in a dialog on click. Text kept as short as E3."""
+
 import json
 import statistics
 
@@ -11,14 +12,19 @@ import data as D
 LABEL = 'Direction F — "Modern Magic"'
 FILES = [("/status", "r1e-f-modern-status.html"), ("batch view (live)", "r1e-f-modern-batch.html")]
 
-LIGHT = ("--bg:#f2ede3; --glow1:#e9c25a33; --glow2:#3f86d822; --glow3:#9a73c822; --surface:#fffdf8; --raised:#ffffff; --sunk:#ece5d7;"
-         "--line:#e2d8c5; --line2:#cbbd9f; --ink:#1c1814; --muted:#62584b; --a:#1f5fa8; --b:#6d4a91; --good:#2d7a45; --bad:#b9322a;"
-         "--warn:#966600; --neutral:#7f7663; --gold:#8a6a1f; --frame:#2b241d; --on:#ffffff; --shadow:0 1px 2px #3b2d1a0f, 0 8px 24px #3b2d1a12;")
-DARK = ("--bg:#0f0d0b; --glow1:#c9a75a1f; --glow2:#3f86d826; --glow3:#9a73c826; --surface:#1a1714; --raised:#221e1a; --sunk:#26211c;"
-        "--line:#2f2924; --line2:#463d34; --ink:#f1ebe1; --muted:#b2a796; --a:#6aa3ec; --b:#bb94e4; --good:#56bd75; --bad:#ef665a;"
-        "--warn:#e2b24a; --neutral:#857b6c; --gold:#d6b464; --frame:#060504; --on:#0f0d0b; --shadow:0 1px 2px #0006, 0 10px 30px #0008;")
+LIGHT = (
+    "--bg:#f2ede3; --glow1:#e9c25a33; --glow2:#3f86d822; --glow3:#9a73c822; --surface:#fffdf8; --raised:#ffffff; --sunk:#ece5d7;"
+    "--line:#e2d8c5; --line2:#cbbd9f; --ink:#1c1814; --muted:#62584b; --a:#1f5fa8; --b:#6d4a91; --good:#2d7a45; --bad:#b9322a;"
+    "--warn:#966600; --neutral:#7f7663; --gold:#8a6a1f; --frame:#2b241d; --on:#ffffff; --shadow:0 1px 2px #3b2d1a0f, 0 8px 24px #3b2d1a12;"
+)
+DARK = (
+    "--bg:#0f0d0b; --glow1:#c9a75a1f; --glow2:#3f86d826; --glow3:#9a73c826; --surface:#1a1714; --raised:#221e1a; --sunk:#26211c;"
+    "--line:#2f2924; --line2:#463d34; --ink:#f1ebe1; --muted:#b2a796; --a:#6aa3ec; --b:#bb94e4; --good:#56bd75; --bad:#ef665a;"
+    "--warn:#e2b24a; --neutral:#857b6c; --gold:#d6b464; --frame:#060504; --on:#0f0d0b; --shadow:0 1px 2px #0006, 0 10px 30px #0008;"
+)
 
-CSS = f"""
+CSS = (
+    f"""
 /* VOICE everyday-work: a live view of simulated Magic games
    IDEA a modern deckbuilding app: tiles like a binder, live games as foil cards on the table
    PICTURE the scoreboard tile, seat A against seat B, with progress as a mana-coloured ring
@@ -28,7 +34,8 @@ CSS = f"""
 :root {{ color-scheme:light; {LIGHT} }}
 @media (prefers-color-scheme: dark) {{ :root:not([data-theme=light]) {{ color-scheme:dark; {DARK} }} }}
 :root[data-theme=dark] {{ color-scheme:dark; {DARK} }}
-""" + """
+"""
+    + """
 * { box-sizing:border-box; min-width:0; }
 body { margin:0; color:var(--ink); font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; -webkit-font-smoothing:antialiased;
   overflow-x:clip; background:var(--bg); background-image:radial-gradient(60vw 40vw at 0% 0%, var(--glow2), transparent 70%),
@@ -173,18 +180,23 @@ th, td { text-align:left; padding:9px 20px; border-top:1px solid var(--line); wh
   .brand span { display:none; } .bar9 { grid-template-columns:repeat(5, minmax(0,1fr)); } .hand { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
   .list li { grid-template-columns:max-content minmax(0,1fr); } .list li .d { display:none; } dialog { padding:16px; border-radius:20px; } }
 """
+)
 
 PIPS = '<span class="pips" aria-hidden="true"><i class="pip pW"></i><i class="pip pU"></i><i class="pip pB"></i><i class="pip pR"></i><i class="pip pG"></i></span>'
 
 
 def top(active, live):
-    nav = "".join(f'<a href="#"{" class=on" if k == active else ""}>{t}</a>' for k, t in (("runs", "Runs"), ("status", "Status")))
+    nav = "".join(
+        f'<a href="#"{" class=on" if k == active else ""}>{t}</a>' for k, t in (("runs", "Runs"), ("status", "Status"))
+    )
     right = '<span class="live"><i></i>Live</span>' if live else '<span class="live">Updated 12:04</span>'
     return f'<header class="top"><div class="wrap"><a class="brand" href="#">{PIPS}<span>brewbot</span></a><nav class="seg">{nav}</nav>{right}</div></header>'
 
 
-DIALOG = ('<dialog id="zoom" aria-labelledby="zt"><div class="t"><h2 id="zt"></h2><span class="key" id="zk"></span>'
-          '<button class="close" aria-label="Close">✕</button></div><div class="big" id="zb"></div></dialog>')
+DIALOG = (
+    '<dialog id="zoom" aria-labelledby="zt"><div class="t"><h2 id="zt"></h2><span class="key" id="zk"></span>'
+    '<button class="close" aria-label="Close">✕</button></div><div class="big" id="zb"></div></dialog>'
+)
 
 # Chart drawers take (element, width, height, big). Small tiles get fewer labels; the dialog gets them all.
 JS = r"""
@@ -269,22 +281,32 @@ dlg?.addEventListener('close', () => { zro?.disconnect(); zro = null; });
 
 def chart_tile(name, title, plot, cls="", key="", tall=False, draw=True):
     attr = f'data-draw="{name}"' if draw else ""
-    return (f'<figure class="tile chart {cls}" tabindex="0" role="button" aria-label="{esc(title)}, open larger" data-title="{esc(title)}" style="margin:0">'
-            f'<div class="t"><h2>{esc(title)}</h2>{f"<span class=key>{key}</span>" if key else ""}<span class="zoom" aria-hidden="true">⤢</span></div>'
-            f'<div class="plot{" tall" if tall else ""}" {attr}>{plot}</div></figure>')
+    return (
+        f'<figure class="tile chart {cls}" tabindex="0" role="button" aria-label="{esc(title)}, open larger" data-title="{esc(title)}" style="margin:0">'
+        f'<div class="t"><h2>{esc(title)}</h2>{f"<span class=key>{key}</span>" if key else ""}<span class="zoom" aria-hidden="true">⤢</span></div>'
+        f'<div class="plot{" tall" if tall else ""}" {attr}>{plot}</div></figure>'
+    )
 
 
 def ring(parts, size=150, stroke=14):
     import math
+
     r = (size - stroke) / 2
     c = 2 * math.pi * r
     tot = sum(v for _, v in parts)
-    out, off = [f'<svg viewBox="0 0 {size} {size}" aria-hidden="true"><circle cx="{size/2}" cy="{size/2}" r="{r}" fill="none" stroke="var(--sunk)" stroke-width="{stroke}"/>'], 0
+    out, off = (
+        [
+            f'<svg viewBox="0 0 {size} {size}" aria-hidden="true"><circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="var(--sunk)" stroke-width="{stroke}"/>'
+        ],
+        0,
+    )
     for col, v in parts:
         if v:
             ln = v / tot * c
-            out.append(f'<circle cx="{size/2}" cy="{size/2}" r="{r}" fill="none" stroke="{col}" stroke-width="{stroke}" stroke-linecap="butt" '
-                       f'stroke-dasharray="{max(.1, ln - 1.5):.2f} {c:.2f}" stroke-dashoffset="{-off:.2f}"/>')
+            out.append(
+                f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{col}" stroke-width="{stroke}" stroke-linecap="butt" '
+                f'stroke-dasharray="{max(0.1, ln - 1.5):.2f} {c:.2f}" stroke-dashoffset="{-off:.2f}"/>'
+            )
             off += ln
     return "".join(out) + "</svg>"
 
@@ -296,86 +318,173 @@ def batch():
     bk = [0] * (int(D.ELAPSED // 30) + 1)
     for g in order:
         bk[min(len(bk) - 1, int(g["t_end"] // 30))] += 1
-    payload = {"total": D.TOTAL, "running": C["running"], "medA": med["A"], "medB": med["B"],
-               "order": [[g["result"], g["turns"], g["game"]] for g in order], "hist": [[lo, a, b] for lo, a, b in D.HIST],
-               "rate": [[(i + 1) * 30, round(b / 30, 3)] for i, b in enumerate(bk)], "mean": round(D.RATE_ALL, 4)}
-    rg = ring([("var(--a)", C["A"]), ("var(--b)", C["B"]), ("var(--neutral)", C["timeout"] + C["draw"]), ("var(--bad)", C["crash"]),
-               ("var(--good)", C["running"]), ("transparent", C["queued"])])
-    score = (f'<div class="tile w2 h2 score"><div class="seat a"><span class="who"><i class="dot" style="background:var(--a)"></i>A</span>'
-             f'<span class="deck">{esc(D.DECK_A)}</span><span class="w">{C["A"]}</span><span class="p">{D.PCT_A:.0f}%</span></div>'
-             f'<div class="ringbox">{rg}<div class="c"><b class="num">{C["done"]}</b><span>of {D.TOTAL}</span></div></div>'
-             f'<div class="seat b"><span class="who">B<i class="dot" style="background:var(--b)"></i></span>'
-             f'<span class="deck">{esc(D.DECK_B)}</span><span class="w">{C["B"]}</span><span class="p">{D.PCT_B:.0f}%</span></div></div>')
+    payload = {
+        "total": D.TOTAL,
+        "running": C["running"],
+        "medA": med["A"],
+        "medB": med["B"],
+        "order": [[g["result"], g["turns"], g["game"]] for g in order],
+        "hist": [[lo, a, b] for lo, a, b in D.HIST],
+        "rate": [[(i + 1) * 30, round(b / 30, 3)] for i, b in enumerate(bk)],
+        "mean": round(D.RATE_ALL, 4),
+    }
+    rg = ring(
+        [
+            ("var(--a)", C["A"]),
+            ("var(--b)", C["B"]),
+            ("var(--neutral)", C["timeout"] + C["draw"]),
+            ("var(--bad)", C["crash"]),
+            ("var(--good)", C["running"]),
+            ("transparent", C["queued"]),
+        ]
+    )
+    score = (
+        f'<div class="tile w2 h2 score"><div class="seat a"><span class="who"><i class="dot" style="background:var(--a)"></i>A</span>'
+        f'<span class="deck">{esc(D.DECK_A)}</span><span class="w">{C["A"]}</span><span class="p">{D.PCT_A:.0f}%</span></div>'
+        f'<div class="ringbox">{rg}<div class="c"><b class="num">{C["done"]}</b><span>of {D.TOTAL}</span></div></div>'
+        f'<div class="seat b"><span class="who">B<i class="dot" style="background:var(--b)"></i></span>'
+        f'<span class="deck">{esc(D.DECK_B)}</span><span class="w">{C["B"]}</span><span class="p">{D.PCT_B:.0f}%</span></div></div>'
+    )
     crash = next(g for g in D.games if g["state"] == "crashed")
-    side = (f'<div class="tile" title="{D.RATE_ALL:.2f} games a second"><div class="k">Left</div><div class="v">{round(D.ETA / 60)}<small> min</small></div></div>'
-            f'<div class="tile" title="{C["timeout"]} timeout, {C["draw"]} draws"><div class="k">Running</div><div class="v">{C["running"]}<small> · {C["queued"]} queued</small></div></div>'
-            f'<div class="tile crash w2" title="{esc(crash["error"])} · {crash["file"]}, seed {crash["seed"]}"><div class="t"><span class="x" aria-hidden="true">✕</span><h2>Game {crash["game"]} crashed on turn {crash["turns"]}</h2>'
-            f'<a class="aside" href="#">Open</a></div><code>{esc(crash["error"].split()[0])}</code></div>')
+    side = (
+        f'<div class="tile" title="{D.RATE_ALL:.2f} games a second"><div class="k">Left</div><div class="v">{round(D.ETA / 60)}<small> min</small></div></div>'
+        f'<div class="tile" title="{C["timeout"]} timeout, {C["draw"]} draws"><div class="k">Running</div><div class="v">{C["running"]}<small> · {C["queued"]} queued</small></div></div>'
+        f'<div class="tile crash w2" title="{esc(crash["error"])} · {crash["file"]}, seed {crash["seed"]}"><div class="t"><span class="x" aria-hidden="true">✕</span><h2>Game {crash["game"]} crashed on turn {crash["turns"]}</h2>'
+        f'<a class="aside" href="#">Open</a></div><code>{esc(crash["error"].split()[0])}</code></div>'
+    )
     cards = "".join(
         f'<a class="card" href="#" title="seed {g["seed"]}, {g["file"]}"><div class="tb"><span>Game {g["game"]}</span><span class="turn">T{g["turn"]}</span></div>'
         f'<div class="art" data-draw="spark" data-s="{esc(json.dumps([[20, 20]] + [list(p) for p in g["series"]]))}"></div>'
         f'<div class="pt"><span class="a">{g["life"][0]}</span><small>life</small><span class="b">{g["life"][1]}</span></div></a>'
-        for g in D.games if g["state"] == "running")
+        for g in D.games
+        if g["state"] == "running"
+    )
     lib = []
     for g in D.games:
-        k = {"queued": "Q", "running": "R", "crashed": "X"}.get(g["state"]) or {"A": "A", "B": "B"}.get(g["result"], "O")
-        t = f'Game {g["game"]} ({g["file"]}): ' + ({"Q": "queued", "R": "running", "X": "crashed"}.get(k) or f'{g["result"]}, {g["turns"]} turns')
+        k = {"queued": "Q", "running": "R", "crashed": "X"}.get(g["state"]) or {"A": "A", "B": "B"}.get(
+            g["result"], "O"
+        )
+        t = f"Game {g['game']} ({g['file']}): " + (
+            {"Q": "queued", "R": "running", "X": "crashed"}.get(k) or f"{g['result']}, {g['turns']} turns"
+        )
         lib.append(f'<a class="{k}" href="#" title="{esc(t)}" aria-label="{esc(t)}"></a>')
-    key = "".join(f'<span><i style="background:{c}"></i>{t}</span>' for c, t in (("var(--a)", "A"), ("var(--b)", "B"), ("var(--neutral)", "Other"), ("var(--bad)", "Crash"), ("var(--good)", "Running")))
-    files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
+    key = "".join(
+        f'<span><i style="background:{c}"></i>{t}</span>'
+        for c, t in (
+            ("var(--a)", "A"),
+            ("var(--b)", "B"),
+            ("var(--neutral)", "Other"),
+            ("var(--bad)", "Crash"),
+            ("var(--good)", "Running"),
+        )
+    )
+    files = "".join(
+        f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>'
+        for r in D.JVM_ROWS
+    )
     leader = D.DECK_B if C["B"] > C["A"] else D.DECK_A
-    body = (top("runs", True) + '<main class="wrap">'
-            f'<div class="head"><div class="crumb"><a href="#">Runs</a> / <code>{D.RUN_ID}</code></div><h1>{esc(leader)} leads</h1><span class="chip live">Live</span></div>'
-            f'<div class="bento">{score}{side}</div>'
-            f'<div class="t" style="display:flex;align-items:center;margin:26px 0 12px"><h2>Running</h2></div><div class="hand">{cards}</div>'
-            '<div class="bento" style="margin-top:26px">'
-            + chart_tile("lead", "Lead", "", "w2", key, tall=True)
-            + chart_tile("len", "Game length", "", tall=True)
-            + chart_tile("pace", "Pace", "", tall=True)
-            + f'<div class="tile w4"><div class="t"><h2>Every game</h2><span class="key" style="margin-left:auto">{key}</span></div><div class="library">{"".join(lib)}</div></div>'
-            + f'<details class="tile w4"><summary>Event files</summary><div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>{files}</table></div></details>'
-            '</div><div style="height:56px"></div></main>' + DIALOG +
-            f'<script type="application/json" id="data">{json.dumps(payload)}</script><script>{JS}</script>')
+    body = (
+        top("runs", True) + '<main class="wrap">'
+        f'<div class="head"><div class="crumb"><a href="#">Runs</a> / <code>{D.RUN_ID}</code></div><h1>{esc(leader)} leads</h1><span class="chip live">Live</span></div>'
+        f'<div class="bento">{score}{side}</div>'
+        f'<div class="t" style="display:flex;align-items:center;margin:26px 0 12px"><h2>Running</h2></div><div class="hand">{cards}</div>'
+        '<div class="bento" style="margin-top:26px">'
+        + chart_tile("lead", "Lead", "", "w2", key, tall=True)
+        + chart_tile("len", "Game length", "", tall=True)
+        + chart_tile("pace", "Pace", "", tall=True)
+        + f'<div class="tile w4"><div class="t"><h2>Every game</h2><span class="key" style="margin-left:auto">{key}</span></div><div class="library">{"".join(lib)}</div></div>'
+        + f'<details class="tile w4"><summary>Event files</summary><div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>{files}</table></div></details>'
+        '</div><div style="height:56px"></div></main>'
+        + DIALOG
+        + f'<script type="application/json" id="data">{json.dumps(payload)}</script><script>{JS}</script>'
+    )
     return doc(f"{D.RUN_ID} · batch", CSS, banner("round 1e", LABEL, FILES, FILES[1][1]) + body)
 
 
-SHORT = {"AC-1": "Mockups", "AC-2": "Match mockups", "AC-3": "Routes", "AC-4": "Nothing external", "AC-5": "Contrast",
-         "AC-6": "Mockup route", "AC-7": "Tests", "AC-8": "AGENTS.md", "AC-9": "Protected files"}
+SHORT = {
+    "AC-1": "Mockups",
+    "AC-2": "Match mockups",
+    "AC-3": "Routes",
+    "AC-4": "Nothing external",
+    "AC-5": "Contrast",
+    "AC-6": "Mockup route",
+    "AC-7": "Tests",
+    "AC-8": "AGENTS.md",
+    "AC-9": "Protected files",
+}
 
 
 def status():
     K = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
     n = {k: sum(1 for a in D.ACS if a[2] == k) for k in ("PASS", "FAIL", "NOT RUN", None)}
-    bar = "".join(f'<a class="{K[s][0]}" href="#" title="{i} {SHORT[i]}: {esc(t)} ({(s + ", " + w) if s else "no entry yet"})"><i aria-hidden="true">{K[s][1]}</i>{i[3:]}</a>' for i, t, s, w in D.ACS)
-    card = (f'<div class="tile w2 h2" style="padding:0;background:none;box-shadow:none"><div class="taskcard" style="height:100%">'
-            f'<div class="tb" title="{esc(D.TASK["goal"])}"><span>UI polish</span>{PIPS}</div>'
-            f'<div class="body"><div class="k">Acceptance criteria</div><div class="bar9">{bar}</div></div>'
-            f'<div class="ptl"><span class="k">standard · in progress</span><b class="num">{n["PASS"]}/9</b></div></div></div>')
+    bar = "".join(
+        f'<a class="{K[s][0]}" href="#" title="{i} {SHORT[i]}: {esc(t)} ({(s + ", " + w) if s else "no entry yet"})"><i aria-hidden="true">{K[s][1]}</i>{i[3:]}</a>'
+        for i, t, s, w in D.ACS
+    )
+    card = (
+        f'<div class="tile w2 h2" style="padding:0;background:none;box-shadow:none"><div class="taskcard" style="height:100%">'
+        f'<div class="tb" title="{esc(D.TASK["goal"])}"><span>UI polish</span>{PIPS}</div>'
+        f'<div class="body"><div class="k">Acceptance criteria</div><div class="bar9">{bar}</div></div>'
+        f'<div class="ptl"><span class="k">standard · in progress</span><b class="num">{n["PASS"]}/9</b></div></div></div>'
+    )
+
     def fact(cls, sym, k, v, t=""):
         return f'<div class="tile fact"{f" title={chr(34)}{t}{chr(34)}" if t else ""}><span class="orb {cls}" aria-hidden="true">{sym}</span><div><div class="k">{k}</div><div class="v">{v}</div></div></div>'
-    facts = (fact("good", "✓", "Determinism", "Pass", "10 of 10 seeds identical") + fact("good", "✓", "Build", "Ready", "jar and 4 Forge modules")
-             + fact("none", "–", "Review", "None") + fact("warn", "!", "Uncommitted", "3"))
+
+    facts = (
+        fact("good", "✓", "Determinism", "Pass", "10 of 10 seeds identical")
+        + fact("good", "✓", "Build", "Ready", "jar and 4 Forge modules")
+        + fact("none", "–", "Review", "None")
+        + fact("warn", "!", "Uncommitted", "3")
+    )
     xm = 1.4
+
     def pos(v):
         return f"{v / xm * 100:.1f}%"
-    tp = "".join(f'<span>{lab}</span><div class="track" title="first 10 games {a}, after {b} games/s"><span class="s" style="left:{pos(a)};width:calc({pos(b)} - {pos(a)})"></span>'
-                 f'<span class="p lo" style="left:{pos(a)}"></span><span class="p hi" style="left:{pos(b)}"></span></div><span class="val">{b:.2f}</span>'
-                 for lab, a, b in (("1 thread", 0.385, 1.006), ("4 threads", 0.416, 1.263)))
+
+    tp = "".join(
+        f'<span>{lab}</span><div class="track" title="first 10 games {a}, after {b} games/s"><span class="s" style="left:{pos(a)};width:calc({pos(b)} - {pos(a)})"></span>'
+        f'<span class="p lo" style="left:{pos(a)}"></span><span class="p hi" style="left:{pos(b)}"></span></div><span class="val">{b:.2f}</span>'
+        for lab, a, b in (("1 thread", 0.385, 1.006), ("4 threads", 0.416, 1.263))
+    )
     tp = f'<div class="rows">{tp}</div>'
-    cl = "".join(f'<span>{lab.split(" · ")[1]}</span><div class="track" title="median {m}, p90 {p}, max {x} ms"><span class="s" style="left:{m / 60 * 100:.1f}%;width:{(p - m) / 60 * 100:.1f}%"></span>'
-                 f'<span class="p hi" style="left:{m / 60 * 100:.1f}%"></span><span class="p lo" style="left:{p / 60 * 100:.1f}%"></span></div><span class="val">{m:g} ms</span>'
-                 for lab, m, mean, p, x in D.CLONE)
+    cl = "".join(
+        f'<span>{lab.split(" · ")[1]}</span><div class="track" title="median {m}, p90 {p}, max {x} ms"><span class="s" style="left:{m / 60 * 100:.1f}%;width:{(p - m) / 60 * 100:.1f}%"></span>'
+        f'<span class="p hi" style="left:{m / 60 * 100:.1f}%"></span><span class="p lo" style="left:{p / 60 * 100:.1f}%"></span></div><span class="val">{m:g} ms</span>'
+        for lab, m, mean, p, x in D.CLONE
+    )
     cl = f'<div class="rows">{cl}</div>'
     ringi = "background:var(--surface);box-shadow:inset 0 0 0 2px var(--a);border-radius:50%"
-    com = "".join(f'<li><code>{h}</code><span>{esc(s)}</span><span class="d">{d[5:]}</span></li>' for h, d, s in D.COMMITS[:5])
-    dec = "".join(f'<li><code>{i}</code><span>{esc(t)}</span><span class="d ok">✓</span></li>' for i, t, s in D.DECISIONS)
-    body = (top("status", False) + '<main class="wrap">'
-            '<div class="head"><div class="crumb"><code>ui-polish</code></div><h1>Project status</h1></div>'
-            f'<div class="bento">{card}{facts}</div><div class="bento" style="margin-top:14px">'
-            + chart_tile("tp", "Throughput", tp, "w2", f'<span><i style="{ringi}"></i>First 10</span><span><i style="background:var(--a);border-radius:50%"></i>After</span>', draw=False)
-            + chart_tile("cl", "Clone time", cl, "w2", f'<span><i style="background:var(--a);border-radius:50%"></i>Median</span><span><i style="{ringi}"></i>p90</span>', draw=False)
-            + f'<div class="tile w2"><div class="t"><h2>Commits</h2></div><ul class="list">{com}</ul></div>'
-            + f'<div class="tile w2"><div class="t"><h2>Decisions</h2></div><ul class="list">{dec}</ul></div>'
-            '</div><div style="height:56px"></div></main>' + DIALOG +
-            f'<script type="application/json" id="data">{{}}</script><script>{JS}</script>')
+    com = "".join(
+        f'<li><code>{h}</code><span>{esc(s)}</span><span class="d">{d[5:]}</span></li>' for h, d, s in D.COMMITS[:5]
+    )
+    dec = "".join(
+        f'<li><code>{i}</code><span>{esc(t)}</span><span class="d ok">✓</span></li>' for i, t, s in D.DECISIONS
+    )
+    body = (
+        top("status", False) + '<main class="wrap">'
+        '<div class="head"><div class="crumb"><code>ui-polish</code></div><h1>Project status</h1></div>'
+        f'<div class="bento">{card}{facts}</div><div class="bento" style="margin-top:14px">'
+        + chart_tile(
+            "tp",
+            "Throughput",
+            tp,
+            "w2",
+            f'<span><i style="{ringi}"></i>First 10</span><span><i style="background:var(--a);border-radius:50%"></i>After</span>',
+            draw=False,
+        )
+        + chart_tile(
+            "cl",
+            "Clone time",
+            cl,
+            "w2",
+            f'<span><i style="background:var(--a);border-radius:50%"></i>Median</span><span><i style="{ringi}"></i>p90</span>',
+            draw=False,
+        )
+        + f'<div class="tile w2"><div class="t"><h2>Commits</h2></div><ul class="list">{com}</ul></div>'
+        + f'<div class="tile w2"><div class="t"><h2>Decisions</h2></div><ul class="list">{dec}</ul></div>'
+        '</div><div style="height:56px"></div></main>'
+        + DIALOG
+        + f'<script type="application/json" id="data">{{}}</script><script>{JS}</script>'
+    )
     return doc("brewbot status", CSS, banner("round 1e", LABEL, FILES, FILES[0][1]) + body)

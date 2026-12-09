@@ -32,7 +32,6 @@ import subprocess
 import sys
 import time
 import traceback
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -50,12 +49,19 @@ NAME_RE = re.compile(r"^(?!\.\.?$)[A-Za-z0-9._-]{1,200}$")
 TAIL_CHUNK = 4 * 1024 * 1024
 # Mockup files: no leading dot (hidden files), no path separator, and one of these extensions.
 MOCKUP_RE = re.compile(r"^(?!\.)[A-Za-z0-9._-]{1,200}$")
-MOCKUP_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
-                ".png": "image/png", ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+MOCKUP_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".md": "text/plain; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+}
 LIVE_SECONDS = 120
 
 
 # ------------------------------------------------------------------ address selection
+
 
 def tailscale_ipv4() -> str | None:
     try:
@@ -87,6 +93,7 @@ def choose_host(requested: str | None, lookup=tailscale_ipv4) -> tuple[str, str]
 
 
 # ------------------------------------------------------------------ runs
+
 
 def run_kind(run_dir: Path) -> str:
     return "determinism" if run_dir.name.startswith("determinism-") else "batch"
@@ -123,8 +130,16 @@ def list_runs(runs: Path) -> list[dict]:
             state = "live" if now - mtime < LIVE_SECONDS else "stopped"
         else:
             state = "done"
-        out.append({"id": d.name, "kind": run_kind(d), "files": len(files), "state": state, "mtime": mtime,
-                    "bytes": sum(f.stat().st_size for f in files)})
+        out.append(
+            {
+                "id": d.name,
+                "kind": run_kind(d),
+                "files": len(files),
+                "state": state,
+                "mtime": mtime,
+                "bytes": sum(f.stat().st_size for f in files),
+            }
+        )
     out.sort(key=lambda r: r["mtime"], reverse=True)
     return out
 
@@ -653,12 +668,17 @@ EXTRA_CSS = """
 }
 """
 
-RUNS_EMPTY = ('<section class="hero">' + ui.back("No runs yet", bid="runs-back") +
-              '<div class="head"><h1>No runs yet</h1><p class="note">Runs appear here by themselves as soon as a batch or a determinism check '
-              'starts writing events.</p><div class="cmd"><div>A batch with events<pre>java -jar engine-spike/target/engine-spike.jar … --events runs/&lt;name&gt;</pre></div>'
-              '<div>The determinism check<pre>scripts/determinism-check.sh</pre></div></div></div><div class="rest"></div></section>')
-WR_KEY = ('<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span>'
-          '<span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>')
+RUNS_EMPTY = (
+    '<section class="hero">'
+    + ui.back("No runs yet", bid="runs-back")
+    + '<div class="head"><h1>No runs yet</h1><p class="note">Runs appear here by themselves as soon as a batch or a determinism check '
+    'starts writing events.</p><div class="cmd"><div>A batch with events<pre>java -jar engine-spike/target/engine-spike.jar … --events runs/&lt;name&gt;</pre></div>'
+    '<div>The determinism check<pre>scripts/determinism-check.sh</pre></div></div></div><div class="rest"></div></section>'
+)
+WR_KEY = (
+    '<span><i style="background:var(--ink);height:3px"></i>A share of decisive games</span>'
+    '<span><i style="background:color-mix(in srgb, var(--ink) 14%, transparent)"></i>95% range</span>'
+)
 
 
 def view_page(title: str, view: str, body_html: str, **data: str) -> str:
@@ -671,51 +691,73 @@ def crumb(*parts: str) -> str:
 
 
 def runs_body() -> str:
-    return (f'<div id="runs-empty" hidden>{RUNS_EMPTY}</div><div id="runs-list"><div class="pagehead"><h1>Runs</h1>'
-            '<div class="sub" id="runsub">Loading…</div></div><div id="live"></div>'
-            '<div class="sh" style="margin-top:40px"><h2>All runs</h2><span class="aside">newest first</span></div><ul class="runs" id="runs"></ul></div>')
+    return (
+        f'<div id="runs-empty" hidden>{RUNS_EMPTY}</div><div id="runs-list"><div class="pagehead"><h1>Runs</h1>'
+        '<div class="sub" id="runsub">Loading…</div></div><div id="live"></div>'
+        '<div class="sh" style="margin-top:40px"><h2>All runs</h2><span class="aside">newest first</span></div><ul class="runs" id="runs"></ul></div>'
+    )
 
 
 def batch_body(name: str) -> str:
     card = ui.card(cost=ui.SEATS, art_title="Win rate", art_key=WR_KEY, tog=ui.TOGGLE, hidden=True)
-    return ('<section class="hero">' + ui.back("No events yet") + card +
-            f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first events</h1><div class="sub" id="sub"></div>'
-            '<p class="note" id="note">The JVMs load Forge\'s card database first (about 12 s). The card turns over when the first game starts.</p>'
-            '<div class="figs" id="figs"></div></div>'
-            '<div class="rest"><div id="inplay"></div><div class="plates" id="plates" hidden>'
-            + ui.plate("Game length", key="<span>turns</span>", pid="len") + ui.plate("Pace", key="<span>games/s</span>", pid="pace") + '</div></div></section>'
-            f'<section id="workers-s" hidden><div class="sh"><h2>Games by worker</h2><span class="key aside" id="libkey"></span></div><div class="workers" id="workers"></div></section>')
+    return (
+        '<section class="hero">'
+        + ui.back("No events yet")
+        + card
+        + f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first events</h1><div class="sub" id="sub"></div>'
+        '<p class="note" id="note">The JVMs load Forge\'s card database first (about 12 s). The card turns over when the first game starts.</p>'
+        '<div class="figs" id="figs"></div></div>'
+        '<div class="rest"><div id="inplay"></div><div class="plates" id="plates" hidden>'
+        + ui.plate("Game length", key="<span>turns</span>", pid="len")
+        + ui.plate("Pace", key="<span>games/s</span>", pid="pace")
+        + "</div></div></section>"
+        '<section id="workers-s" hidden><div class="sh"><h2>Games by worker</h2><span class="key aside" id="libkey"></span></div><div class="workers" id="workers"></div></section>'
+    )
 
 
 def determinism_body(name: str) -> str:
-    card = ui.card("Determinism check", '<span class="cost"><i class="pip pU"></i><i class="pip pU"></i></span>', art_title="Event streams by seed", hidden=True)
-    return ('<section class="hero">' + ui.back("No events yet") + card +
-            f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first seed</h1>'
-            '<div class="sub"><span>Each seed is played in two separate JVMs and their per-turn event streams are compared, timings excluded.</span></div>'
-            '<p class="note" id="note">The first JVM is starting.</p></div><div class="rest"><div class="facts" id="facts"></div></div></section>'
-            '<section><div class="sh"><h2>Seed pairs</h2><span class="aside">first JVM, second JVM</span></div><ul class="pairs" id="pairs"></ul></section>'
-            '<details class="files"><summary>Script output <span class="aside" style="margin-left:8px;font-weight:500;color:var(--muted)">determinism.log</span></summary>'
-            '<pre id="log">(no output yet)</pre></details>')
+    card = ui.card(
+        "Determinism check",
+        '<span class="cost"><i class="pip pU"></i><i class="pip pU"></i></span>',
+        art_title="Event streams by seed",
+        hidden=True,
+    )
+    return (
+        '<section class="hero">'
+        + ui.back("No events yet")
+        + card
+        + f'<div class="head">{crumb(f"<code>{esc(name)}</code>")}<h1 id="h1">Waiting for the first seed</h1>'
+        '<div class="sub"><span>Each seed is played in two separate JVMs and their per-turn event streams are compared, timings excluded.</span></div>'
+        '<p class="note" id="note">The first JVM is starting.</p></div><div class="rest"><div class="facts" id="facts"></div></div></section>'
+        '<section><div class="sh"><h2>Seed pairs</h2><span class="aside">first JVM, second JVM</span></div><ul class="pairs" id="pairs"></ul></section>'
+        '<details class="files"><summary>Script output <span class="aside" style="margin-left:8px;font-weight:500;color:var(--muted)">determinism.log</span></summary>'
+        '<pre id="log">(no output yet)</pre></details>'
+    )
 
 
 def game_body(name: str, f: str, g: str) -> str:
     card = ui.card(cost=ui.SEATS, art_title="Life totals by turn", hidden=True)
-    return ('<section class="hero">' + ui.back("The game has not started") + card +
-            f'<div class="head">{crumb(f"<a href={chr(34)}/run/{esc(name)}{chr(34)}>{esc(name)}</a>", esc(f), f"game {esc(g)}")}'
-            f'<h1 id="h1">Game {esc(g)}</h1><div class="sub" id="sub"></div><p class="note" id="note">Waiting for the game to start.</p></div>'
-            '<div class="rest"><div class="seats" id="seats"></div></div></section>'
-            '<section id="replay-s" hidden><div class="sh"><h2>Replay</h2><span class="aside">board after each turn, rebuilt from the log · ← → to step</span></div>'
-            '<div class="replay" id="replay"><div class="ctl"><div class="btns" role="group" aria-label="Replay">'
-            '<button data-go="first" aria-label="First turn">⏮</button><button data-go="-1" aria-label="Previous turn">‹</button>'
-            '<button data-go="play" id="rp-play" class="pl" aria-label="Play from here">▶</button>'
-            '<button data-go="1" aria-label="Next turn">›</button><button data-go="last" aria-label="Last turn">⏭</button></div>'
-            '<div class="now" id="rp-now" aria-live="polite"></div><button class="lg" data-go="log">Log lines ↓</button></div>'
-            '<div class="plot tl" id="rp-tl"></div><div class="board" id="rp-board"></div></div></section>'
-            '<section><div class="sh"><h2>Turns</h2><span class="small muted" id="logkey"></span><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
-            '<div class="turnlist nophase" id="turns"></div></section>')
+    return (
+        '<section class="hero">'
+        + ui.back("The game has not started")
+        + card
+        + f'<div class="head">{crumb(f"<a href={chr(34)}/run/{esc(name)}{chr(34)}>{esc(name)}</a>", esc(f), f"game {esc(g)}")}'
+        f'<h1 id="h1">Game {esc(g)}</h1><div class="sub" id="sub"></div><p class="note" id="note">Waiting for the game to start.</p></div>'
+        '<div class="rest"><div class="seats" id="seats"></div></div></section>'
+        '<section id="replay-s" hidden><div class="sh"><h2>Replay</h2><span class="aside">board after each turn, rebuilt from the log · ← → to step</span></div>'
+        '<div class="replay" id="replay"><div class="ctl"><div class="btns" role="group" aria-label="Replay">'
+        '<button data-go="first" aria-label="First turn">⏮</button><button data-go="-1" aria-label="Previous turn">‹</button>'
+        '<button data-go="play" id="rp-play" class="pl" aria-label="Play from here">▶</button>'
+        '<button data-go="1" aria-label="Next turn">›</button><button data-go="last" aria-label="Last turn">⏭</button></div>'
+        '<div class="now" id="rp-now" aria-live="polite"></div><button class="lg" data-go="log">Log lines ↓</button></div>'
+        '<div class="plot tl" id="rp-tl"></div><div class="board" id="rp-board"></div></div></section>'
+        '<section><div class="sh"><h2>Turns</h2><span class="small muted" id="logkey"></span><label class="switch aside"><input type="checkbox" id="hidephase" checked> Hide phase lines</label></div>'
+        '<div class="turnlist nophase" id="turns"></div></section>'
+    )
 
 
 # ------------------------------------------------------------------ HTTP
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "brewbot-serve"
@@ -731,8 +773,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy",
-                         "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:",
+        )
         for k, v in (headers or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -746,8 +790,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send(status, json.dumps(obj).encode("utf-8"), "application/json")
 
     def not_found(self, what: str = "not found"):
-        self.html(ui.page("not found", f'<div class="pagehead"><h1>Not found</h1><div class="sub"><span>{esc(what)}</span></div>'
-                             '<p class="note"><a href="/">← Runs</a></p></div>'), 404)
+        self.html(
+            ui.page(
+                "not found",
+                f'<div class="pagehead"><h1>Not found</h1><div class="sub"><span>{esc(what)}</span></div>'
+                '<p class="note"><a href="/">← Runs</a></p></div>',
+            ),
+            404,
+        )
 
     def mockup_file(self, name: str) -> Path | None:
         """A regular file directly inside docs/mockups/ (not a symlink, not hidden), else None."""
@@ -769,12 +819,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.not_found("no such mockup")
             return self.send(200, p.read_bytes(), MOCKUP_TYPES[p.suffix.lower()])
         base = self.root / "docs" / "mockups"
-        names = sorted(p.name for p in base.iterdir() if self.mockup_file(p.name) and p.suffix == ".html") \
-            if base.is_dir() else []
+        names = (
+            sorted(p.name for p in base.iterdir() if self.mockup_file(p.name) and p.suffix == ".html")
+            if base.is_dir()
+            else []
+        )
         items = "".join(f'<li><a href="/mockups/{esc(n)}">{esc(n)}</a></li>' for n in names)
-        return self.html(ui.page("brewbot mockups",
-            '<div class="pagehead"><h1>Mockups</h1><div class="sub"><span>Static design mockups with sample data, from docs/mockups/.</span></div></div>'
-            + (f'<ul class="list mockups">{items}</ul>' if items else '<p class="empty">No mockups in docs/mockups/.</p>')))
+        return self.html(
+            ui.page(
+                "brewbot mockups",
+                '<div class="pagehead"><h1>Mockups</h1><div class="sub"><span>Static design mockups with sample data, from docs/mockups/.</span></div></div>'
+                + (
+                    f'<ul class="list mockups">{items}</ul>'
+                    if items
+                    else '<p class="empty">No mockups in docs/mockups/.</p>'
+                ),
+            )
+        )
 
     def run_dir(self, name: str) -> Path | None:
         if not NAME_RE.match(name):
@@ -793,7 +854,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:  # noqa: BLE001 - report, keep serving
             traceback.print_exc()
             try:
-                self.html(ui.page("error", '<div class="pagehead"><h1>Internal error</h1><div class="sub"><span>See the server\'s output.</span></div></div>'), 500)
+                self.html(
+                    ui.page(
+                        "error",
+                        '<div class="pagehead"><h1>Internal error</h1><div class="sub"><span>See the server\'s output.</span></div></div>',
+                    ),
+                    500,
+                )
             except OSError:
                 pass
 
@@ -813,8 +880,13 @@ class Handler(BaseHTTPRequestHandler):
             d = self.run_dir(q.get("run", ""))
             if d is None:
                 return self.json({"error": "no such run"}, 404)
-            return self.json({"kind": run_kind(d), "files": [p.name for p in runevents.run_files(d)],
-                              "has_log": (d / "determinism.log").is_file()})
+            return self.json(
+                {
+                    "kind": run_kind(d),
+                    "files": [p.name for p in runevents.run_files(d)],
+                    "has_log": (d / "determinism.log").is_file(),
+                }
+            )
         if parts == ["api", "tail"]:
             return self.tail(q)
         if len(parts) >= 2 and parts[0] == "run":
@@ -823,13 +895,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.not_found("no such run")
             if len(parts) == 2:
                 if run_kind(d) == "determinism":
-                    return self.html(view_page(f"{d.name} · determinism", "determinism", determinism_body(d.name), run=d.name))
+                    return self.html(
+                        view_page(f"{d.name} · determinism", "determinism", determinism_body(d.name), run=d.name)
+                    )
                 return self.html(view_page(f"{d.name} · batch", "batch", batch_body(d.name), run=d.name))
             if len(parts) == 3 and parts[2] == "game":
                 f, g = q.get("file", ""), q.get("game", "")
                 if not NAME_RE.match(f) or not f.endswith(".jsonl") or not (d / f).is_file() or not g.isdigit():
                     return self.not_found("no such game")
-                return self.html(view_page(f"game {g} · {d.name}", "game", game_body(d.name, f, g), run=d.name, file=f, game=g))
+                return self.html(
+                    view_page(f"game {g} · {d.name}", "game", game_body(d.name, f, g), run=d.name, file=f, game=g)
+                )
         return self.not_found()
 
     def tail(self, q: dict):
@@ -852,8 +928,12 @@ class Handler(BaseHTTPRequestHandler):
             data = f.read(TAIL_CHUNK)
         end = data.rfind(b"\n") + 1  # only complete lines; a partial last line is sent on a later request
         more = offset + len(data) < size and end > 0
-        self.send(200, data[:end], "text/plain; charset=utf-8",
-                  {"X-Next-Offset": str(offset + end), "X-More": "1" if more else "0"})
+        self.send(
+            200,
+            data[:end],
+            "text/plain; charset=utf-8",
+            {"X-Next-Offset": str(offset + end), "X-More": "1" if more else "0"},
+        )
 
 
 class Server(ThreadingHTTPServer):

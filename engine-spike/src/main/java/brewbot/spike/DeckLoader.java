@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package brewbot.spike;
 
-import java.io.File;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import forge.StaticData;
 import forge.deck.CardPool;
 import forge.deck.Deck;
@@ -15,14 +8,22 @@ import forge.deck.DeckSection;
 import forge.deck.io.DeckSerializer;
 import forge.util.FileSection;
 import forge.util.FileUtil;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /** Loads a Forge {@code .dck} file and rejects it if any card name is unknown to the loaded card database. */
 final class DeckLoader {
-    private DeckLoader() { }
+    private DeckLoader() {}
 
     /** Thrown when a deck file cannot be used; the message lists every problem found. */
     static final class DeckException extends Exception {
-        DeckException(String message) { super(message); }
+        DeckException(String message) {
+            super(message);
+        }
     }
 
     static Deck load(File file) throws DeckException {
@@ -34,7 +35,8 @@ final class DeckLoader {
         // Forge's own parser drops lines it cannot resolve, so check every card line ourselves first.
         Set<String> unknown = new LinkedHashSet<>();
         for (Map.Entry<String, List<String>> e : sections.entrySet()) {
-            if ("metadata".equalsIgnoreCase(e.getKey()) || e.getKey().toLowerCase().startsWith("tags")) {
+            if ("metadata".equalsIgnoreCase(e.getKey())
+                    || e.getKey().toLowerCase().startsWith("tags")) {
                 continue;
             }
             for (String line : e.getValue()) {

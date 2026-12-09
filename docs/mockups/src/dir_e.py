@@ -1,18 +1,23 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Direction E: "Match report" — a broadcast scoreboard and editorial sections instead of a grid of boxes."""
+
 from common import esc, themed_on, banner, doc, rate_chart, hist_chart, spark
 import data as D
 
 LABEL = 'Direction E — "Match report"'
 FILES = [("/status", "r1b-e-report-status.html"), ("batch view (live)", "r1b-e-report-batch.html")]
 
-CSS = themed_on(("good", "bad", "warn"),
-    "--bg:#f6f4ef; --card:#ffffff; --sunk:#ece9e1; --line:#dcd7cc; --line2:#c2bba9; --fg:#191714; --muted:#5c574d;"
-    "--a:#1f5fa8; --b:#6d4a91; --a-deep:#18487f; --b-deep:#54366f; --ink:#1d1a16;"
-    "--good:#2d7a45; --good-fg:#236338; --bad:#b9322a; --bad-fg:#a1281f; --warn:#a87200; --warn-fg:#7a5600; --other:#857b68; --gold:#7e621c; --accent:#1f5fa8;",
-    "--bg:#101215; --card:#171a1e; --sunk:#20242a; --line:#2a2f36; --line2:#3e454e; --fg:#eceef0; --muted:#a7adb5;"
-    "--a:#5c9be6; --b:#b48be0; --a-deep:#18487f; --b-deep:#54366f; --ink:#06070a;"
-    "--good:#4fb56e; --good-fg:#72cf8e; --bad:#ec5f52; --bad-fg:#ff8a7e; --warn:#e2b24a; --warn-fg:#e8bd5c; --other:#6f7680; --gold:#d0ad5c; --accent:#7fb0ee;") + """
+CSS = (
+    themed_on(
+        ("good", "bad", "warn"),
+        "--bg:#f6f4ef; --card:#ffffff; --sunk:#ece9e1; --line:#dcd7cc; --line2:#c2bba9; --fg:#191714; --muted:#5c574d;"
+        "--a:#1f5fa8; --b:#6d4a91; --a-deep:#18487f; --b-deep:#54366f; --ink:#1d1a16;"
+        "--good:#2d7a45; --good-fg:#236338; --bad:#b9322a; --bad-fg:#a1281f; --warn:#a87200; --warn-fg:#7a5600; --other:#857b68; --gold:#7e621c; --accent:#1f5fa8;",
+        "--bg:#101215; --card:#171a1e; --sunk:#20242a; --line:#2a2f36; --line2:#3e454e; --fg:#eceef0; --muted:#a7adb5;"
+        "--a:#5c9be6; --b:#b48be0; --a-deep:#18487f; --b-deep:#54366f; --ink:#06070a;"
+        "--good:#4fb56e; --good-fg:#72cf8e; --bad:#ec5f52; --bad-fg:#ff8a7e; --warn:#e2b24a; --warn-fg:#e8bd5c; --other:#6f7680; --gold:#d0ad5c; --accent:#7fb0ee;",
+    )
+    + """
 * { box-sizing:border-box; }
 body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; background:var(--bg); color:var(--fg); -webkit-font-smoothing:antialiased; }
 a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
@@ -114,6 +119,7 @@ table { width:100%; border-collapse:collapse; font-size:14px; } td, th { text-al
   .acgrid { grid-template-columns:repeat(5, 1fr); } .aclist li { grid-template-columns:48px 1fr; } .aclist li .who { grid-column:2; } .hb { grid-template-columns:1fr; gap:4px; }
   .log li { grid-template-columns:70px 1fr; } .log li .d { display:none; } }
 """
+)
 
 
 def momentum(w=1000, h=190):
@@ -125,22 +131,37 @@ def momentum(w=1000, h=190):
         pts.append((i, y))
     L, R, T, B = 30, 8, 12, 24
     lim = max(6, max(abs(v) for _, v in pts) + 2)
+
     def sx(i):
         return L + i / D.TOTAL * (w - L - R)
+
     def sy(v):
         return T + (lim - v) / (2 * lim) * (h - T - B)
+
     path = " L".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in pts)
-    out = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="lead in wins over the run, in finishing order">'
-           f'<defs><clipPath id="up"><rect x="0" y="0" width="{w}" height="{sy(0):.1f}"/></clipPath>'
-           f'<clipPath id="dn"><rect x="0" y="{sy(0):.1f}" width="{w}" height="{h}"/></clipPath></defs>']
+    out = [
+        f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="lead in wins over the run, in finishing order">'
+        f'<defs><clipPath id="up"><rect x="0" y="0" width="{w}" height="{sy(0):.1f}"/></clipPath>'
+        f'<clipPath id="dn"><rect x="0" y="{sy(0):.1f}" width="{w}" height="{h}"/></clipPath></defs>'
+    ]
     for v in (lim // 2 * 2, lim // 4 * 2, -lim // 4 * 2, -lim // 2 * 2):
-        out.append(f'<line class="c-grid" x1="{L}" x2="{w - R}" y1="{sy(v):.1f}" y2="{sy(v):.1f}"/><text class="c-t" x="{L - 6}" y="{sy(v) + 4:.1f}" text-anchor="end">{abs(v)}</text>')
+        out.append(
+            f'<line class="c-grid" x1="{L}" x2="{w - R}" y1="{sy(v):.1f}" y2="{sy(v):.1f}"/><text class="c-t" x="{L - 6}" y="{sy(v) + 4:.1f}" text-anchor="end">{abs(v)}</text>'
+        )
     area = f"M{sx(0):.1f},{sy(0):.1f} L{path} L{sx(pts[-1][0]):.1f},{sy(0):.1f} Z"
-    out.append(f'<path class="c-pa" d="{area}" clip-path="url(#up)"/><path class="c-pb" d="{area}" clip-path="url(#dn)"/>')
-    out.append(f'<line class="c-zero" x1="{L}" x2="{w - R}" y1="{sy(0):.1f}" y2="{sy(0):.1f}"/><path class="c-worm" d="M{path}"/>')
-    out.append(f'<line class="c-grid" x1="{sx(len(order)):.1f}" x2="{sx(len(order)):.1f}" y1="{T}" y2="{h - B}" stroke-dasharray="3 3"/>')
-    out.append(f'<text class="c-t" x="{L + 4}" y="{T + 12}" style="fill:var(--a);font-weight:700">A ahead ↑</text>'
-               f'<text class="c-t" x="{L + 4}" y="{h - B - 6}" style="fill:var(--b);font-weight:700">B ahead ↓</text>')
+    out.append(
+        f'<path class="c-pa" d="{area}" clip-path="url(#up)"/><path class="c-pb" d="{area}" clip-path="url(#dn)"/>'
+    )
+    out.append(
+        f'<line class="c-zero" x1="{L}" x2="{w - R}" y1="{sy(0):.1f}" y2="{sy(0):.1f}"/><path class="c-worm" d="M{path}"/>'
+    )
+    out.append(
+        f'<line class="c-grid" x1="{sx(len(order)):.1f}" x2="{sx(len(order)):.1f}" y1="{T}" y2="{h - B}" stroke-dasharray="3 3"/>'
+    )
+    out.append(
+        f'<text class="c-t" x="{L + 4}" y="{T + 12}" style="fill:var(--a);font-weight:700">A ahead ↑</text>'
+        f'<text class="c-t" x="{L + 4}" y="{h - B - 6}" style="fill:var(--b);font-weight:700">B ahead ↓</text>'
+    )
     for x in (0, 50, 100, 150, 200):
         out.append(f'<text class="c-t" x="{sx(x):.1f}" y="{h - 6}" text-anchor="middle">{x}</text>')
     out.append(f'<text class="c-t" x="{sx(len(order)) + 6:.1f}" y="{T + 12}">now</text></svg>')
@@ -153,93 +174,163 @@ def barcode(w=1000, h=120):
     rest = [g for g in D.games if g["state"] == "running"] + [g for g in D.games if g["state"] == "queued"]
     L, B = 0, 18
     bw = (w - L) / D.TOTAL
+
     def sy(t):
         return (h - B) * min(t, 40) / 40
-    out = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="every game in finishing order: bar height is turns, colour is the winner">']
+
+    out = [
+        f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="every game in finishing order: bar height is turns, colour is the winner">'
+    ]
     for i, g in enumerate(order + rest):
         x = L + i * bw
         if g["state"] in ("done", "crashed"):
             k = {"A": "c-a", "B": "c-b", "crash": "c-x"}.get(g["result"], "c-o")
             hh = sy(g["turns"]) if g["result"] != "timeout" else h - B
-            t = f'game {g["game"]} ({g["file"]}) · {g["result"]} · {g["turns"]} turns'
-            out.append(f'<rect class="{k}" x="{x + .4:.1f}" y="{h - B - hh:.1f}" width="{bw - .8:.2f}" height="{hh:.1f}"><title>{t}</title></rect>')
+            t = f"game {g['game']} ({g['file']}) · {g['result']} · {g['turns']} turns"
+            out.append(
+                f'<rect class="{k}" x="{x + 0.4:.1f}" y="{h - B - hh:.1f}" width="{bw - 0.8:.2f}" height="{hh:.1f}"><title>{t}</title></rect>'
+            )
             if g["result"] == "crash":
-                out.append(f'<text class="c-t" x="{x + bw / 2:.1f}" y="{h - B - hh - 4:.1f}" text-anchor="middle" style="fill:var(--bad-fg);font-weight:800">✕</text>')
+                out.append(
+                    f'<text class="c-t" x="{x + bw / 2:.1f}" y="{h - B - hh - 4:.1f}" text-anchor="middle" style="fill:var(--bad-fg);font-weight:800">✕</text>'
+                )
         else:
             k = "c-r" if g["state"] == "running" else "c-q"
-            out.append(f'<rect class="{k}" x="{x + .4:.1f}" y="{h - B - 6:.1f}" width="{bw - .8:.2f}" height="6"><title>game {g["game"]} · {g["state"]}</title></rect>')
+            out.append(
+                f'<rect class="{k}" x="{x + 0.4:.1f}" y="{h - B - 6:.1f}" width="{bw - 0.8:.2f}" height="6"><title>game {g["game"]} · {g["state"]}</title></rect>'
+            )
     nd = len(order)
-    out.append(f'<text class="c-t" x="0" y="{h - 4}">first finished</text><text class="c-t" x="{nd * bw:.1f}" y="{h - 4}" text-anchor="middle">now</text>'
-               f'<text class="c-t" x="{w}" y="{h - 4}" text-anchor="end">game {D.TOTAL}</text></svg>')
+    out.append(
+        f'<text class="c-t" x="0" y="{h - 4}">first finished</text><text class="c-t" x="{nd * bw:.1f}" y="{h - 4}" text-anchor="middle">now</text>'
+        f'<text class="c-t" x="{w}" y="{h - 4}" text-anchor="end">game {D.TOTAL}</text></svg>'
+    )
     return "".join(out)
 
 
 def top(active):
-    nav = "".join(f'<a href="#"{" class=on" if k == active else ""}>{t}</a>' for k, t in (("runs", "Runs"), ("status", "Status")))
+    nav = "".join(
+        f'<a href="#"{" class=on" if k == active else ""}>{t}</a>' for k, t in (("runs", "Runs"), ("status", "Status"))
+    )
     return f'<header class="top"><a class="brand" href="#"><i></i>brewbot</a><nav>{nav}</nav><span class="clock">{"updated 12:04:31" if active == "runs" else "generated 12:04:31"}</span></header>'
 
 
 def batch():
     C = D.C
-    segs = [("#3f86d8", C["A"]), ("#9a73c8", C["B"]), ("#8d877b", C["timeout"] + C["draw"]), ("#e0544a", C["crash"]), ("#4aa86a", C["running"])]
-    board = (f'<div class="board"><div class="score"><div class="side a"><span class="who">Seat A</span><span class="deck">{esc(D.DECK_A)}</span>'
-             f'<span class="pct">{D.PCT_A:.0f}% of decided games</span></div>'
-             f'<div class="mid"><div class="st"><i></i>live · game {C["done"] + 1} of {D.TOTAL}</div><div class="nums"><span>{C["A"]}</span><span class="dash">–</span><span>{C["B"]}</span></div></div>'
-             f'<div class="side b"><span class="who">Seat B</span><span class="deck">{esc(D.DECK_B)}</span><span class="pct">{D.PCT_B:.0f}% of decided games</span></div></div>'
-             f'<div class="prog"><span><b>{C["done"]}</b> / {D.TOTAL} played</span><div class="track" aria-hidden="true">'
-             + "".join(f'<i style="flex:{v};background:{c}"></i>' for c, v in segs if v) + f'<i style="flex:{C["queued"]}"></i></div>'
-             f'<span><b>{D.RATE_ALL:.2f}</b> games/s · <b>≈ {D.fmt_s(D.ETA)}</b> to go</span></div></div>')
+    segs = [
+        ("#3f86d8", C["A"]),
+        ("#9a73c8", C["B"]),
+        ("#8d877b", C["timeout"] + C["draw"]),
+        ("#e0544a", C["crash"]),
+        ("#4aa86a", C["running"]),
+    ]
+    board = (
+        f'<div class="board"><div class="score"><div class="side a"><span class="who">Seat A</span><span class="deck">{esc(D.DECK_A)}</span>'
+        f'<span class="pct">{D.PCT_A:.0f}% of decided games</span></div>'
+        f'<div class="mid"><div class="st"><i></i>live · game {C["done"] + 1} of {D.TOTAL}</div><div class="nums"><span>{C["A"]}</span><span class="dash">–</span><span>{C["B"]}</span></div></div>'
+        f'<div class="side b"><span class="who">Seat B</span><span class="deck">{esc(D.DECK_B)}</span><span class="pct">{D.PCT_B:.0f}% of decided games</span></div></div>'
+        f'<div class="prog"><span><b>{C["done"]}</b> / {D.TOTAL} played</span><div class="track" aria-hidden="true">'
+        + "".join(f'<i style="flex:{v};background:{c}"></i>' for c, v in segs if v)
+        + f'<i style="flex:{C["queued"]}"></i></div>'
+        f"<span><b>{D.RATE_ALL:.2f}</b> games/s · <b>≈ {D.fmt_s(D.ETA)}</b> to go</span></div></div>"
+    )
     crash = next(g for g in D.games if g["state"] == "crashed")
-    flash = (f'<div class="flash" role="alert"><b>Crash</b><span>Game {crash["game"]} · seed {crash["seed"]} · turn {crash["turns"]} · <code>{esc(crash["error"])}</code></span><a href="#">Open game</a></div>')
+    flash = f'<div class="flash" role="alert"><b>Crash</b><span>Game {crash["game"]} · seed {crash["seed"]} · turn {crash["turns"]} · <code>{esc(crash["error"])}</code></span><a href="#">Open game</a></div>'
     now = "".join(
         f'<a class="np" href="#"><div class="g"><b>Game {g["game"]}</b><div>seed {g["seed"]}</div></div><div class="l a">{g["life"][0]}</div>'
         f'{spark(g["series"], 300, 40)}<div class="l b">{g["life"][1]}</div><div class="t"><b>T{g["turn"]}</b><br>hand {g["hand"][0]}·{g["hand"][1]}</div></a>'
-        for g in D.games if g["state"] == "running")
+        for g in D.games
+        if g["state"] == "running"
+    )
     import statistics
+
     med = {k: statistics.median(g["turns"] for g in D.games if g.get("result") == k) for k in "AB"}
-    lede = (f'<p class="lede"><b>{esc(D.DECK_B)}</b> leads {C["B"]}–{C["A"]} after {C["done"]} games. '
-            f'Burn wins fast (median {med["A"]:g} turns); Stompy wins the long ones (median {med["B"]:g}). {C["timeout"]} timeout, {C["draw"]} draws, {C["crash"]} crash.</p>')
-    files = "".join(f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>' for r in D.JVM_ROWS)
-    body = (top("runs") + board + f'<div class="crumbs"><a href="#">Runs</a><span>/</span><h1>{D.RUN_ID}</h1><span>· seeds 3000–3199 · 4 JVMs · up to 100 turns · started {D.fmt_s(D.ELAPSED)} ago</span></div>'
-            f'<main>{flash}'
-            f'<section class="s"><div class="sh"><span class="n">01</span><h2>On the table now</h2><span class="aside">life totals, <span style="color:var(--a)">A</span> left · <span style="color:var(--b)">B</span> right</span></div><div class="now">{now}</div></section>'
-            f'<section class="s"><div class="sh"><span class="n">02</span><h2>The story so far</h2><span class="aside">lead in wins, game by game</span></div>{lede}{momentum()}</section>'
-            f'<section class="s"><div class="sh"><span class="n">03</span><h2>Every game</h2><span class="aside">bar height = turns · hover for details, click to open</span></div>'
-            f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span>'
-            f'<span><span class="sw" style="background:var(--other)"></span>timeout (full height) or draw</span><span><span class="sw" style="background:var(--bad)"></span>✕ crashed</span>'
-            f'<span><span class="sw" style="background:var(--good)"></span>running</span><span><span class="sw" style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--muted)"></span>queued</span></div>{barcode()}</section>'
-            f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Game length</h2></div>'
-            f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span></div>{hist_chart(520, 170)}</div>'
-            f'<div><div class="sh"><span class="n">05</span><h2>Pace</h2><span class="aside">games/s per 5 s</span></div><div style="padding-top:22px">{rate_chart(520, 170)}</div></div></div></section>'
-            f'<section class="s"><details><summary>Event files · 4, one per JVM</summary><div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>{files}</table></div></details></section>'
-            '</main>')
+    lede = (
+        f'<p class="lede"><b>{esc(D.DECK_B)}</b> leads {C["B"]}–{C["A"]} after {C["done"]} games. '
+        f"Burn wins fast (median {med['A']:g} turns); Stompy wins the long ones (median {med['B']:g}). {C['timeout']} timeout, {C['draw']} draws, {C['crash']} crash.</p>"
+    )
+    files = "".join(
+        f'<tr><td><code>{r["file"]}</code></td><td class="num">{r["seeds"]}</td><td class="r num">{r["done"]} / {r["total"]}</td><td class="r num">{r["kb"]} KB</td></tr>'
+        for r in D.JVM_ROWS
+    )
+    body = (
+        top("runs")
+        + board
+        + f'<div class="crumbs"><a href="#">Runs</a><span>/</span><h1>{D.RUN_ID}</h1><span>· seeds 3000–3199 · 4 JVMs · up to 100 turns · started {D.fmt_s(D.ELAPSED)} ago</span></div>'
+        f"<main>{flash}"
+        f'<section class="s"><div class="sh"><span class="n">01</span><h2>On the table now</h2><span class="aside">life totals, <span style="color:var(--a)">A</span> left · <span style="color:var(--b)">B</span> right</span></div><div class="now">{now}</div></section>'
+        f'<section class="s"><div class="sh"><span class="n">02</span><h2>The story so far</h2><span class="aside">lead in wins, game by game</span></div>{lede}{momentum()}</section>'
+        f'<section class="s"><div class="sh"><span class="n">03</span><h2>Every game</h2><span class="aside">bar height = turns · hover for details, click to open</span></div>'
+        f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span>'
+        f'<span><span class="sw" style="background:var(--other)"></span>timeout (full height) or draw</span><span><span class="sw" style="background:var(--bad)"></span>✕ crashed</span>'
+        f'<span><span class="sw" style="background:var(--good)"></span>running</span><span><span class="sw" style="background:var(--sunk);box-shadow:inset 0 0 0 1px var(--muted)"></span>queued</span></div>{barcode()}</section>'
+        f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Game length</h2></div>'
+        f'<div class="legend"><span><span class="sw" style="background:var(--a)"></span>A won</span><span><span class="sw" style="background:var(--b)"></span>B won</span></div>{hist_chart(520, 170)}</div>'
+        f'<div><div class="sh"><span class="n">05</span><h2>Pace</h2><span class="aside">games/s per 5 s</span></div><div style="padding-top:22px">{rate_chart(520, 170)}</div></div></div></section>'
+        f'<section class="s"><details><summary>Event files · 4, one per JVM</summary><div class="scroll"><table><tr><th>File</th><th>Seeds</th><th class="r">Games</th><th class="r">Size</th></tr>{files}</table></div></details></section>'
+        "</main>"
+    )
     return doc(f"{D.RUN_ID} · batch", CSS, banner("round 1b", LABEL, FILES, FILES[1][1]) + body)
 
 
 def status():
     K = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
     n = {k: sum(1 for a in D.ACS if a[2] == k) for k in ("PASS", "FAIL", "NOT RUN", None)}
-    tick = [("info", "●", "Task", "active · standard"), ("info", "●", "Handoff", "in progress"), ("none", "–", "Review", "none"),
-            ("good", "✓", "Determinism", "PASS 10/10"), ("good", "✓", "Build", "ready"), ("warn", "!", "Tree", "3 changed")]
-    board = (f'<div class="board"><div class="hero2"><div><div class="kicker">Current task · ui-polish</div><div class="title">UI polish</div>'
-             f'<div class="goal">{esc(D.TASK["goal"])}</div></div><div class="big"><b>{n["PASS"]}<small>/9</small></b><div>criteria passing</div></div></div>'
-             '<div class="ticker">' + "".join(f'<span><i class="{c}" aria-hidden="true">{s}</i>{label} <b>{v}</b></span>' for c, s, label, v in tick) + "</div></div>")
-    grid = "".join(f'<div class="{K[s][0]}" title="{i}: {s or "no entry"}">{i[3:]}<br>{K[s][1] or "·"}</div>' for i, t, s, w in D.ACS)
-    lst = "".join(f'<li><b>{i}</b><span>{esc(t)}</span><span class="who {K[s][0] if s else "muted"}">{(K[s][1] + " " + s) if s else "no entry"}</span></li>' for i, t, s, w in D.ACS)
-    tp = "".join(f'<div>{lab}</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:{v / 1.4 * 100:.0f}%"></i><span>{v:.2f}</span></div>'
-                 + (f'<div class="bar"><i class="l" style="width:{a / 1.4 * 100:.0f}%"></i><span>{a:.2f}</span></div>' if a else "") + "</div>" for lab, v, a in D.THROUGHPUT)
-    cl = "".join(f'<div class="small">{lab}</div><div class="rng" title="median {m} · mean {mean} · p90 {p} · max {x} ms"><div class="t"></div>'
-                 f'<div class="q" style="left:{m / 60 * 100:.1f}%;width:{(p - m) / 60 * 100:.1f}%"></div><div class="m" style="left:{m / 60 * 100:.1f}%"></div></div>' for lab, m, mean, p, x in D.CLONE)
-    com = "".join(f'<li><code>{h}</code><span>{esc(s)}</span><span class="d">{d}</span></li>' for h, d, s in D.COMMITS[:5])
-    dec = "".join(f'<li><b>{i}</b><span>{esc(t)}</span><span class="pill good">{s}</span></li>' for i, t, s in D.DECISIONS)
-    body = (top("status") + board + '<main>'
-            f'<section class="s" style="border-top:0;margin-top:0"><div class="sh"><span class="n">01</span><h2>Acceptance criteria</h2><span class="aside">{n["PASS"]} pass · {n["FAIL"]} fail · {n["NOT RUN"]} not run · {n[None]} open</span></div>'
-            f'<div class="acgrid">{grid}</div><details><summary>All nine, with who checked them</summary><ul class="aclist">{lst}</ul></details></section>'
-            f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">02</span><h2>Throughput</h2><span class="aside">games/s · Pi 5</span></div>'
-            f'<div class="legend"><span><span class="sw" style="background:var(--gold)"></span>whole run</span><span><span class="sw" style="background:color-mix(in srgb, var(--gold) 45%, transparent)"></span>after the first 10</span></div><div class="hb">{tp}</div></div>'
-            f'<div><div class="sh"><span class="n">03</span><h2>Clone time</h2><span class="aside">ms · median to p90</span></div><div class="hb">{cl}</div>'
-            f'<p class="small muted">Max 284–286 ms, off the scale. Startup {D.INIT_S} s per JVM.</p></div></div></section>'
-            f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Recent commits</h2><span class="pill warn">3 uncommitted</span></div><ul class="log">{com}</ul>'
-            f'<details><summary>3 earlier commits</summary></details></div><div><div class="sh"><span class="n">05</span><h2>Decisions</h2></div><ul class="log">{dec}</ul></div></div></section>'
-            '</main>')
+    tick = [
+        ("info", "●", "Task", "active · standard"),
+        ("info", "●", "Handoff", "in progress"),
+        ("none", "–", "Review", "none"),
+        ("good", "✓", "Determinism", "PASS 10/10"),
+        ("good", "✓", "Build", "ready"),
+        ("warn", "!", "Tree", "3 changed"),
+    ]
+    board = (
+        f'<div class="board"><div class="hero2"><div><div class="kicker">Current task · ui-polish</div><div class="title">UI polish</div>'
+        f'<div class="goal">{esc(D.TASK["goal"])}</div></div><div class="big"><b>{n["PASS"]}<small>/9</small></b><div>criteria passing</div></div></div>'
+        '<div class="ticker">'
+        + "".join(
+            f'<span><i class="{c}" aria-hidden="true">{s}</i>{label} <b>{v}</b></span>' for c, s, label, v in tick
+        )
+        + "</div></div>"
+    )
+    grid = "".join(
+        f'<div class="{K[s][0]}" title="{i}: {s or "no entry"}">{i[3:]}<br>{K[s][1] or "·"}</div>'
+        for i, t, s, w in D.ACS
+    )
+    lst = "".join(
+        f'<li><b>{i}</b><span>{esc(t)}</span><span class="who {K[s][0] if s else "muted"}">{(K[s][1] + " " + s) if s else "no entry"}</span></li>'
+        for i, t, s, w in D.ACS
+    )
+    tp = "".join(
+        f'<div>{lab}</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:{v / 1.4 * 100:.0f}%"></i><span>{v:.2f}</span></div>'
+        + (
+            f'<div class="bar"><i class="l" style="width:{a / 1.4 * 100:.0f}%"></i><span>{a:.2f}</span></div>'
+            if a
+            else ""
+        )
+        + "</div>"
+        for lab, v, a in D.THROUGHPUT
+    )
+    cl = "".join(
+        f'<div class="small">{lab}</div><div class="rng" title="median {m} · mean {mean} · p90 {p} · max {x} ms"><div class="t"></div>'
+        f'<div class="q" style="left:{m / 60 * 100:.1f}%;width:{(p - m) / 60 * 100:.1f}%"></div><div class="m" style="left:{m / 60 * 100:.1f}%"></div></div>'
+        for lab, m, mean, p, x in D.CLONE
+    )
+    com = "".join(
+        f'<li><code>{h}</code><span>{esc(s)}</span><span class="d">{d}</span></li>' for h, d, s in D.COMMITS[:5]
+    )
+    dec = "".join(
+        f'<li><b>{i}</b><span>{esc(t)}</span><span class="pill good">{s}</span></li>' for i, t, s in D.DECISIONS
+    )
+    body = (
+        top("status") + board + "<main>"
+        f'<section class="s" style="border-top:0;margin-top:0"><div class="sh"><span class="n">01</span><h2>Acceptance criteria</h2><span class="aside">{n["PASS"]} pass · {n["FAIL"]} fail · {n["NOT RUN"]} not run · {n[None]} open</span></div>'
+        f'<div class="acgrid">{grid}</div><details><summary>All nine, with who checked them</summary><ul class="aclist">{lst}</ul></details></section>'
+        f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">02</span><h2>Throughput</h2><span class="aside">games/s · Pi 5</span></div>'
+        f'<div class="legend"><span><span class="sw" style="background:var(--gold)"></span>whole run</span><span><span class="sw" style="background:color-mix(in srgb, var(--gold) 45%, transparent)"></span>after the first 10</span></div><div class="hb">{tp}</div></div>'
+        f'<div><div class="sh"><span class="n">03</span><h2>Clone time</h2><span class="aside">ms · median to p90</span></div><div class="hb">{cl}</div>'
+        f'<p class="small muted">Max 284–286 ms, off the scale. Startup {D.INIT_S} s per JVM.</p></div></div></section>'
+        f'<section class="s"><div class="cols"><div><div class="sh"><span class="n">04</span><h2>Recent commits</h2><span class="pill warn">3 uncommitted</span></div><ul class="log">{com}</ul>'
+        f'<details><summary>3 earlier commits</summary></details></div><div><div class="sh"><span class="n">05</span><h2>Decisions</h2></div><ul class="log">{dec}</ul></div></div></section>'
+        "</main>"
+    )
     return doc("brewbot status", CSS, banner("round 1b", LABEL, FILES, FILES[0][1]) + body)

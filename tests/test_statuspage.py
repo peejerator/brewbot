@@ -118,7 +118,8 @@ class StatusPageTest(unittest.TestCase):
         (self.tmp / "docs" / "research" / "measurements.csv").write_text(
             "date,forge_commit,machine,metric,value,unit,source\n"
             "2026-12-02,f6a5,Pi,throughput_threads1,0.866,games/s,doc\n"
-            "2026-12-03,f6a5,Pi,throughput_threads1,0.9,games/s,run x\n")
+            "2026-12-03,f6a5,Pi,throughput_threads1,0.9,games/s,run x\n"
+        )
         for mod in statuspage.FORGE_MODULES:
             d = self.m2 / "repository" / "forge" / mod / "2.0.17-SNAPSHOT"
             d.mkdir(parents=True)
@@ -158,8 +159,10 @@ class StatusPageTest(unittest.TestCase):
 
 class ParserTest(unittest.TestCase):
     def test_decisions(self):
-        self.assertEqual(statuspage.parse_decisions(DECISIONS),
-                         [("D-001", "Use Java Forge", "Accepted"), ("D-002", "Pin Forge", "Accepted")])
+        self.assertEqual(
+            statuspage.parse_decisions(DECISIONS),
+            [("D-001", "Use Java Forge", "Accepted"), ("D-002", "Pin Forge", "Accepted")],
+        )
 
     def test_handoff(self):
         h = statuspage.parse_handoff(ACTIVE_HANDOFF)

@@ -31,27 +31,39 @@ class CategorizeTest(unittest.TestCase):
         self.assertEqual(self.cat("forge.card.mana.ManaCost.getCMC"), "engine")
 
     def test_listing_covers_what_legal_plays_calls(self):
-        self.assertEqual(self.cat("forge.game.spellability.SpellAbility.canPlay",
-                                  "brewbot.spike.RandomController.legalPlays"), "listing")
-        self.assertEqual(self.cat("forge.ai.ComputerUtilCost.canPayCost",
-                                  "brewbot.spike.RandomController.legalPlays"), "listing")
+        self.assertEqual(
+            self.cat("forge.game.spellability.SpellAbility.canPlay", "brewbot.spike.RandomController.legalPlays"),
+            "listing",
+        )
+        self.assertEqual(
+            self.cat("forge.ai.ComputerUtilCost.canPayCost", "brewbot.spike.RandomController.legalPlays"), "listing"
+        )
 
     def test_payment(self):
-        self.assertEqual(self.cat("forge.game.mana.ManaPool.payMana", "forge.ai.ComputerUtilMana.payManaCost",
-                                  "forge.ai.ComputerUtil.handlePlayingSpellAbility"), "payment")
+        self.assertEqual(
+            self.cat(
+                "forge.game.mana.ManaPool.payMana",
+                "forge.ai.ComputerUtilMana.payManaCost",
+                "forge.ai.ComputerUtil.handlePlayingSpellAbility",
+            ),
+            "payment",
+        )
         self.assertEqual(self.cat("forge.ai.ComputerUtilCost$1.test"), "payment")
 
     def test_logging_and_stash_take_precedence(self):
         self.assertEqual(self.cat("java.lang.StringBuilder.append", "forge.game.GameLog.add"), "logging")
         self.assertEqual(self.cat("brewbot.spike.EventLog$GameRecorder.receiveGameEvent"), "logging")
         self.assertEqual(self.cat("forge.game.GameLog.add", "forge.game.phase.PhaseHandler.stashGameState"), "stash")
-        self.assertEqual(self.cat("forge.game.card.CardCopyService.copyLastState",
-                                  "brewbot.spike.RandomController.legalPlays"), "stash")
+        self.assertEqual(
+            self.cat("forge.game.card.CardCopyService.copyLastState", "brewbot.spike.RandomController.legalPlays"),
+            "stash",
+        )
 
     def test_other(self):
         self.assertEqual(self.cat("java.util.ArrayList.add", "forge.ai.AiBlockController.orderBlockers"), "other")
-        self.assertEqual(self.cat("java.util.Random.nextInt", "brewbot.spike.RandomController.declareAttackers"),
-                         "other")
+        self.assertEqual(
+            self.cat("java.util.Random.nextInt", "brewbot.spike.RandomController.declareAttackers"), "other"
+        )
         self.assertEqual(jb.categorize(frames("java.lang.Object.wait")), "other")
         self.assertEqual(jb.categorize([]), "other")
 
@@ -65,8 +77,10 @@ class ParseTest(unittest.TestCase):
         a = jb.timestamp_s("2026-12-05T10:00:01.000000001-05:00")
         b = jb.timestamp_s("2026-12-05T15:00:02.5Z")
         self.assertAlmostEqual(b - a, 1.5, places=6)
-        self.assertEqual(jb.recording_start(" Version: 2.1\n Start: 2026-12-06 00:00:54 (UTC)\n"),
-                         jb.timestamp_s("2026-12-06T00:00:54Z"))
+        self.assertEqual(
+            jb.recording_start(" Version: 2.1\n Start: 2026-12-06 00:00:54 (UTC)\n"),
+            jb.timestamp_s("2026-12-06T00:00:54Z"),
+        )
 
     def test_stream_matches_json_load_across_chunk_boundaries(self):
         text = FIXTURE.read_text()
@@ -83,12 +97,11 @@ class FixtureTest(unittest.TestCase):
 
     def test_whole_recording(self):
         r = self.analyze()
-        self.assertEqual(r["samples"], {"engine": 3, "listing": 2, "payment": 1, "logging": 2, "stash": 2,
-                                        "other": 3})
-        self.assertEqual(r["game_samples"], 13)          # the main-thread sample is not a game thread
+        self.assertEqual(r["samples"], {"engine": 3, "listing": 2, "payment": 1, "logging": 2, "stash": 2, "other": 3})
+        self.assertEqual(r["game_samples"], 13)  # the main-thread sample is not a game thread
         self.assertEqual(r["samples_by_thread"]["main"], 1)
         self.assertEqual(r["truncated"], 1)
-        self.assertAlmostEqual(r["jit_s"], 62.5)           # last cumulative jdk.CompilerStatistics value
+        self.assertAlmostEqual(r["jit_s"], 62.5)  # last cumulative jdk.CompilerStatistics value
         self.assertEqual(r["jit_compiles"], 400)
         self.assertAlmostEqual(r["compile_s"]["c2"], 2.0)
         self.assertEqual(r["gc_count"], 2)
@@ -98,9 +111,8 @@ class FixtureTest(unittest.TestCase):
 
     def test_window(self):
         r = self.analyze(from_s=6)
-        self.assertEqual(r["samples"], {"engine": 1, "listing": 0, "payment": 0, "logging": 1, "stash": 2,
-                                        "other": 3})
-        self.assertAlmostEqual(r["jit_s"], 62.5 - 4)       # minus the last value before the window
+        self.assertEqual(r["samples"], {"engine": 1, "listing": 0, "payment": 0, "logging": 1, "stash": 2, "other": 3})
+        self.assertAlmostEqual(r["jit_s"], 62.5 - 4)  # minus the last value before the window
         self.assertEqual(r["gc_count"], 1)
         self.assertAlmostEqual(r["span_s"], 6.0)
 

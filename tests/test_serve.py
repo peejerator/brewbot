@@ -16,7 +16,9 @@ from helpers import ROOT, run_events, write_jsonl
 
 import serve
 
-EXTERNAL = re.compile(r"""(src|href|action)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import\s*(url\(|["'])|fetch\(\s*["'`]https?:""")
+EXTERNAL = re.compile(
+    r"""(src|href|action)\s*=\s*["']?(https?:)?//|url\(\s*["']?(https?:)?//|@import\s*(url\(|["'])|fetch\(\s*["'`]https?:"""
+)
 
 
 class ChooseHostTest(unittest.TestCase):
@@ -81,8 +83,12 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((status, body, headers["X-Next-Offset"]), (200, b"", str(nxt)))
 
     def test_tail_rejects_bad_names_and_offsets(self):
-        for q in ("run=..&file=a.jsonl", "run=batch-1&file=../a.jsonl", "run=batch-1&file=a.txt",
-                  "run=nope&file=a.jsonl"):
+        for q in (
+            "run=..&file=a.jsonl",
+            "run=batch-1&file=../a.jsonl",
+            "run=batch-1&file=a.txt",
+            "run=nope&file=a.jsonl",
+        ):
             self.assertEqual(self.get("/api/tail?" + q)[0], 404, q)
         self.assertEqual(self.get("/api/tail?run=batch-1&file=a.jsonl&offset=99999999")[0], 409)
 
@@ -110,10 +116,13 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(runs["batch-1"]["state"], "live")  # no run_end yet, written just now
 
     def test_pages_load_and_use_no_external_resources(self):
-        for path, marker in (("/", 'data-view="runs"'), ("/run/batch-1", 'data-view="batch"'),
-                             ("/run/determinism-20261202-000000", 'data-view="determinism"'),
-                             ("/run/batch-1/game?file=a.jsonl&game=1", 'data-view="game"'),
-                             ("/status", "Project status")):
+        for path, marker in (
+            ("/", 'data-view="runs"'),
+            ("/run/batch-1", 'data-view="batch"'),
+            ("/run/determinism-20261202-000000", 'data-view="determinism"'),
+            ("/run/batch-1/game?file=a.jsonl&game=1", 'data-view="game"'),
+            ("/status", "Project status"),
+        ):
             status, headers, body = self.get(path)
             page = body.decode()
             self.assertEqual(status, 200, path)
@@ -190,12 +199,27 @@ class MockupsTest(unittest.TestCase):
             self.assertNotIn(b"link.html", body)
 
     def test_everything_else_is_404(self):
-        for path in ("/mockups/../TASK.md", "/mockups/..%2FTASK.md", "/mockups/%2e%2e/TASK.md",
-                     "/mockups/%2E%2E%2Fsecret.html", "/mockups/..%2f..%2foutside.html", "/mockups/..",
-                     "/mockups/%2e%2e", "/mockups/.", "/mockups/sub/b.html", "/mockups/sub%2Fb.html",
-                     "/mockups/sub", "/mockups/.hidden.html", "/mockups/notes.py", "/mockups/link.html",
-                     "/mockups/missing.html", "/mockups/a.html%00.css", "/mockups/%252e%252e%252fTASK.md",
-                     "/mockups/..\\TASK.md", "/mockups/%5c..%5cTASK.md"):
+        for path in (
+            "/mockups/../TASK.md",
+            "/mockups/..%2FTASK.md",
+            "/mockups/%2e%2e/TASK.md",
+            "/mockups/%2E%2E%2Fsecret.html",
+            "/mockups/..%2f..%2foutside.html",
+            "/mockups/..",
+            "/mockups/%2e%2e",
+            "/mockups/.",
+            "/mockups/sub/b.html",
+            "/mockups/sub%2Fb.html",
+            "/mockups/sub",
+            "/mockups/.hidden.html",
+            "/mockups/notes.py",
+            "/mockups/link.html",
+            "/mockups/missing.html",
+            "/mockups/a.html%00.css",
+            "/mockups/%252e%252e%252fTASK.md",
+            "/mockups/..\\TASK.md",
+            "/mockups/%5c..%5cTASK.md",
+        ):
             status, _, body = self.s.get(path)
             self.assertEqual(status, 404, path)
             self.assertNotIn(b"outside", body, path)
@@ -220,6 +244,7 @@ class RouteMatrixTest(unittest.TestCase):
 
     def test_every_html_route(self):
         from test_statuspage import ACTIVE_HANDOFF, ACTIVE_TASK
+
         for files in ("neutral", "active", "missing"):
             for runs_state in ("populated", "empty", "missing"):
                 with self.subTest(files=files, runs=runs_state):
@@ -238,8 +263,12 @@ class RouteMatrixTest(unittest.TestCase):
                         if runs_state == "populated":
                             write_jsonl(runs / "b" / "a.jsonl", run_events(games=2, end=False))
                             write_jsonl(runs / "determinism-x" / "seed1-run1.jsonl", run_events(seed=1))
-                            paths += ["/run/b", "/run/determinism-x", "/run/b/game?file=a.jsonl&game=1",
-                                      "/run/determinism-x/game?file=seed1-run1.jsonl&game=0"]
+                            paths += [
+                                "/run/b",
+                                "/run/determinism-x",
+                                "/run/b/game?file=a.jsonl&game=1",
+                                "/run/determinism-x/game?file=seed1-run1.jsonl&game=0",
+                            ]
                         elif runs_state == "empty":
                             runs.mkdir()
                         s = Served(root, runs)
@@ -266,17 +295,45 @@ class ReplayTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "node not installed")
     def test_board_reconstruction(self):
         src = "//" + serve.JS.split("// Board after each turn", 1)[1].split("// ---- turn replay", 1)[0]
+
         def P(a, b):
-            return [dict(name="A", life=20, library=50, hand=5, graveyard=0, **a), dict(name="B", life=20, library=50, hand=5, graveyard=0, **b)]
+            return [
+                dict(name="A", life=20, library=50, hand=5, graveyard=0, **a),
+                dict(name="B", life=20, library=50, hand=5, graveyard=0, **b),
+            ]
+
         turns = [
-            {"turn": 1, "active": "A", "players": P({"battlefield": 2}, {"battlefield": 0}),
-             "log": ["Land: A played Mountain (30)", "Add To Stack: A cast Goblin Guide", "Resolve Stack: Goblin Guide - Creature 2 / 2"]},
-            {"turn": 2, "active": "B", "players": P({"battlefield": 2}, {"battlefield": 2}),
-             "log": ["Land: B played Forest (80)", "Add To Stack: B cast Llanowar Elves", "Resolve Stack: Llanowar Elves - Creature 1 / 1"]},
-            {"turn": 3, "active": "A", "players": P({"battlefield": 2}, {"battlefield": 1}),
-             "log": ["Combat: A assigned Goblin Guide (6) to attack B.", "Combat: B assigned Llanowar Elves (93) to block Goblin Guide (6).",
-                     "Damage: Goblin Guide (6) deals 2 combat damage to Llanowar Elves (93).",
-                     "Zone Change: Llanowar Elves (93) was put into Graveyard from Battlefield."]},
+            {
+                "turn": 1,
+                "active": "A",
+                "players": P({"battlefield": 2}, {"battlefield": 0}),
+                "log": [
+                    "Land: A played Mountain (30)",
+                    "Add To Stack: A cast Goblin Guide",
+                    "Resolve Stack: Goblin Guide - Creature 2 / 2",
+                ],
+            },
+            {
+                "turn": 2,
+                "active": "B",
+                "players": P({"battlefield": 2}, {"battlefield": 2}),
+                "log": [
+                    "Land: B played Forest (80)",
+                    "Add To Stack: B cast Llanowar Elves",
+                    "Resolve Stack: Llanowar Elves - Creature 1 / 1",
+                ],
+            },
+            {
+                "turn": 3,
+                "active": "A",
+                "players": P({"battlefield": 2}, {"battlefield": 1}),
+                "log": [
+                    "Combat: A assigned Goblin Guide (6) to attack B.",
+                    "Combat: B assigned Llanowar Elves (93) to block Goblin Guide (6).",
+                    "Damage: Goblin Guide (6) deals 2 combat damage to Llanowar Elves (93).",
+                    "Zone Change: Llanowar Elves (93) was put into Graveyard from Battlefield.",
+                ],
+            },
             {"turn": 4, "active": "B", "players": P({"battlefield": 2}, {"battlefield": 2}), "log": []},
         ]
         prog = src + "\nconsole.log(JSON.stringify(replay(" + json.dumps(turns) + ", ['A', 'B'])));"
@@ -284,17 +341,25 @@ class ReplayTest(unittest.TestCase):
         try:
             (tmp / "t.js").write_text(prog)
             import subprocess
-            out = json.loads(subprocess.run(["node", str(tmp / "t.js")], capture_output=True, text=True, check=True).stdout)
+
+            out = json.loads(
+                subprocess.run(["node", str(tmp / "t.js")], capture_output=True, text=True, check=True).stdout
+            )
         finally:
             shutil.rmtree(tmp)
+
         def names(st, s):
             return sorted(c["name"] for c in st["sides"][s]["cards"])
+
         self.assertEqual(names(out[0], 0), ["Goblin Guide", "Mountain"])
         self.assertTrue(all(c["isNew"] for c in out[0]["sides"][0]["cards"]))
         self.assertEqual(names(out[1], 1), ["Forest", "Llanowar Elves"])
         gg = next(c for c in out[2]["sides"][0]["cards"] if c["name"] == "Goblin Guide")
-        self.assertTrue(gg["att"]); self.assertEqual(gg["id"], "6"); self.assertEqual(gg["pt"], "2/2")
-        self.assertEqual(names(out[2], 1), ["Forest"]); self.assertEqual(out[2]["sides"][1]["gone"], ["Llanowar Elves"])
+        self.assertTrue(gg["att"])
+        self.assertEqual(gg["id"], "6")
+        self.assertEqual(gg["pt"], "2/2")
+        self.assertEqual(names(out[2], 1), ["Forest"])
+        self.assertEqual(out[2]["sides"][1]["gone"], ["Llanowar Elves"])
         self.assertEqual([a["k"] for a in out[2]["acts"]], ["attack", "block", "dmg", "die"])
         self.assertEqual(out[3]["sides"][1]["unknown"], 1)  # a permanent the log never named: shown face down
         self.assertFalse(out[3]["sides"][0]["cards"][0]["isNew"])

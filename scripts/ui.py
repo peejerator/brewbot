@@ -565,11 +565,15 @@ return { chart, tick, wilson, keys };
 })();
 """
 
-PIPS = ('<span class="pips" aria-hidden="true"><i class="pip pW"></i><i class="pip pU"></i><i class="pip pB"></i>'
-        '<i class="pip pR"></i><i class="pip pG"></i></span>')
+PIPS = (
+    '<span class="pips" aria-hidden="true"><i class="pip pW"></i><i class="pip pU"></i><i class="pip pB"></i>'
+    '<i class="pip pR"></i><i class="pip pG"></i></span>'
+)
 SEATS = '<span class="cost" title="seat A, seat B"><i class="pip pU"></i><i class="pip pB"></i></span>'
-DIALOG = ('<dialog id="zoom" aria-labelledby="zt"><div class="t"><h2 id="zt"></h2><span class="key" id="zk"></span>'
-          '<button class="close" aria-label="Close">✕</button></div><div class="big" id="zb"></div></dialog>')
+DIALOG = (
+    '<dialog id="zoom" aria-labelledby="zt"><div class="t"><h2 id="zt"></h2><span class="key" id="zk"></span>'
+    '<button class="close" aria-label="Close">✕</button></div><div class="big" id="zb"></div></dialog>'
+)
 NAV = (("runs", "/", "Runs"), ("status", "/status", "Status"))
 
 
@@ -581,12 +585,16 @@ def page(title: str, body: str, script: str = "", active: str = "", attrs: str =
     """A whole page: header with the Runs/Status switch and the update clock, `body`, the chart dialog,
     optional JSON `data` (each key becomes a <script type="application/json" id=key>), then the scripts."""
     nav = "".join(f'<a href="{h}"{" class=on" if k == active else ""}>{t}</a>' for k, h, t in NAV)
-    blobs = "".join(f'<script type="application/json" id="{esc(k)}">{_json(v)}</script>' for k, v in (data or {}).items())
-    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{esc(title)}</title><style>{CSS}</style></head><body{(" " + attrs) if attrs else ""}>'
-            f'<header class="top"><div class="wrap"><a class="brand" href="/">{PIPS}<span>brewbot</span></a><nav class="seg">{nav}</nav>'
-            f'<span class="live" id="clock"></span></div></header><main class="wrap">{body}<div style="height:56px"></div></main>{DIALOG}'
-            f'{blobs}<script>{JS}{script}</script></body></html>')
+    blobs = "".join(
+        f'<script type="application/json" id="{esc(k)}">{_json(v)}</script>' for k, v in (data or {}).items()
+    )
+    return (
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>{esc(title)}</title><style>{CSS}</style></head><body{(' ' + attrs) if attrs else ''}>"
+        f'<header class="top"><div class="wrap"><a class="brand" href="/">{PIPS}<span>brewbot</span></a><nav class="seg">{nav}</nav>'
+        f'<span class="live" id="clock"></span></div></header><main class="wrap">{body}<div style="height:56px"></div></main>{DIALOG}'
+        f"{blobs}<script>{JS}{script}</script></body></html>"
+    )
 
 
 def _json(v) -> str:
@@ -600,8 +608,10 @@ def orb(kind: str, sym: str, small: bool = False) -> str:
 
 def fact(kind: str, sym: str, label: str, value: str, title: str = "", vid: str = "") -> str:
     t = f' title="{esc(title)}"' if title else ""
-    return (f'<div class="fact"{t}>{orb(kind, sym)}<div><div class="k">{label}</div>'
-            f'<div class="v"{f" id={chr(34)}{vid}{chr(34)}" if vid else ""}>{value}</div></div></div>')
+    return (
+        f'<div class="fact"{t}>{orb(kind, sym)}<div><div class="k">{label}</div>'
+        f'<div class="v"{f" id={chr(34)}{vid}{chr(34)}" if vid else ""}>{value}</div></div></div>'
+    )
 
 
 def ring(parts: list[tuple[str, float]], size: int = 24, stroke: int = 5) -> str:
@@ -609,45 +619,81 @@ def ring(parts: list[tuple[str, float]], size: int = 24, stroke: int = 5) -> str
     r = (size - stroke) / 2
     c = 2 * math.pi * r
     tot = sum(v for _, v in parts) or 1
-    out, off = [f'<svg viewBox="0 0 {size} {size}" aria-hidden="true"><circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" '
-                f'stroke="var(--sunk)" stroke-width="{stroke}"/>'], 0.0
+    out, off = (
+        [
+            f'<svg viewBox="0 0 {size} {size}" aria-hidden="true"><circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" '
+            f'stroke="var(--sunk)" stroke-width="{stroke}"/>'
+        ],
+        0.0,
+    )
     for col, v in parts:
         if v:
             ln = v / tot * c
-            out.append(f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{col}" stroke-width="{stroke}" '
-                       f'stroke-dasharray="{max(.1, ln - 1.5):.2f} {c:.2f}" stroke-dashoffset="{-off:.2f}"/>')
+            out.append(
+                f'<circle cx="{size / 2}" cy="{size / 2}" r="{r}" fill="none" stroke="{col}" stroke-width="{stroke}" '
+                f'stroke-dasharray="{max(0.1, ln - 1.5):.2f} {c:.2f}" stroke-dashoffset="{-off:.2f}"/>'
+            )
             off += ln
     return "".join(out) + "</svg>"
 
 
-def plate(title: str, plot: str = "", key: str = "", pid: str = "", big: str = "", full: bool = False, attrs: str = "") -> str:
+def plate(
+    title: str, plot: str = "", key: str = "", pid: str = "", big: str = "", full: bool = False, attrs: str = ""
+) -> str:
     """A small chart on the ground (hairline, title, plot) that opens larger on click."""
-    return (f'<figure class="plate chart{" full" if full else ""}" tabindex="0" role="button" aria-label="{esc(title)}, open larger" data-title="{esc(title)}">'
-            f'<div class="t"><h2>{esc(title)}</h2>{f"<span class=key>{key}</span>" if key else ""}<span class="zoom" aria-hidden="true">⤢</span></div>'
-            f'<div class="plot"{f" id={chr(34)}{pid}{chr(34)}" if pid else ""}{(" " + attrs) if attrs else ""}>{plot}</div>{f"<template class=big>{big}</template>" if big else ""}</figure>')
+    return (
+        f'<figure class="plate chart{" full" if full else ""}" tabindex="0" role="button" aria-label="{esc(title)}, open larger" data-title="{esc(title)}">'
+        f'<div class="t"><h2>{esc(title)}</h2>{f"<span class=key>{key}</span>" if key else ""}<span class="zoom" aria-hidden="true">⤢</span></div>'
+        f'<div class="plot"{f" id={chr(34)}{pid}{chr(34)}" if pid else ""}{(" " + attrs) if attrs else ""}>{plot}</div>{f"<template class=big>{big}</template>" if big else ""}</figure>'
+    )
 
 
-def card(name: str = "", cost: str = "", art: str = "", art_title: str = "", art_key: str = "", typ: str = "", setsym: str = "",
-         text: str = "", pt: str = "", collector: str = "", art_big: str = "", tog: str = "", hidden: bool = False) -> str:
+def card(
+    name: str = "",
+    cost: str = "",
+    art: str = "",
+    art_title: str = "",
+    art_key: str = "",
+    typ: str = "",
+    setsym: str = "",
+    text: str = "",
+    pt: str = "",
+    collector: str = "",
+    art_big: str = "",
+    tog: str = "",
+    hidden: bool = False,
+) -> str:
     """The hero card. Its parts carry ids (c-name, c-art, c-type, c-set, c-text, c-pt, c-col) for pages that fill them
     in the browser. The art box opens larger like any chart; with a chart toggle inside, its zoom corner does."""
-    role = ('class="art chart hastog"', '<button class="zoom" aria-label="Open larger">⤢</button>') if tog else \
-           (f'class="art chart" tabindex="0" role="button" aria-label="{esc(art_title)}, open larger"', '<span class="zoom" aria-hidden="true">⤢</span>')
-    return (f'<div class="cardwrap" id="c-wrap"{" hidden" if hidden else ""}><article class="mtg"><div class="frame">'
-            f'<div class="bar"><span class="nm" id="c-name">{name}</span>{cost}</div>'
-            f'<figure {role[0]} style="margin:0 2.5%" data-title="{esc(art_title)}">'
-            f'<span class="key">{art_key}</span>{tog}{role[1]}<div class="plot" id="c-art">{art}</div>'
-            f'{f"<template class=big>{art_big}</template>" if art_big else ""}</figure>'
-            f'<div class="bar"><span class="ty" id="c-type">{typ}</span><span class="set" id="c-set">{setsym}</span></div>'
-            f'<div class="textbox" id="c-text">{text}</div></div>'
-            f'<div class="pt" id="c-pt">{pt}</div><div class="collector" id="c-col">{collector}</div></article></div>')
+    role = (
+        ('class="art chart hastog"', '<button class="zoom" aria-label="Open larger">⤢</button>')
+        if tog
+        else (
+            f'class="art chart" tabindex="0" role="button" aria-label="{esc(art_title)}, open larger"',
+            '<span class="zoom" aria-hidden="true">⤢</span>',
+        )
+    )
+    return (
+        f'<div class="cardwrap" id="c-wrap"{" hidden" if hidden else ""}><article class="mtg"><div class="frame">'
+        f'<div class="bar"><span class="nm" id="c-name">{name}</span>{cost}</div>'
+        f'<figure {role[0]} style="margin:0 2.5%" data-title="{esc(art_title)}">'
+        f'<span class="key">{art_key}</span>{tog}{role[1]}<div class="plot" id="c-art">{art}</div>'
+        f"{f'<template class=big>{art_big}</template>' if art_big else ''}</figure>"
+        f'<div class="bar"><span class="ty" id="c-type">{typ}</span><span class="set" id="c-set">{setsym}</span></div>'
+        f'<div class="textbox" id="c-text">{text}</div></div>'
+        f'<div class="pt" id="c-pt">{pt}</div><div class="collector" id="c-col">{collector}</div></article></div>'
+    )
 
 
 def back(label: str = "A face-down card", hidden: bool = False, bid: str = "c-back") -> str:
     """A face-down card: what the page shows while there is nothing to show yet."""
-    return (f'<div class="cardwrap down" id="{bid}"{" hidden" if hidden else ""}><div class="back" role="img" aria-label="{esc(label)}">'
-            f'<div class="in"><div class="oval">{PIPS}<b>brewbot</b></div></div></div></div>')
+    return (
+        f'<div class="cardwrap down" id="{bid}"{" hidden" if hidden else ""}><div class="back" role="img" aria-label="{esc(label)}">'
+        f'<div class="in"><div class="oval">{PIPS}<b>brewbot</b></div></div></div></div>'
+    )
 
 
-TOGGLE = ('<div class="tog" role="group" aria-label="Chart"><button data-v="wr" aria-pressed="true">Win rate</button>'
-          '<button data-v="lead" aria-pressed="false">Lead</button></div>')
+TOGGLE = (
+    '<div class="tog" role="group" aria-label="Chart"><button data-v="wr" aria-pressed="true">Win rate</button>'
+    '<button data-v="lead" aria-pressed="false">Lead</button></div>'
+)

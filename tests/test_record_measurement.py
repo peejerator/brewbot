@@ -28,8 +28,10 @@ class RecordMeasurementTest(unittest.TestCase):
         write_jsonl(run / "seed1000-pid1.jsonl", run_events(games=20, threads=4, throughput=1.0526))
         self.assertEqual(rm.main([str(run), "--csv", str(self.csv)]), 0)
         rows = self.rows()
-        self.assertEqual([r["metric"] for r in rows],
-                         ["throughput_threads4", "throughput_first10_threads4", "throughput_after10_threads4"])
+        self.assertEqual(
+            [r["metric"] for r in rows],
+            ["throughput_threads4", "throughput_first10_threads4", "throughput_after10_threads4"],
+        )
         self.assertEqual(rows[0]["value"], "1.053")
         self.assertEqual(rows[2]["value"], "1.250")
         self.assertEqual(rows[0]["unit"], "games/s")
@@ -71,9 +73,15 @@ class RecordMeasurementTest(unittest.TestCase):
         write_jsonl(run / "x.jsonl", run_events(games=2000, threads=4))
         self.assertEqual(rm.main([str(run), "--csv", str(self.csv)]), 0)
         rows = self.rows()
-        self.assertEqual([r["metric"] for r in rows],
-                         ["throughput_threads4", "throughput_first10_threads4", "throughput_after10_threads4",
-                          "throughput_last1000_threads4"])
+        self.assertEqual(
+            [r["metric"] for r in rows],
+            [
+                "throughput_threads4",
+                "throughput_first10_threads4",
+                "throughput_after10_threads4",
+                "throughput_last1000_threads4",
+            ],
+        )
         self.assertEqual(rows[3]["value"], f"{1000 / 2001.0:.3f}")
 
     def test_run_under_2000_games_has_no_last1000_row(self):
@@ -85,7 +93,9 @@ class RecordMeasurementTest(unittest.TestCase):
     def test_last_n_and_block_rates(self):
         evs = run_events(games=1000, t=0)
         # completions at 1 s, 3 s, 5 s, ...; run_end at 2,000 s
-        self.assertAlmostEqual(rm.last_n_rate(evs, 10), 10 / (2000 - 1979))  # from the 11th-last completion (game 989, 1,979 s)
+        self.assertAlmostEqual(
+            rm.last_n_rate(evs, 10), 10 / (2000 - 1979)
+        )  # from the 11th-last completion (game 989, 1,979 s)
         self.assertIsNone(rm.last_n_rate(evs, 1000))
         blocks = rm.block_rates(evs)
         self.assertEqual(len(blocks), 4)
@@ -94,13 +104,13 @@ class RecordMeasurementTest(unittest.TestCase):
 
     def test_several_files_get_a_combined_row(self):
         run = self.tmp / "run-jvms"
-        write_jsonl(run / "w1.jsonl", run_events(seed=1000, games=20, t=1000))       # 1 s to 41 s
-        write_jsonl(run / "w2.jsonl", run_events(seed=1020, games=20, t=11000))      # 11 s to 51 s
+        write_jsonl(run / "w1.jsonl", run_events(seed=1000, games=20, t=1000))  # 1 s to 41 s
+        write_jsonl(run / "w2.jsonl", run_events(seed=1020, games=20, t=11000))  # 11 s to 51 s
         self.assertEqual(rm.main([str(run), "--csv", str(self.csv)]), 0)
         rows = self.rows()
         self.assertEqual([r["metric"] for r in rows].count("throughput_threads1"), 2)
         self.assertEqual(rows[-1]["metric"], "throughput_combined_jvms2")
-        self.assertEqual(rows[-1]["value"], "0.800")                                 # 40 games in 50 s
+        self.assertEqual(rows[-1]["value"], "0.800")  # 40 games in 50 s
         self.assertIn("run-jvms", rows[-1]["source"])
         self.assertNotIn(",", rows[-1]["source"])
 
@@ -122,14 +132,17 @@ class RecordMeasurementTest(unittest.TestCase):
 
     def test_summary_combines_several_files(self):
         run = self.tmp / "run-sum2"
-        write_jsonl(run / "w1.jsonl", run_events(seed=1000, games=250, t=0))        # completions 1 s, 3 s, ... 499 s
-        write_jsonl(run / "w2.jsonl", run_events(seed=1250, games=250, t=1000))     # completions 2 s, 4 s, ... 500 s; run_end 501 s
+        write_jsonl(run / "w1.jsonl", run_events(seed=1000, games=250, t=0))  # completions 1 s, 3 s, ... 499 s
+        write_jsonl(
+            run / "w2.jsonl", run_events(seed=1250, games=250, t=1000)
+        )  # completions 2 s, 4 s, ... 500 s; run_end 501 s
         lines = rm.summary(run)
         self.assertIn("combined (2 files): 500 games, overall 0.998 games/s over 501.0 s", lines[-2])
         self.assertEqual(lines[-1], f"  per 250 games: {250 / 250:.3f} {250 / 250:.3f}")
 
     def test_repository_csv_has_header(self):
         from helpers import ROOT
+
         first = (ROOT / "docs" / "research" / "measurements.csv").read_text().splitlines()[0]
         self.assertEqual(first, "date,forge_commit,machine,metric,value,unit,source")
 
