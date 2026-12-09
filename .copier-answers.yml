@@ -1,11 +1,11 @@
 # Changes here will be overwritten by Copier. Do not edit manually.
 _commit: v0.1.0
 _src_path: https://github.com/peejerator/newproj.git
-description: 'A Magic: The Gathering deck optimizer that simulates games on the Manabrew
+description: 'A Magic: The Gathering deck optimizer that simulates games on the Java Forge rules
     engine with a Monte Carlo search AI.'
 languages:
 - python
 - js-ts
-- rust
+- java
 license: none
 project_name: brewbot

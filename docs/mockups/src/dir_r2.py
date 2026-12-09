@@ -406,7 +406,8 @@ def det_set(state):
 
 def det_page(state, current):
     rows = det_set(state)
-    done = lambda r: r is not None and r["end"] is not None
+    def done(r):
+        return r is not None and r["end"] is not None
     same = sum(1 for s, a, b, d in rows if done(a) and done(b) and d is None)
     diff = sum(1 for s, a, b, d in rows if d is not None)
     pend = 10 - same - diff
@@ -470,7 +471,7 @@ def det_page(state, current):
                 log.append(f"SAME  game=0 seed={s} result={e['result']} winner={DECK[e['result']]} turns={e['turns']} life={','.join(map(str, e['life']))}")
     if state != "live":
         log.append("determinism: PASS (10 seeds)" if not diff else "determinism: FAIL")
-    loghtml = "\n".join(f'<span class="{"ok2" if l.startswith("SAME") or "PASS" in l else "bad2" if l.startswith("DIFF") or "FAIL" in l else ""}">{esc(l)}</span>' for l in log)
+    loghtml = "\n".join(f'<span class="{"ok2" if line.startswith("SAME") or "PASS" in line else "bad2" if line.startswith("DIFF") or "FAIL" in line else ""}">{esc(line)}</span>' for line in log)
     below = ('<section><div class="sh"><h2>Seed pairs</h2><span class="aside">first JVM, second JVM</span></div><ul class="pairs">'
              '<li class="hd" aria-hidden="true"><span>Seed</span><span>Event streams</span><span>JVM 1</span><span>JVM 2</span></li>' + pairs + '</ul></section>'
              f'<details class="files"><summary>Script output <span class="aside" style="margin-left:8px;font-weight:500;color:var(--muted)">determinism.log</span></summary><pre>{loghtml}</pre></details>')
@@ -547,7 +548,7 @@ def game_page(state, current):
     turnhtml = "".join(
         f'<details{" open" if e is turns[-1] else ""}><summary><span class="tn">Turn {e["turn"]}</span><span class="ta"><span class="sw" style="background:var(--{"a" if e["active"] == "A" else "b"})"></span>'
         f'{e["active"]}\'s turn</span><span class="tl">{delta}</span><span class="tc">{nl} lines</span></summary>'
-        f'<div class="log">{"".join(log_row(l) for l in e["log"])}</div></details>' for e, delta, nl in reversed(rows))
+        f'<div class="log">{"".join(log_row(line) for line in e["log"])}</div></details>' for e, delta, nl in reversed(rows))
     if state == "crash":
         turnhtml = (f'<details open><summary><span class="tn" style="color:var(--bad)">Crash</span><span class="ta">after turn 7</span><span class="tl"></span><span class="tc"></span></summary>'
                     f'<div class="log"><div class="ll dmg"><span class="lk">error</span><span class="tx" style="word-break:break-word">{esc(end["error"])}</span></div></div></details>') + turnhtml.replace("<details open>", "<details>", 1)
@@ -586,7 +587,7 @@ def status_page(active, current):
     rest = ('<div class="rest"><div class="plates">' + G.plate("trend", "Throughput by run", key=tkey).replace('class="plate chart"', 'class="plate chart full"') + '</div></div>')
     entries = "".join(f'<li><span>{f"<span class={chr(34)}chip {K[s][0]}{chr(34)}>{s}</span>"}</span><span>{i}: {esc(t)} <span class="who">· {w}</span></span></li>'
                       for i, t, s, w in D.ACS if s)
-    meas = [l.split(",", 6) for l in (pathlib.Path(__file__).parents[3] / "docs/research/measurements.csv").read_text().splitlines()[1:]]
+    meas = [line.split(",", 6) for line in (pathlib.Path(__file__).parents[3] / "docs/research/measurements.csv").read_text().splitlines()[1:]]
     mtable = ('<div class="scroll"><table><tr><th>Date</th><th>Metric</th><th class="r">Value</th><th>Source</th></tr>'
               + "".join(f'<tr><td>{esc(r[0])}</td><td><code>{esc(r[3])}</code></td><td class="r num">{esc(r[4])} {esc(r[5])}</td><td class="small">{esc(r[6])}</td></tr>' for r in meas)
               + '</table></div>')

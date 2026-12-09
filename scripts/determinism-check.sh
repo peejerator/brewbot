@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # For each of 10 seeds, play one game in two separate JVMs and compare them: the game= line (winner, turns,
 # final life totals) and the full per-turn event streams, timings excluded (scripts/runevents.py compare).
 # Both runs of every seed write their events into one run directory, runs/determinism-<time>/seed<N>-run<K>.jsonl,

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Synthetic data shared by every mockup (deterministic)."""
 import random
-from html import escape as esc
+from html import escape as esc  # noqa: F401 -- re-exported through common for the mockups
 
 R = random.Random(7)
 DECK_A, DECK_B = "Mono-Red Burn", "Mono-Green Stompy"

@@ -2,8 +2,9 @@
 """Regenerates the mockup HTML files: python3 docs/mockups/src/build.py docs/mockups"""
 import sys
 from pathlib import Path
-out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 import dir_a, dir_b, dir_c, dir_d, dir_e, dir_f, dir_g, dir_h, dir_i, dir_r2, data as D
+
+out = Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 for m in (dir_a, dir_b, dir_c, dir_d, dir_e, dir_f, dir_g, dir_h, dir_i):
     for fn, (_, name) in zip((m.status, m.batch), m.FILES):
         (out / name).write_text(fn(), encoding="utf-8")

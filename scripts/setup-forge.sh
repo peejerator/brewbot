@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # Fetch the pinned Forge submodule, apply brewbot's Forge patches (patches/forge/*.patch, D-003), and install the
 # Forge modules the engine spike needs into ~/.m2.
 # Requires JDK 17 and Maven 3.9+. Run from anywhere; takes a few minutes. Safe to rerun: patches already applied are

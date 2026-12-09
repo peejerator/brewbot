@@ -93,13 +93,15 @@ def status():
             '<div class="fig" title="jar and 4 Forge modules"><span>Build</span><b class="ok">Ready</b></div>'
             '<div class="fig"><span>Uncommitted</span><b class="wn">3</b></div></div>')
     xmax = 1.4
-    pos = lambda v: f"{v / xmax * 100:.1f}%"
+    def pos(v):
+        return f"{v / xmax * 100:.1f}%"
     dumb = "".join(f'<div>{lab}</div><div class="tr" title="first 10 games {a}, after them {b}, whole run {o} games/s">'
                    f'<span class="seg" style="left:{pos(a)};width:calc({pos(b)} - {pos(a)})"></span><span class="p lo" style="left:{pos(a)}"></span>'
                    f'<span class="p ov" style="left:{pos(o)}"></span><span class="p hi" style="left:{pos(b)}"></span></div><div class="v"><b>{b:.2f}</b></div>'
                    for lab, a, b, o in (("1 thread", 0.385, 1.006, 0.866), ("4 threads", 0.416, 1.263, 1.050)))
     dumb += f'<div>4 JVMs</div><div class="tr" title="whole run, combined"><span class="p ov" style="left:{pos(0.59)}"></span></div><div class="v"><b>0.59</b></div>'
-    cpos = lambda v: f"{v / 60 * 100:.1f}%"
+    def cpos(v):
+        return f"{v / 60 * 100:.1f}%"
     clone = "".join(f'<div>{lab.split(" · ")[1]}</div><div class="tr" title="median {m}, mean {mean}, p90 {p}, max {x} ms">'
                     f'<span class="seg" style="left:{cpos(m)};width:calc({cpos(p)} - {cpos(m)})"></span><span class="p hi" style="left:{cpos(m)}"></span>'
                     f'<span class="p lo" style="left:{cpos(p)}"></span></div><div class="v"><b>{m:g}</b></div>' for lab, m, mean, p, x in D.CLONE)

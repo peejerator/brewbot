@@ -132,3 +132,29 @@ When the pin moves (D-002, step 2), each patch is regenerated against the new co
 ### Supersedes
 
 None. D-002 stays in force; its step 2 (re-apply patches when moving the pin) now applies.
+
+## D-004: Enforce Java and Python style with pinned formatters and default Python lint
+
+Date: 2026-12-09
+Status: Accepted
+
+### Decision
+
+Format brewbot's Java with Palantir Java Format 2.103.0 through the Spotless Maven plugin 3.12.0, and Python with ruff 0.17.6 (`ruff format` and `ruff check` with only its default E4, E7, E9, and F rules). Use 4-space indents and a 120-column target; formatters may retain longer strings and comments. Python targets 3.11 or later. The formatter versions are written out in `engine-spike/pom.xml` and `ruff.toml`; upgrades are deliberate and get a separate reformat commit.
+
+Install ruff with `uv tool install ruff==0.17.6`. From the repository root, `scripts/format.sh` applies automatic lint fixes and formatting; `scripts/format.sh --check` checks without changing sources and fails on formatting differences or lint findings. Spotless's check runs in Maven's validate phase, so `mvn -B -q -f engine-spike/pom.xml package` also enforces Java formatting. `mvn -f engine-spike/pom.xml spotless:apply` applies Java formatting alone. An agent without ruff records its check as `NOT RUN`.
+
+Scope is Java under `engine-spike/src/` and Python under `scripts/`, `tests/`, and `docs/mockups/src/`. Exclude `vendor/forge`, template-managed files, and generated HTML. Shell scripts are not formatted. Reformat commits contain only formatter and automatic lint output; manual lint fixes are separate. Record reformat commits in `.git-blame-ignore-revs` and enable it locally with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
+### Rationale
+
+Real formatters make the documented style repeatable, including continuation indentation, without maintaining a custom checker. Pinning versions gives the same output on each machine, including the aarch64 Linux target with JDK 17. Default lint rules catch basic Python errors without introducing a broader style policy. A separate reformat commit preserves useful blame history and makes behavior-preservation checks easier to assess.
+
+### Alternatives considered
+
+- Guidelines only: no tooling to install, but inconsistent output and recurring manual style review.
+- A standard-library style check: no dependency, but maintaining a partial formatter or checker would duplicate established tools and handle continuation indentation poorly.
+
+### Supersedes
+
+None.

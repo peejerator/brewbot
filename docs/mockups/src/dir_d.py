@@ -199,15 +199,15 @@ def batch():
 
 
 def status():
-    O = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
+    outcomes = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
     n = {k: sum(1 for a in D.ACS if a[2] == k) for k in ("PASS", "FAIL", "NOT RUN", None)}
     def tok(ic, sym, lab, v, d):
         return f'<div class="panel token"><span class="orb {ic}" aria-hidden="true">{sym}</span><div><div class="lbl">{lab}</div><div class="v">{v}</div><div class="d">{d}</div></div></div>'
     tokens = ('<div class="tokens">' + tok("info", "●", "Task", "active", "standard tier") + tok("info", "●", "Handoff", "in progress", "updated 2026-12-03")
               + tok("none", "–", "Review", "none", "not yet reviewed") + tok("good", "✓", "Determinism", "PASS", "10 of 10 seeds")
               + tok("good", "✓", "Build", "ready", "jar + 4 Forge modules") + tok("warn", "!", "Working tree", "3 changed", "branch ui-polish") + "</div>")
-    segs = "".join(f'<i class="{O[a[2]][0]}" title="{a[0]}"></i>' for a in D.ACS)
-    acl = "".join(f'<li><span class="o {O[s][0]}" aria-hidden="true">{O[s][1]}</span><b>{i}</b><span>{esc(t)} <span class="muted small">· {(s + ", " + w) if s else "no entry yet"}</span></span></li>' for i, t, s, w in D.ACS)
+    segs = "".join(f'<i class="{outcomes[a[2]][0]}" title="{a[0]}"></i>' for a in D.ACS)
+    acl = "".join(f'<li><span class="o {outcomes[s][0]}" aria-hidden="true">{outcomes[s][1]}</span><b>{i}</b><span>{esc(t)} <span class="muted small">· {(s + ", " + w) if s else "no entry yet"}</span></span></li>' for i, t, s, w in D.ACS)
     card = (f'<section class="taskcard"><div class="tb"><span>UI polish</span><span class="badge plain">standard</span>{PIPS}</div>'
             f'<div class="tl"><span>Active task · ui-polish</span><span class="good">✓ {n["PASS"]} pass</span><span class="bad">✕ {n["FAIL"]} fail</span>'
             f'<span class="warn">! {n["NOT RUN"]} not run</span><span>{n[None]} open</span></div>'

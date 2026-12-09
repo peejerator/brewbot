@@ -356,7 +356,8 @@ def status():
     facts = (fact("good", "✓", "Determinism", "Pass", "10 of 10 seeds identical") + fact("good", "✓", "Build", "Ready", "jar and 4 Forge modules")
              + fact("none", "–", "Review", "None") + fact("warn", "!", "Uncommitted", "3"))
     xm = 1.4
-    pos = lambda v: f"{v / xm * 100:.1f}%"
+    def pos(v):
+        return f"{v / xm * 100:.1f}%"
     tp = "".join(f'<span>{lab}</span><div class="track" title="first 10 games {a}, after {b} games/s"><span class="s" style="left:{pos(a)};width:calc({pos(b)} - {pos(a)})"></span>'
                  f'<span class="p lo" style="left:{pos(a)}"></span><span class="p hi" style="left:{pos(b)}"></span></div><span class="val">{b:.2f}</span>'
                  for lab, a, b in (("1 thread", 0.385, 1.006), ("4 threads", 0.416, 1.263)))

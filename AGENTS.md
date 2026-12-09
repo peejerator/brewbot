@@ -40,7 +40,7 @@ Run from the repository root.
 - Profile a run: record with JFR and break game time down with `scripts/jfr-breakdown.py RECORDING.jfr [--from SECONDS]` (the exact recording command is in `docs/research/throughput.md`).
 - Unit tests: `python3 -m unittest discover tests` (standard library only, a few seconds; the game-replay test also runs its JavaScript in Node when `node` is installed, else it is skipped).
 - Determinism test: `scripts/determinism-check.sh` (10 seeds, two JVMs each, about 6 minutes; compares `game=` lines and per-turn event streams, writes `runs/determinism-<time>/`).
-- Lint and format: none configured.
+- Lint and format: `scripts/format.sh` applies formatting and lint fixes; `scripts/format.sh --check` checks without edits. Install the pinned Python tool with `uv tool install ruff==0.17.6`; an agent without ruff records the check as `NOT RUN`. Enable blame exclusions with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Environment
 
@@ -58,7 +58,32 @@ A check an environment cannot run is recorded as `NOT RUN` with the reason, neve
 
 - LF line endings everywhere (`.gitattributes`).
 - Template-managed files (`docs/AGENT_PROTOCOL.md`, `docs/PROMPTS.md`, `.githooks/`, and the skills under `.agents/skills/` and `.claude/skills/` other than `project-*` skills) change only through template updates: never edit them by hand, and exclude them from formatters and linters.
-- TODO: language and style conventions, commit conventions, module boundaries, files not to modify, platform constraints.
+- Java: Java 17 features (including records and switch expressions) are allowed.
+  Use Palantir Java Format 2.103.0 through Spotless 3.12.0: 4-space indents, 120-column target.
+  Start files with `// SPDX-License-Identifier: AGPL-3.0-or-later`; use `brewbot.<module>` packages.
+  Comments explain why a choice is made.
+- Python: Python 3.11 or later; scripts and tests use only the standard library.
+  Other packages belong only in evaluation and optimizer code, with pinned versions.
+  Use type hints, `from __future__ import annotations`, module docstrings, and `unittest`.
+  Start files with `# SPDX-License-Identifier: AGPL-3.0-or-later` (after a shebang, if present).
+  Use ruff 0.17.6 format and default lint rules: 4-space indents, 120-column target.
+  Formatters may leave long strings and comments over the target; preserve embedded HTML/CSS output.
+- Formatter scope: brewbot Java in `engine-spike/`; Python in `scripts/`, `tests/`, `docs/mockups/src/`.
+  Exclude vendor code, template-managed files, and generated HTML; shell scripts are not formatted.
+  Formatter upgrades are deliberate and use their own reformat commit, recorded in `.git-blame-ignore-revs`.
+- Commit subjects: imperative mood, sentence case, no trailing period, no `type:` prefixes.
+  Task lifecycle subjects: `Start <goal>`, `Record <task> review: <OUTCOME>`, `Accept <goal>`.
+  The user makes every signed commit; never add AI attribution.
+- Module boundaries: only the engine adapter (and `engine-spike` until replaced) uses Forge classes.
+  AI players use only the adapter interface. Java and Python exchange data only through files
+  (JSON Lines events and Parquet); the adapter task will decide the Maven module layout.
+- Protected files: change `vendor/forge` only through `patches/forge/` and a recorded decision.
+  Edit mockup sources in `docs/mockups/src/` and regenerate; never hand-edit generated HTML.
+  Add measurement rows only through `scripts/record-measurement.py`; never rewrite accepted decisions.
+  Do not edit `.copier-answers.yml` or `LICENSE`; template-managed files follow the rule above.
+- Platform: target Raspberry Pi 5, aarch64 Linux, 4 cores, 15 GB RAM, headless.
+  No x86-only native dependencies; shell scripts use bash. Network services bind to the Tailscale
+  address by default. Runs must be reproducible from the seed, including with multiple threads.
 
 ## Project-specific rules
 
@@ -67,7 +92,8 @@ A check an environment cannot run is recorded as `NOT RUN` with the reason, neve
 - Do not rewrite accepted entries in `docs/DECISIONS.md`; supersede them with new entries.
 - Do not modify the vendored engine without recording a decision in docs/DECISIONS.md.
 - The user makes every commit (signed, passphrase-protected key): never commit; stage the work and print the commit and push commands.
-- TODO: areas that always count as formal tier for this project, if any.
+- Always formal tier: changes to what `scripts/serve.py` exposes or the address it binds to.
+- Always formal tier: changes to the Forge pin or patches that can change game results or reproducibility.
 
 ## Where to find more
 

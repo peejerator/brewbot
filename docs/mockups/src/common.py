@@ -97,8 +97,10 @@ def rate_chart(w=640, h=170, area=True, step=False, label_mean=True):
     xs = [p[0] for p in RATE_PTS]
     yt = nice_ticks(0, max(p[1] for p in RATE_PTS) * 1.1, 3)
     y1 = yt[-1]
-    sx = lambda x: L + (x - 0) / (xs[-1]) * (w - L - Rr)
-    sy = lambda y: h - B - y / y1 * (h - T - B)
+    def sx(x):
+        return L + (x - 0) / (xs[-1]) * (w - L - Rr)
+    def sy(y):
+        return h - B - y / y1 * (h - T - B)
     g = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="games per second over time">']
     for v in yt:
         g.append(f'<line class="c-grid" x1="{L}" x2="{w - Rr}" y1="{sy(v):.1f}" y2="{sy(v):.1f}"/>'
@@ -133,7 +135,8 @@ def hist_chart(w=640, h=170):
     y1 = yt[-1]
     n = len(HIST)
     bw = (w - L - Rr) / n
-    sy = lambda y: h - B - y / y1 * (h - T - B)
+    def sy(y):
+        return h - B - y / y1 * (h - T - B)
     g = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="finished games by number of turns, by winner">']
     for v in yt:
         g.append(f'<line class="c-grid" x1="{L}" x2="{w - Rr}" y1="{sy(v):.1f}" y2="{sy(v):.1f}"/>'
@@ -156,13 +159,16 @@ def hist_chart(w=640, h=170):
 def spark(series, w=150, h=34, cls=("c-sa", "c-sb")):
     """Two life-total lines for a running game."""
     n = max(2, len(series))
-    sx = lambda i: 2 + i / (n - 1) * (w - 4)
-    sy = lambda v: 2 + (1 - v / 20) * (h - 4)
+    def sx(i):
+        return 2 + i / (n - 1) * (w - 4)
+    def sy(v):
+        return 2 + (1 - v / 20) * (h - 4)
     out = [f'<svg class="spark" viewBox="0 0 {w} {h}" aria-hidden="true" preserveAspectRatio="none">']
     for k in (0, 1):
         pts = [(0, 20)] + [(i + 1, s[k]) for i, s in enumerate(series)]
         n2 = len(pts)
-        sxx = lambda i: 2 + i / (n2 - 1) * (w - 4)
+        def sxx(i):
+            return 2 + i / (n2 - 1) * (w - 4)
         out.append(f'<polyline class="{cls[k]}" fill="none" points="' + " ".join(f"{sxx(i):.1f},{sy(v):.1f}" for i, v in pts) + '"/>')
     out.append("</svg>")
     return "".join(out)

@@ -210,14 +210,14 @@ def batch():
 
 
 def status():
-    O = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
+    outcomes = {"PASS": ("good", "✓"), "FAIL": ("bad", "✕"), "NOT RUN": ("warn", "!"), None: ("none", "")}
     n = {k: sum(1 for a in D.ACS if a[2] == k) for k in ("PASS", "FAIL", "NOT RUN", None)}
     def tok(ic, v, d, sym):
         return f'<div class="panel token"><span class="orb {ic}" aria-hidden="true">{sym}</span><div><div class="label">{d[0]}</div><div class="v">{v}</div><div class="d">{d[1]}</div></div></div>'
     tokens = ('<div class="tokens">' + tok("info", "active", ("Task", "standard tier"), "●") + tok("info", "in progress", ("Handoff", "updated 2026-12-03"), "●")
               + tok("none", "none", ("Review", "not yet reviewed"), "–") + tok("good", "PASS", ("Determinism", "10 of 10 seeds"), "✓")
               + tok("good", "ready", ("Build", "jar + Forge"), "✓") + tok("warn", "3 changed", ("Working tree", "ui-polish"), "!") + "</div>")
-    acl = "".join(f'<li><span class="o {O[s][0]}" aria-hidden="true">{O[s][1]}</span><b>{i}</b><span>{esc(t)} <span class="muted small">· {(s + ", " + w) if s else "no entry yet"}</span></span></li>'
+    acl = "".join(f'<li><span class="o {outcomes[s][0]}" aria-hidden="true">{outcomes[s][1]}</span><b>{i}</b><span>{esc(t)} <span class="muted small">· {(s + ", " + w) if s else "no entry yet"}</span></span></li>'
                   for i, t, s, w in D.ACS)
     card = (f'<section class="taskcard"><div class="tb"><span>UI polish</span><span class="badge plain" style="font-size:11px">standard</span>{PIPS}</div>'
             f'<div class="tl"><span>Active task — ui-polish</span><span>·</span><span>handoff in progress</span><span>·</span>'

@@ -266,7 +266,8 @@ class ReplayTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "node not installed")
     def test_board_reconstruction(self):
         src = "//" + serve.JS.split("// Board after each turn", 1)[1].split("// ---- turn replay", 1)[0]
-        P = lambda a, b: [dict(name="A", life=20, library=50, hand=5, graveyard=0, **a), dict(name="B", life=20, library=50, hand=5, graveyard=0, **b)]
+        def P(a, b):
+            return [dict(name="A", life=20, library=50, hand=5, graveyard=0, **a), dict(name="B", life=20, library=50, hand=5, graveyard=0, **b)]
         turns = [
             {"turn": 1, "active": "A", "players": P({"battlefield": 2}, {"battlefield": 0}),
              "log": ["Land: A played Mountain (30)", "Add To Stack: A cast Goblin Guide", "Resolve Stack: Goblin Guide - Creature 2 / 2"]},
@@ -286,7 +287,8 @@ class ReplayTest(unittest.TestCase):
             out = json.loads(subprocess.run(["node", str(tmp / "t.js")], capture_output=True, text=True, check=True).stdout)
         finally:
             shutil.rmtree(tmp)
-        names = lambda st, s: sorted(c["name"] for c in st["sides"][s]["cards"])
+        def names(st, s):
+            return sorted(c["name"] for c in st["sides"][s]["cards"])
         self.assertEqual(names(out[0], 0), ["Goblin Guide", "Mountain"])
         self.assertTrue(all(c["isNew"] for c in out[0]["sides"][0]["cards"]))
         self.assertEqual(names(out[1], 1), ["Forest", "Llanowar Elves"])

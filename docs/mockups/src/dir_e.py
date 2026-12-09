@@ -125,8 +125,10 @@ def momentum(w=1000, h=190):
         pts.append((i, y))
     L, R, T, B = 30, 8, 12, 24
     lim = max(6, max(abs(v) for _, v in pts) + 2)
-    sx = lambda i: L + i / D.TOTAL * (w - L - R)
-    sy = lambda v: T + (lim - v) / (2 * lim) * (h - T - B)
+    def sx(i):
+        return L + i / D.TOTAL * (w - L - R)
+    def sy(v):
+        return T + (lim - v) / (2 * lim) * (h - T - B)
     path = " L".join(f"{sx(i):.1f},{sy(v):.1f}" for i, v in pts)
     out = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="lead in wins over the run, in finishing order">'
            f'<defs><clipPath id="up"><rect x="0" y="0" width="{w}" height="{sy(0):.1f}"/></clipPath>'
@@ -151,7 +153,8 @@ def barcode(w=1000, h=120):
     rest = [g for g in D.games if g["state"] == "running"] + [g for g in D.games if g["state"] == "queued"]
     L, B = 0, 18
     bw = (w - L) / D.TOTAL
-    sy = lambda t: (h - B) * min(t, 40) / 40
+    def sy(t):
+        return (h - B) * min(t, 40) / 40
     out = [f'<svg class="chart" viewBox="0 0 {w} {h}" role="img" aria-label="every game in finishing order: bar height is turns, colour is the winner">']
     for i, g in enumerate(order + rest):
         x = L + i * bw
@@ -220,7 +223,7 @@ def status():
             ("good", "✓", "Determinism", "PASS 10/10"), ("good", "✓", "Build", "ready"), ("warn", "!", "Tree", "3 changed")]
     board = (f'<div class="board"><div class="hero2"><div><div class="kicker">Current task · ui-polish</div><div class="title">UI polish</div>'
              f'<div class="goal">{esc(D.TASK["goal"])}</div></div><div class="big"><b>{n["PASS"]}<small>/9</small></b><div>criteria passing</div></div></div>'
-             '<div class="ticker">' + "".join(f'<span><i class="{c}" aria-hidden="true">{s}</i>{l} <b>{v}</b></span>' for c, s, l, v in tick) + "</div></div>")
+             '<div class="ticker">' + "".join(f'<span><i class="{c}" aria-hidden="true">{s}</i>{label} <b>{v}</b></span>' for c, s, label, v in tick) + "</div></div>")
     grid = "".join(f'<div class="{K[s][0]}" title="{i}: {s or "no entry"}">{i[3:]}<br>{K[s][1] or "·"}</div>' for i, t, s, w in D.ACS)
     lst = "".join(f'<li><b>{i}</b><span>{esc(t)}</span><span class="who {K[s][0] if s else "muted"}">{(K[s][1] + " " + s) if s else "no entry"}</span></li>' for i, t, s, w in D.ACS)
     tp = "".join(f'<div>{lab}</div><div style="display:flex;flex-direction:column;gap:4px"><div class="bar"><i style="width:{v / 1.4 * 100:.0f}%"></i><span>{v:.2f}</span></div>'

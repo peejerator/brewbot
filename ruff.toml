@@ -1,0 +1,17 @@
+required-version = "==0.17.6"
+line-length = 120
+indent-width = 4
+target-version = "py311"
+force-exclude = true
+extend-exclude = [
+    "vendor/",
+    ".agents/",
+    ".claude/",
+    ".githooks/",
+    "docs/AGENT_PROTOCOL.md",
+    "docs/PROMPTS.md",
+]
+
+[lint]
+# Ruff's default rules, independent of any user-level configuration.
+select = ["E4", "E7", "E9", "F"]
