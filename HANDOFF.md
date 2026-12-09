@@ -39,10 +39,47 @@ complete
 - PASS | protected-path diff, original decision prefix, Copier byte comparison, shell-script byte comparison | AC-6/AC-9/AC-10/AC-11: only authorized changes; Forge's pre-existing patch state unchanged | implementer
 - PASS | git show --stat f1577bc; compare committed source bytes with reproduced tool output; git blame --ignore-revs-file .git-blame-ignore-revs | AC-8: 30 changed files, formatter/automatic lint output only; blame file contains full existing commit hash and Git accepts it; file awaits commit 3 | implementer
 - PASS | python3 .agents/skills/resume/scripts/state.py check; git diff --check | handoff protocol and whitespace checks pass | implementer
+- PASS | scripts/format.sh --check | AC-3/AC-4/AC-5/AC-6: exits 0 at the reviewed HEAD | Pi 5 aarch64, JDK 17.0.21, Maven 3.9.9, ruff 0.17.6 | reviewer
+- PASS | mvn -B -q -f engine-spike/pom.xml package | AC-3: reviewed HEAD builds with the formatting check bound to validate | reviewer
+- PASS | python3 /tmp/brewbot-review/probe_checks.py | AC-3/AC-5: Java/Python misformat and F821 lint rejected without source writes; package rejects misformatted Java; spotless:apply and format.sh repair formatting; missing ruff and invalid arguments rejected | disposable HEAD copy; original repository sources untouched | reviewer
+- PASS | python3 -m unittest discover tests | AC-7: all 59 tests pass, including the Node replay check | Python 3.13.5, Node installed | reviewer
+- PASS | base/HEAD mockup regeneration and byte comparison | AC-7, adjusted check reconfirmed by the user during review: all 31 freshly generated HTML files byte-identical; tracked HTML unchanged | isolated git archives, identical measurements.csv | reviewer
+- PASS | java -XX:+DisableExplicitGC -XX:-UsePerfData -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 20 | AC-7: rebuilt base and HEAD produce identical 20 game= lines after removing ms=; each has 5 A wins, 15 B wins, no crashes | base JAR built from git archive; same patched Forge dependencies/assets for both | reviewer
+- PASS | reproduce 6417341 through scripts/format.sh; compare with f1577bc and HEAD | AC-8: all 31 scoped source files match exact pinned-tool output; the reformat commit changes only 30 scoped source files and its full hash is in .git-blame-ignore-revs | disposable git archive | reviewer
+- PASS | full diff, Python AST differences, and javap -c -p comparison | AC-7: Python changes limited to formatting and reviewed lint fixes; all 12 compiled Java classes have identical instruction listings | rebuilt base and HEAD | reviewer
+- PASS | protected-path diff, AGENTS.md inspection, decision-prefix and exact Copier/SPDX byte comparisons | AC-1/AC-2/AC-6/AC-9/AC-10/AC-11: 104 lines, no TODO; requested content present; protected paths and earlier decisions unchanged; only authorized Copier keys and shell headers differ | reviewer
+- NOT RUN | scripts/determinism-check.sh | skipped: TASK.md Context Q17 explicitly makes the six-minute determinism check unnecessary; the required base/HEAD 20-game comparison passed | reviewer
+- PASS | uv run --no-project .agents/skills/resume/scripts/state.py check; git diff --check | review record satisfies the mechanical rules and whitespace checks | uv cache access requires the existing approved escalation | reviewer
 
 ## Review
 
-Outcome: none
+Outcome: PASS
+Reviewer: Codex/GPT-6, 2026-12-09
+Reviewed at: cf43d09686807a2907f971154944985b090214bd
+Contract: 6480c065ed3f67875aa437fe05507592f0c32f1f
+Working tree clean at review: no
+Baseline: base-commit diff
+Artifact coverage: complete
+Validation provenance: reviewer-executed
+
+- AC-1: VERIFIED | AGENTS.md has 104 lines, no TODO, and all requested language, commit, boundary, protected-file, platform, and formal-tier conventions.
+- AC-2: VERIFIED | The Lint and format command documents both wrapper modes, the pinned ruff install, blame configuration, and NOT RUN for unavailable ruff.
+- AC-3: VERIFIED | POM pins Spotless 3.12.0 and Palantir 2.103.0; package passes at HEAD, rejects deliberate Java misformatting, and spotless:apply restores the original bytes in a disposable copy.
+- AC-4: VERIFIED | ruff.toml pins ruff 0.17.6, sets 120 columns, 4-space indentation and py311, selects only default E4/E7/E9/F rules, and force-excludes vendor and template-managed paths.
+- AC-5: VERIFIED | Executable bash/SPDX wrapper invokes all required tools; reviewer probes verify both formatting modes, read-only checks, non-zero failures for Java/Python format and lint errors, and the missing-ruff message.
+- AC-6: VERIFIED | HEAD format check passes; committed vendor, template-managed files, and generated HTML are unchanged from the base. The documented pre-existing patched Forge worktree is expected.
+- AC-7: VERIFIED | 59 tests pass; 31 fresh base/HEAD mockups are byte-identical under the user-confirmed adjusted check; both rebuilt 20-game seed-1 runs have identical game= lines without timings. All 12 Java instruction listings also match.
+- AC-8: VERIFIED | f1577bcec5160c7b3212f9d15b4624824f4ff0c1 changes only formatter/automatic lint output; rerunning the pinned tools on its parent reproduces every scoped source byte; the committed blame file lists its full hash.
+- AC-9: VERIFIED | D-004 records the tools, versions, execution modes, and both requested alternatives; the complete earlier decision content is an unchanged byte prefix.
+- AC-10: VERIFIED | Exact byte comparison permits only the requested description and rust-to-java language change; all other Copier keys are unchanged.
+- AC-11: VERIFIED | Exact byte comparisons show only the SPDX line inserted immediately after each shell script's shebang.
+
+Findings:
+- No blocking findings or behavior regressions found.
+- Acceptance criteria were user-confirmed on 2026-12-09. During this review the user reconfirmed the AC-7 adjustment: compare freshly generated base/HEAD HTML and leave committed HTML unchanged. The two pre-existing stale status mockups differ from regeneration at both revisions; the adjusted check passes.
+- This is a separate reviewer agent/session using the same model designation, GPT-6, as the implementer; this is weaker evidence than a review using a different model family.
+- Git reports only the expected pre-existing modified content in vendor/forge at review start. Its pin and patch files are unchanged; all task implementation is committed. The working-tree field records this expected exception without requiring a submodule commit.
+- The untouched Completed, Exact next steps, and Blockers sections still call commit 3 pending. Git shows it already exists as cf43d09686807a2907f971154944985b090214bd. After committing this review record, proceed to user acceptance; do not repeat the third implementation commit.
 
 ## Exact next steps
 
