@@ -106,10 +106,10 @@ final class Copies {
     }
 
     /**
-     * Null if a paused priority decision of {@code g} can be copied and resumed exactly, else why not. Conservative: the
-     * copier leaves out what is pending (commands, delayed triggers) and abilities on the stack, so a game holding any
-     * of these is not copied. Anything else it leaves out is found by the copy-against-replay check
-     * ({@code runner --check-clone}) and excluded here.
+     * Null if a paused priority decision of {@code g} can be copied and resumed, else why not. The copier leaves out what
+     * is pending (commands, delayed triggers) and abilities on the stack, so a game holding any of these is not copied.
+     * It leaves out more than that (per-turn history, links between cards, ...), which is not excluded here, because
+     * hardly any decision would remain: so copies are approximate and never the default (D-006).
      */
     static String whyNotCopyable(Game g) {
         if (!g.getStack().isEmpty() || g.getStack().hasSimultaneousStackEntries()) {

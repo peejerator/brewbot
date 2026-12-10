@@ -15,6 +15,7 @@ import forge.game.Game;
 import forge.game.GameActionUtil;
 import forge.game.GameEndReason;
 import forge.game.GameEntity;
+import forge.game.GameObject;
 import forge.game.card.Card;
 import forge.game.card.CardCollection;
 import forge.game.card.CardCollectionView;
@@ -28,6 +29,7 @@ import forge.game.player.PlayerController;
 import forge.game.spellability.AbilitySub;
 import forge.game.spellability.OptionalCostValue;
 import forge.game.spellability.SpellAbility;
+import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.TargetRestrictions;
 import forge.game.trigger.WrappedAbility;
 import forge.game.zone.ZoneType;
@@ -201,11 +203,12 @@ final class AdapterController extends FallbackCountingController {
         // As Forge's own AI does at each of its priority decisions (AiController.chooseSpellAbilityToPlayImpl): values
         // its helpers cached earlier in the game are not reused (decision 8 of the adapter task).
         AiCache.clear();
-        List<SpellAbility> plays = PriorityListing.list(game, player);
+        List<SpellAbility> plays = session.withListingRandom(() -> PriorityListing.list(game, player));
         if (session.engine.listingCheck != null) {
             inReferenceListing = true;
             try {
-                session.engine.listingCheck.compare(plays, PriorityListing.reference(game, player));
+                session.engine.listingCheck.compare(
+                        plays, session.withListingRandom(() -> PriorityListing.reference(game, player)));
             } finally {
                 inReferenceListing = false;
             }
@@ -306,17 +309,38 @@ final class AdapterController extends FallbackCountingController {
             if (!sa.usesTargeting()) {
                 continue;
             }
-            sa.resetTargets();
+            sa.clearTargets(); // also computes the amount to divide, if the ability divides one among its targets
             TargetRestrictions tgt = sa.getTargetRestrictions();
             Card host = sa.getHostCard();
             int min = tgt.getMinTargets(host, sa);
             int max = tgt.getMaxTargets(host, sa);
+            if (sa.isDividedAsYouChoose()) {
+                max = Math.min(max, sa.getStillToDivide()); // each target gets at least 1
+            }
+            boolean stack = tgt.getZone().contains(ZoneType.Stack);
+            List<SpellAbility> onStack = new ArrayList<>();
+            if (stack) {
+                for (SpellAbilityStackInstance si : getGame().getStack()) {
+                    onStack.add(si.getSpellAbility());
+                }
+            }
+            List<String> names =
+                    onStack.stream().map(SpellAbility::getStackDescription).toList();
             List<Action> chosen = new ArrayList<>();
             while (sa.getTargets().size() < max) {
-                Map<Action, GameEntity> options = new LinkedHashMap<>();
+                Map<Action, GameObject> options = new LinkedHashMap<>();
                 for (GameEntity o : tgt.getAllCandidates(sa)) {
-                    if (!sa.getTargets().contains(o) && sa.canTarget(o)) {
+                    // a spell on the stack is targeted as the spell (below), not as its card
+                    if (!(o instanceof Card c && c.isInZone(ZoneType.Stack))
+                            && !sa.getTargets().contains(o)
+                            && sa.canTarget(o)) {
                         options.putIfAbsent(entity(o), o);
+                    }
+                }
+                for (int i = 0; i < onStack.size(); i++) {
+                    SpellAbility o = onStack.get(i);
+                    if (!sa.getTargets().contains(o) && sa.canTargetSpellAbility(o)) {
+                        options.put(new Action(ActionKind.OPTION, i, names.get(i)), o);
                     }
                 }
                 List<Action> legal = new ArrayList<>(options.keySet());
@@ -326,16 +350,31 @@ final class AdapterController extends FallbackCountingController {
                 if (legal.isEmpty()) {
                     break;
                 }
-                Action a = decide(DecisionKind.TARGETS, sa, sa.getDescription(), min, max, List.of(), chosen, legal);
+                Action a = decide(DecisionKind.TARGETS, sa, sa.getDescription(), min, max, names, chosen, legal);
                 if (a.kind() == ActionKind.DONE) {
                     break;
                 }
                 sa.getTargets().add(options.get(a));
                 chosen.add(a);
             }
+            divide(sa);
             ok &= sa.isTargetNumberValid();
         }
         return ok;
+    }
+
+    /** Divides an amount (damage, counters) among the chosen targets: at least 1 each, the last one gets the rest. */
+    private void divide(SpellAbility sa) {
+        if (!sa.isDividedAsYouChoose()) {
+            return;
+        }
+        List<GameObject> targets = new ArrayList<>(sa.getTargets());
+        for (int i = 0; i < targets.size(); i++) {
+            int left = targets.size() - i - 1;
+            int most = sa.getStillToDivide() - left;
+            int n = left == 0 ? most : chooseNumber(sa, "how much to " + targets.get(i), 1, most);
+            sa.addDividedAllocation(targets.get(i), n);
+        }
     }
 
     @Override

@@ -31,7 +31,11 @@ public final class ListingCheck {
         if (!a.equals(b)) {
             differing.incrementAndGet();
             if (examples.size() < 20) {
-                examples.add("adapter " + a + " vs spike " + b);
+                Map<String, Integer> onlyA = new TreeMap<>(a);
+                Map<String, Integer> onlyB = new TreeMap<>(b);
+                onlyA.entrySet().removeAll(b.entrySet());
+                onlyB.entrySet().removeAll(a.entrySet());
+                examples.add("only adapter " + onlyA + ", only spike " + onlyB);
             }
         }
     }

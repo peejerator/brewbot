@@ -38,13 +38,13 @@ public interface Game extends AutoCloseable {
      */
     void apply(Action action);
 
-    /** {@link #clone(CloneMethod)} with {@link CloneMethod#AUTO}. */
+    /** {@link #clone(CloneMethod)} with {@link CloneMethod#AUTO}: exact. */
     Game clone();
 
     /**
      * An independent copy of this game, including its pending decision and random state: the copy lists the same legal
      * actions, applying the same actions to both gives the same states and outcome, and nothing done to the copy
-     * changes this game.
+     * changes this game. A {@link CloneMethod#COPY} is independent too, but only approximately the same.
      *
      * @throws UnsupportedOperationException if {@code method} cannot copy the pending decision
      */

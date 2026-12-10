@@ -193,33 +193,31 @@ The memo is emptied whenever `GameAction.checkStaticAbilities` runs, so a recomp
 
 None. D-003 stays in force; this adds a patch under its mechanism.
 
-## D-006: Clone adapter games by copy where the copy is exact, by replay elsewhere
+## D-006: Clone adapter games by replay; keep Forge's copier as an approximate option
 
-Date: 2026-12-09
+Date: 2026-12-10
 Status: Proposed
 
 ### Decision
 
-`Game.clone()` (the adapter's `clone(CloneMethod.AUTO)`) copies the game when the pending decision can be copied exactly, and otherwise replays it. Both methods are also available on their own (`CloneMethod.COPY`, `CloneMethod.REPLAY`).
+`Game.clone()` (the adapter's `clone(CloneMethod.AUTO)`) replays: it starts a new game from the same seed and applies the recorded actions (`Game.history()`) without pausing. Replay works at every decision and is exact, because games are reproducible from the seed and the actions. Its cost grows with the length of the game.
 
-- Replay starts a new game from the same seed and applies the recorded actions (`Game.history()`) without pausing. It is exact at every decision, because games are reproducible from the seed and the actions, and its cost grows with the length of the game.
-- Copy uses Forge's `GameCopier`, on a new game thread, and resumes the copy at the paused priority decision: the priority holder, the player who received priority first in the current round of passes, and the phase handler's other scalar fields are set by reflection (private fields with no setter, checked when the adapter loads); the copy continues the original's trigger-id numbering and random state, is not marked as an AI simulation, and gets the players' scalar per-turn fields and the counters of cards off the battlefield (a suspended card's time counters), which the copier leaves out.
-- Copy is used only at priority decisions where nothing the copier leaves out is present: an empty stack, no pending phase commands ("until end of turn" effects and the like), no state-based-action commands, no delayed triggers, no card commands (leaves-play, untap, ...), no extra turns or phases. Elsewhere `AUTO` replays and `COPY` refuses.
+`CloneMethod.COPY` stays available on request: Forge's `GameCopier` on a new game thread, resumed at the paused priority decision. It is faster but approximate, and refused where something the copier is known to drop is pending (a non-empty stack, "until end of turn" and other commands, delayed triggers, extra turns or phases). Nothing may rely on a copy being exact.
 
-Measured on the Pi 5 (`runner --check-clone`, 40 games, 2026-12-09; details in `docs/research/adapter.md`): copy mean 21.9 ms, median 18.5 ms (31 clones); replay mean 399.9 ms, median 370.5 ms (145 clones). 31 of 40 sampled priority decisions (78%) could be copied; every other kind of decision is replayed.
+Measured costs on the Pi 5 (`runner --check-clone`, 40 games of Burn against Stompy, 2026-12-10): replay mean 390.3 ms, median 346.7 ms (145 clones); copy mean 23.4 ms, median 17.1 ms (31 clones).
 
 ### Rationale
 
-- The specification requires a clone that lists the same actions, gives the same states for the same actions, and leaves the original unchanged. Replay meets it by construction; copy meets it only where nothing the copier leaves out matters, and the copy-against-replay check (`--check-clone`, zero differences over the sampled decisions) is the evidence for the eligibility rule.
-- Search players will clone at many decisions: copying where possible avoids paying for a whole replay each time.
-- Reflection instead of a Forge patch for the priority fields: the fields are few, read and written only when copying, and checked when the adapter loads, so a pin move that renames them fails at once (D-003's patches stay limited to what cannot be done from outside).
+- The specification requires a clone that lists the same actions, gives the same states for the same actions, and leaves the original unchanged. Replay meets that; copy does not. Over all 36 pairings of the two Modern decks and six decks built from awkward mechanics (`decks/checks/`), 877 decisions were cloned both ways: replay never differed, copy differed 48 times and crashed the check 11 times, in 14 pairings. A second run on the final build cloned 3,538 decisions of all kinds: replay never differed, and 38 differences came from its 717 copies, in 15 pairings.
+- Burn against Stompy alone had shown no difference in 31 copies. The decks, not the method, made copying look exact.
+- The gap cannot be closed by refusing more decisions. Comparing every field of copies from two pairings with their originals by reflection showed that practically every one of them loses something: how permanents were cast, which cards a card exiled, what entered, attacked or was cast this turn and last turn, activation counts, timestamps. Refusing all those decisions would leave hardly any to copy.
 
 ### Alternatives considered
 
-- Replay only: exact and simple, but every clone costs a replay of the game so far.
-- Copy everywhere: not exact. The copier leaves out "until end of turn" commands (a copied prowess boost never wore off), delayed triggers, the counters of cards in exile, and abilities on the stack, so copied games diverged from replays.
-- Patching `GameCopier` to copy all of that (commands are closures over the original game's objects, much per-turn history is private): a large, correctness-sensitive patch; left for when search players need copies at more decisions.
-- Copy at the last copyable decision plus replay of the actions since: exact wherever the eligible copy is, and cheaper than a full replay; it needs a copy kept per game, so it is left for the search-player work.
+- Copy where no known gap is present, else replay (this entry's first draft, and the adapter's default until the wider check): wrong in about one copy in twenty on the check decks.
+- Accept a copy only if a field-by-field comparison with the original finds no difference: exact, but it would accept almost none.
+- Repair each field after copying: the history refers to earlier versions of cards and to abilities with state of their own, so this grows into a second copier.
+- A generic deep copy of the whole Forge object graph instead of `GameCopier`: exact by construction if it works, pending effects and the stack included, and probably much faster than replay. It departs from the adapter task, which names `GameCopier`, and relies on JVM internals. Not built; the candidate to try before search players need many clones.
 
 ### Supersedes
 

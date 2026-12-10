@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.Supplier;
 
 /**
  * One adapter game: a Forge game running on a thread of its own, parked inside a {@link AdapterController} callback at
@@ -213,6 +214,34 @@ final class ForgeGame implements brewbot.adapter.Game {
         return a;
     }
 
+    /**
+     * Runs {@code listing} on the game thread with a generator of its own. Forge's payability prediction flips a coin for
+     * an ability that would take a planeswalker's last loyalty counters ({@code ComputerUtilCost.canPayCost}: the AI
+     * hesitates). With the game's generator the legal actions would be random, and listing them would change the game.
+     * This one always has its top bit set, so that coin always allows the ability, and the game's is left alone.
+     */
+    <T> T withListingRandom(Supplier<T> listing) {
+        MyRandom.setRandom(new ListingRandom());
+        try {
+            return listing.get();
+        } finally {
+            MyRandom.setRandom(rng);
+        }
+    }
+
+    private static final class ListingRandom extends Random {
+        private static final long serialVersionUID = 1L;
+
+        ListingRandom() {
+            super(0);
+        }
+
+        @Override
+        public int nextInt() { // the only method MyRandom's wrapper calls
+            return super.nextInt() | Integer.MIN_VALUE;
+        }
+    }
+
     private void publish(int p) {
         phase = p;
         LockSupport.unpark(caller);
@@ -282,14 +311,19 @@ final class ForgeGame implements brewbot.adapter.Game {
                 }
                 yield true;
             }
-            case REPLAY -> false;
-            case AUTO -> whyNotCopyable() == null;
+            case AUTO, REPLAY -> false; // a copy is not always exact (D-006)
         };
         GameSpec cloneSpec = new GameSpec(spec.deckA(), spec.deckB(), spec.seed(), spec.maxTurns());
         ForgeGame g = copy
                 ? new ForgeGame(engine, cloneSpec, copyOf(rng), history, List.of(), this)
                 : new ForgeGame(engine, cloneSpec, new Random(spec.seed()), List.of(), history, null);
         g.launch();
+        if (copy && g.failure != null) {
+            throw new UnsupportedOperationException(
+                    "cannot copy this decision: the copy failed with "
+                            + g.failure.getClass().getSimpleName(),
+                    g.failure);
+        }
         return g;
     }
 

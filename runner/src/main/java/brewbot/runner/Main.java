@@ -38,7 +38,7 @@ public final class Main {
             "\n",
             "usage: runner --deck-a FILE --deck-b FILE --seed N [--games N] [options]",
             "       runner --deck-a FILE --deck-b FILE --seed N --games N --check-listing|--check-replay [options]",
-            "       runner --deck-a FILE --deck-b FILE --seed N --games N --check-clone [--samples N] [options]",
+            "       runner --deck-a FILE --deck-b FILE --seed N --games N --check-clone [--samples N] [--copies-only] [options]",
             "       runner --list-fallbacks",
             "",
             "options:",
@@ -55,7 +55,8 @@ public final class Main {
             "  --check-listing  compare every priority listing with the engine spike's legalPlays",
             "  --check-replay   replay each finished game from its seed and actions; compare every state",
             "  --check-clone    clone at sampled decisions and check the clone properties, copy against replay",
-            "  --samples N      check-clone: decisions sampled per game (default 4)");
+            "  --samples N      check-clone: decisions sampled per game (default 4)",
+            "  --copies-only    check-clone: sample only decisions that can be copied");
 
     private Main() {}
 
@@ -85,7 +86,8 @@ public final class Main {
             boolean quiet,
             String events,
             String label,
-            int samples) {}
+            int samples,
+            boolean copiesOnly) {}
 
     private static int run(String[] args) throws UsageException {
         Map<String, String> opt = parse(args);
@@ -115,7 +117,8 @@ public final class Main {
                 opt.containsKey("quiet"),
                 opt.get("events"),
                 opt.get("label"),
-                (int) parseLong(opt.getOrDefault("samples", "4"), "samples"));
+                (int) parseLong(opt.getOrDefault("samples", "4"), "samples"),
+                opt.containsKey("copies-only"));
         if (o.label() != null && !o.label().matches("[A-Za-z0-9._-]{1,100}")) {
             throw new UsageException("--label may contain only letters, digits, '.', '_' and '-'");
         }
@@ -518,8 +521,8 @@ public final class Main {
     // ---------------------------------------------------------------- argument parsing
 
     private static Map<String, String> parse(String[] args) throws UsageException {
-        List<String> flags =
-                Arrays.asList("quiet", "list-fallbacks", "help", "check-listing", "check-replay", "check-clone");
+        List<String> flags = Arrays.asList(
+                "quiet", "list-fallbacks", "help", "check-listing", "check-replay", "check-clone", "copies-only");
         List<String> valued = Arrays.asList(
                 "deck-a", "deck-b", "seed", "games", "threads", "max-turns", "forge-gui", "events", "label", "samples");
         Map<String, String> out = new HashMap<>();

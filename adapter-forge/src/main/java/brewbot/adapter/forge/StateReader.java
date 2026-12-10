@@ -148,6 +148,9 @@ final class StateReader {
         if (o instanceof Player p) {
             return "P" + ForgeGame.indexOf(game, p);
         }
+        if (o instanceof SpellAbility sa) { // a spell or ability on the stack: its card
+            return "stack:" + sa.getHostCard().getId();
+        }
         return String.valueOf(o);
     }
 }
