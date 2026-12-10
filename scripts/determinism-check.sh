@@ -4,17 +4,25 @@
 # final life totals) and the full per-turn event streams, timings excluded (scripts/runevents.py compare).
 # Both runs of every seed write their events into one run directory, runs/determinism-<time>/seed<N>-run<K>.jsonl,
 # and this script's output is copied to determinism.log there (shown by scripts/serve.py).
-# Usage: scripts/determinism-check.sh [first-seed]   (run from the repository root after building)
+# Usage: scripts/determinism-check.sh [--runner] [first-seed]   (run from the repository root after building)
+#   default: the engine spike (engine-spike/target/engine-spike.jar)
+#   --runner: the adapter runner (runner/target/runner.jar), run directory runs/determinism-runner-<time>/
 set -euo pipefail
-first=${1:-1}
 jar=engine-spike/target/engine-spike.jar
+kind=determinism
+if [[ "${1:-}" == --runner ]]; then
+  jar=runner/target/runner.jar
+  kind=determinism-runner
+  shift
+fi
+first=${1:-1}
 deck_a=decks/modern/mono-red-burn.dck
 deck_b=decks/modern/mono-green-stompy.dck
-run_dir=runs/determinism-$(date +%Y%m%d-%H%M%S)
+run_dir=runs/$kind-$(date +%Y%m%d-%H%M%S)
 mkdir -p "$run_dir"
 log=$run_dir/determinism.log
 say() { printf '%s\n' "$*" | tee -a "$log"; }
-say "events: $run_dir"
+say "events: $run_dir ($jar)"
 fail=0
 for seed in $(seq "$first" $((first + 9))); do
   out=()

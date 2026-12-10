@@ -26,9 +26,11 @@ if [[ "${1:-}" == --check ]]; then
     ruff format --check "${sources[@]}" || status=1
     ruff check "${sources[@]}" || status=1
     mvn -B -q -f engine-spike/pom.xml spotless:check || status=1
+    mvn -B -q spotless:check || status=1
 else
     ruff format "${sources[@]}"
     ruff check --fix "${sources[@]}"
     mvn -B -q -f engine-spike/pom.xml spotless:apply
+    mvn -B -q spotless:apply
 fi
 exit "$status"

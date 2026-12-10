@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Aggregator for brewbot's Java modules. engine-spike/ is not a module: it stays a separate project, built with
+         its own command, as the comparison baseline. -->
+    <groupId>brewbot</groupId>
+    <artifactId>brewbot-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>brewbot</name>
+    <licenses>
+        <license>
+            <name>AGPL-3.0-or-later</name>
+        </license>
+    </licenses>
+
+    <modules>
+        <module>adapter-api</module>
+        <module>adapter-forge</module>
+        <module>players</module>
+        <module>runner</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.release>17</maven.compiler.release>
+        <!-- Version of the Forge modules installed into ~/.m2 by scripts/setup-forge.sh from vendor/forge. -->
+        <forge.version>2.0.17-SNAPSHOT</forge.version>
+        <testng.version>7.10.2</testng.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>brewbot</groupId>
+                <artifactId>adapter-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>brewbot</groupId>
+                <artifactId>adapter-forge</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>brewbot</groupId>
+                <artifactId>players</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>forge</groupId>
+                <artifactId>forge-gui</artifactId>
+                <version>${forge.version}</version>
+            </dependency>
+            <!-- Test framework: the version Forge's own tests use, so it is already in ~/.m2 after setup-forge.sh. -->
+            <dependency>
+                <groupId>org.testng</groupId>
+                <artifactId>testng</artifactId>
+                <version>${testng.version}</version>
+                <scope>test</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.1.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.4.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.8.1</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <!-- Same formatter and version as engine-spike (D-004); checked in the validate phase of every module. -->
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+                <version>3.12.0</version>
+                <configuration>
+                    <java>
+                        <includes>
+                            <include>src/**/*.java</include>
+                        </includes>
+                        <palantirJavaFormat>
+                            <version>2.103.0</version>
+                            <style>PALANTIR</style>
+                        </palantirJavaFormat>
+                    </java>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>check-java-format</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

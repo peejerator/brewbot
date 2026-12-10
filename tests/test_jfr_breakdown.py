@@ -39,6 +39,20 @@ class CategorizeTest(unittest.TestCase):
             self.cat("forge.ai.ComputerUtilCost.canPayCost", "brewbot.spike.RandomController.legalPlays"), "listing"
         )
 
+    def test_listing_covers_the_adapter_listing(self):
+        self.assertEqual(
+            self.cat("forge.ai.ComputerUtilCost.canPayCost", "brewbot.adapter.forge.PriorityListing.list"), "listing"
+        )
+        # the reference listing runs only in the listing check; it is not the adapter's listing
+        self.assertEqual(
+            self.cat("forge.ai.ComputerUtilCost.canPayCost", "brewbot.adapter.forge.PriorityListing.reference"),
+            "payment",
+        )
+
+    def test_adapter_logging(self):
+        self.assertEqual(self.cat("brewbot.adapter.forge.TurnRecorder.onTurnBegan"), "logging")
+        self.assertEqual(self.cat("brewbot.runner.EventLog.emit"), "logging")
+
     def test_payment(self):
         self.assertEqual(
             self.cat(
@@ -115,6 +129,22 @@ class FixtureTest(unittest.TestCase):
         self.assertAlmostEqual(r["jit_s"], 62.5 - 4)  # minus the last value before the window
         self.assertEqual(r["gc_count"], 1)
         self.assertAlmostEqual(r["span_s"], 6.0)
+
+    def test_thread_prefixes(self):
+        events = [
+            {
+                "type": "jdk.ExecutionSample",
+                "values": {
+                    "startTime": "2026-12-05T20:00:00Z",
+                    "sampledThread": {"javaName": name},
+                    "stackTrace": {"frames": frames("forge.card.mana.ManaCost.getCMC"), "truncated": False},
+                },
+            }
+            for name in ("pool-1-thread-1", "game-7", "runner-1", "main")
+        ]
+        self.assertEqual(jb.analyze(events)["game_samples"], 2)  # default: spike workers and adapter game threads
+        self.assertEqual(jb.analyze(events, thread_prefix="game-")["game_samples"], 1)
+        self.assertEqual(jb.analyze(events, thread_prefix="runner-,main")["game_samples"], 2)
 
     def test_main_prints_table(self):
         out = io.StringIO()

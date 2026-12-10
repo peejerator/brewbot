@@ -158,3 +158,69 @@ Real formatters make the documented style repeatable, including continuation ind
 ### Supersedes
 
 None.
+
+## D-005: Patch Forge with a listing memo, scoped by the caller, for the adapter's priority listing
+
+Date: 2026-12-09
+Status: Proposed
+
+### Decision
+
+brewbot carries a third Forge patch, `patches/forge/0003-listing-memo.patch` (`forge-game`, `forge-ai`), applied by `scripts/setup-forge.sh` like the others (D-003).
+
+It adds a memo that a caller switches on for the duration of one call, `GameAction.withListingMemo(body)`, held per thread (`ThreadLocal`), and uses it in three places that the adapter's priority listing reaches many times at one unchanged game state:
+
+- `ComputerUtilMana.groupSourcesByManaColor(player, checkPlayable)`: the player's mana sources grouped by colour, recomputed by every payability check (`ComputerUtilCost.canPayCost`). A copy of the memoized map is returned, because callers change their map.
+- `GameAction.hasStaticAbilityAffectingZone(zone, layer)`: a scan of every static ability in the game, made by every `GameActionUtil.getAlternativeCosts` call.
+- `StaticAbilityAlternativeCost.alternativeCosts`: the cards in the static-ability zones that have an `AlternativeCost` static ability (the other cards add nothing), found once instead of at every call.
+
+The memo is emptied whenever `GameAction.checkStaticAbilities` runs, so a recomputation of static abilities inside the scope (Forge does one for an alternate host) cannot leave a stale value. Outside a scope every method behaves as before; only the adapter's `PriorityListing.list` opens one. The engine spike never does, so its results are unchanged (`scripts/determinism-check.sh` gives the same games as before the patch).
+
+### Rationale
+
+- The adapter task's success criterion is the listing's share of steady-state game time halved from the spike's 42.6% (at most 21.3%). Without a Forge change, the adapter's own listing (`docs/research/adapter.md`) reached 22.5% in a 300-game profile, with no margin; the patch brings it to 16.8% in the same profile.
+- Each memoized result depends only on the game state (and the player), which the listing does not change: the listing equivalence check (`runner --check-listing`) compares every adapter listing with the spike's, unmemoized, and finds no difference.
+- The change is small (three files, about 70 lines), inert unless a caller opts in, and confined to brewbot's call.
+
+### Alternatives considered
+
+- No patch, adapter-side changes only: the exact ones available (skipping work that provably cannot change the result) stopped at 22.5%. Skipping cards or abilities by heuristics would be faster but not exact.
+- A memo that is always on (keyed by a game version): Forge has no counter that changes with every relevant state change, so it would risk stale results.
+- `Spell.performanceMode` (Forge's own shortcut): changes engine semantics game-wide, not only the listing.
+- A cache of each card's abilities across priority decisions (named in `throughput.md`): needs to know when a card's abilities change, which Forge does not expose.
+
+### Supersedes
+
+None. D-003 stays in force; this adds a patch under its mechanism.
+
+## D-006: Clone adapter games by copy where the copy is exact, by replay elsewhere
+
+Date: 2026-12-09
+Status: Proposed
+
+### Decision
+
+`Game.clone()` (the adapter's `clone(CloneMethod.AUTO)`) copies the game when the pending decision can be copied exactly, and otherwise replays it. Both methods are also available on their own (`CloneMethod.COPY`, `CloneMethod.REPLAY`).
+
+- Replay starts a new game from the same seed and applies the recorded actions (`Game.history()`) without pausing. It is exact at every decision, because games are reproducible from the seed and the actions, and its cost grows with the length of the game.
+- Copy uses Forge's `GameCopier`, on a new game thread, and resumes the copy at the paused priority decision: the priority holder, the player who received priority first in the current round of passes, and the phase handler's other scalar fields are set by reflection (private fields with no setter, checked when the adapter loads); the copy continues the original's trigger-id numbering and random state, is not marked as an AI simulation, and gets the players' scalar per-turn fields and the counters of cards off the battlefield (a suspended card's time counters), which the copier leaves out.
+- Copy is used only at priority decisions where nothing the copier leaves out is present: an empty stack, no pending phase commands ("until end of turn" effects and the like), no state-based-action commands, no delayed triggers, no card commands (leaves-play, untap, ...), no extra turns or phases. Elsewhere `AUTO` replays and `COPY` refuses.
+
+Measured on the Pi 5 (`runner --check-clone`, 40 games, 2026-12-09; details in `docs/research/adapter.md`): copy mean 21.9 ms, median 18.5 ms (31 clones); replay mean 399.9 ms, median 370.5 ms (145 clones). 31 of 40 sampled priority decisions (78%) could be copied; every other kind of decision is replayed.
+
+### Rationale
+
+- The specification requires a clone that lists the same actions, gives the same states for the same actions, and leaves the original unchanged. Replay meets it by construction; copy meets it only where nothing the copier leaves out matters, and the copy-against-replay check (`--check-clone`, zero differences over the sampled decisions) is the evidence for the eligibility rule.
+- Search players will clone at many decisions: copying where possible avoids paying for a whole replay each time.
+- Reflection instead of a Forge patch for the priority fields: the fields are few, read and written only when copying, and checked when the adapter loads, so a pin move that renames them fails at once (D-003's patches stay limited to what cannot be done from outside).
+
+### Alternatives considered
+
+- Replay only: exact and simple, but every clone costs a replay of the game so far.
+- Copy everywhere: not exact. The copier leaves out "until end of turn" commands (a copied prowess boost never wore off), delayed triggers, the counters of cards in exile, and abilities on the stack, so copied games diverged from replays.
+- Patching `GameCopier` to copy all of that (commands are closures over the original game's objects, much per-turn history is private): a large, correctness-sensitive patch; left for when search players need copies at more decisions.
+- Copy at the last copyable decision plus replay of the actions since: exact wherever the eligible copy is, and cheaper than a full replay; it needs a copy kept per game, so it is left for the search-player work.
+
+### Supersedes
+
+None.

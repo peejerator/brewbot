@@ -10,16 +10,20 @@ Reads the recording through `jfr print --json` (the JDK's jfr tool; --json reads
 that tool already printed). The output is streamed, one event at a time, because a long
 recording prints to many gigabytes. Standard library only.
 
-Execution samples (jdk.ExecutionSample) of the game threads (thread name starting with
---threads, default "pool-": the runner's worker threads) are assigned to one category by
-the first rule that matches their stack (all frames, leaf to root):
+Execution samples (jdk.ExecutionSample) of the game threads (thread name starting with one
+of the comma-separated --threads prefixes, default "pool-,game-": the engine spike's worker
+threads, and the adapter's game threads, one per game; the adapter runner's driver threads,
+runner-*, are not game threads) are assigned to one category by the first rule that matches
+their stack (all frames, leaf to root):
 
   1. stash      a frame of a method named stashGameState or copyLastState (Forge's
                 per-priority game-state copies and the code they call)
-  2. logging    a frame of forge.game.GameLog* or brewbot.spike.EventLog*
-  3. listing    a frame of brewbot.spike.RandomController.legalPlays: listing the legal
+  2. logging    a frame of forge.game.GameLog*, brewbot.spike.EventLog*,
+                brewbot.runner.EventLog* or brewbot.adapter.forge.TurnRecorder*
+  3. listing    a frame of brewbot.spike.RandomController.legalPlays (engine spike) or
+                brewbot.adapter.forge.PriorityListing.list (adapter): listing the legal
                 priority actions, including the ComputerUtil* helpers, canPlay and the
-                ComputerUtilCost.canPayCost payability prediction it calls
+                ComputerUtilCost.canPayCost payability prediction they call
   4. payment    a frame of forge.ai.ComputerUtilMana* or forge.ai.ComputerUtilCost*
                 (Forge's AI paying costs for the random player's casts, and AI checks
                 outside the listing)
@@ -27,7 +31,8 @@ the first rule that matches their stack (all frames, leaf to root):
                 sun., com.sun.) and libraries (com.google., org.apache., ...) is Forge
                 code outside forge.ai (forge.game, forge.card, forge.util, ...)
   6. other      everything else: Forge AI fallback decisions (forge.ai), the random
-                player's own choice code, the runner, and stacks with no Forge frame
+                player's own choice code, the adapter's decision code, the runner, and
+                stacks with no Forge frame
 
 Samples whose stack was truncated by JFR's stack depth are counted and reported; record
 with -XX:FlightRecorderOptions:stackdepth=2048 so that none are.
@@ -75,6 +80,17 @@ LIBRARY_PREFIXES = (
     "kotlin.",
 )
 STASH_METHODS = ("stashGameState", "copyLastState")
+LOGGING_PREFIXES = (
+    "forge.game.GameLog",
+    "brewbot.spike.EventLog",
+    "brewbot.runner.EventLog",
+    "brewbot.adapter.forge.TurnRecorder",
+)
+LISTING_FRAMES = (
+    ("brewbot.spike.RandomController", "legalPlays"),
+    ("brewbot.adapter.forge.PriorityListing", "list"),
+)
+DEFAULT_THREADS = "pool-,game-"
 
 
 # ---------------------------------------------------------------- reading
@@ -144,9 +160,9 @@ def categorize(frames: list[dict]) -> str:
     names = [(class_name(fr), method_name(fr)) for fr in frames]
     if any(m in STASH_METHODS for _, m in names):
         return "stash"
-    if any(c.startswith("forge.game.GameLog") or c.startswith("brewbot.spike.EventLog") for c, _ in names):
+    if any(c.startswith(LOGGING_PREFIXES) for c, _ in names):
         return "logging"
-    if any(c == "brewbot.spike.RandomController" and m == "legalPlays" for c, m in names):
+    if any((c, m) in LISTING_FRAMES for c, m in names):
         return "listing"
     if any(c.startswith(("forge.ai.ComputerUtilMana", "forge.ai.ComputerUtilCost")) for c, _ in names):
         return "payment"
@@ -194,7 +210,7 @@ def recording_start(summary: str) -> float:
 # ---------------------------------------------------------------- analysis
 
 
-def analyze(events, thread_prefix: str = "pool-", from_s: float = 0.0, origin: float | None = None) -> dict:
+def analyze(events, thread_prefix: str = DEFAULT_THREADS, from_s: float = 0.0, origin: float | None = None) -> dict:
     """Aggregates a stream of jfr events. See the module docstring for the rules.
 
     `origin` is the recording's start (POSIX seconds); the window starts `from_s` after it. Without
@@ -205,6 +221,7 @@ def analyze(events, thread_prefix: str = "pool-", from_s: float = 0.0, origin: f
         starts = [timestamp_s(e["values"]["startTime"]) for e in events if "startTime" in e.get("values", {})]
         origin = min(starts) if starts else 0.0
     window_start = origin + from_s
+    prefixes = tuple(p for p in thread_prefix.split(",") if p)
     counts = {c: 0 for c in CATEGORIES}
     by_thread: dict[str, int] = {}
     truncated = 0
@@ -231,7 +248,7 @@ def analyze(events, thread_prefix: str = "pool-", from_s: float = 0.0, origin: f
         if typ == "jdk.ExecutionSample":
             thread = (v.get("sampledThread") or {}).get("javaName") or ""
             by_thread[thread] = by_thread.get(thread, 0) + 1
-            if not thread.startswith(thread_prefix):
+            if not thread.startswith(prefixes):
                 continue
             st = v.get("stackTrace") or {}
             frames = st.get("frames") or []
@@ -278,7 +295,7 @@ def report(r: dict, thread_prefix: str) -> list[str]:
     n = r["game_samples"]
     out = [
         f"window: {r['span_s']:.1f} s, from {r['from_s']:g} s after the recording's start",
-        f"execution samples on game threads ({thread_prefix}*): {n}"
+        f"execution samples on game threads ({', '.join(p + '*' for p in thread_prefix.split(',') if p)}): {n}"
         + (f"; {r['truncated']} truncated stacks" if r["truncated"] else "; no truncated stacks")
         + f"; deepest stack {r['max_depth']} frames",
         "",
@@ -317,7 +334,11 @@ def main(argv: list[str] | None = None) -> int:
         default=0.0,
         help="ignore events before this many seconds after the recording's start",
     )
-    ap.add_argument("--threads", default="pool-", help="name prefix of the game threads (default pool-)")
+    ap.add_argument(
+        "--threads",
+        default=DEFAULT_THREADS,
+        help=f"comma-separated name prefixes of the game threads (default {DEFAULT_THREADS})",
+    )
     ap.add_argument("--jfr", default="jfr", help="the jfr tool (default: jfr on PATH)")
     args = ap.parse_args(argv)
     if args.json:

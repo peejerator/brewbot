@@ -1,0 +1,115 @@
+diff --git a/forge-ai/src/main/java/forge/ai/ComputerUtilMana.java b/forge-ai/src/main/java/forge/ai/ComputerUtilMana.java
+index 21d3d44b..61669ee8 100644
+--- a/forge-ai/src/main/java/forge/ai/ComputerUtilMana.java
++++ b/forge-ai/src/main/java/forge/ai/ComputerUtilMana.java
+@@ -2428,7 +2428,15 @@ public class ComputerUtilMana {
+         return sortedManaSources;
+     }
+ 
++    // brewbot patch (D-005): inside a listing memo (GameAction.withListingMemo) the grouping, which depends on the
++    // player, checkPlayable and the game state only, is computed once.
+     private static ListMultimap<Integer, SpellAbility> groupSourcesByManaColor(final Player ai, boolean checkPlayable) {
++        final ListMultimap<Integer, SpellAbility> grouped = forge.game.GameAction.listingMemo(
++                List.of("groupSourcesByManaColor", ai, checkPlayable), () -> groupSourcesByManaColorUncached(ai, checkPlayable));
++        return ArrayListMultimap.create(grouped); // callers may change their map
++    }
++
++    private static ListMultimap<Integer, SpellAbility> groupSourcesByManaColorUncached(final Player ai, boolean checkPlayable) {
+         final ListMultimap<Integer, SpellAbility> manaMap = ArrayListMultimap.create();
+ 
+         for (final Card sourceCard : getAvailableManaSources(ai, checkPlayable)) {
+diff --git a/forge-game/src/main/java/forge/game/GameAction.java b/forge-game/src/main/java/forge/game/GameAction.java
+index e22c501c..c3c52f1b 100644
+--- a/forge-game/src/main/java/forge/game/GameAction.java
++++ b/forge-game/src/main/java/forge/game/GameAction.java
+@@ -1076,7 +1076,46 @@ public class GameAction {
+     }
+ 
+     // This doesn't check layers or if the ability gets removed by other effects
++    // brewbot patch (D-005): a listing memo. A caller that runs many checks at one unchanged game state (brewbot's
++    // listing of the legal plays) can scope a memo for results that depend on the game state only; it is emptied
++    // whenever static abilities are applied again. Outside such a scope nothing changes.
++    private static final ThreadLocal<Map<Object, Object>> listingMemo = new ThreadLocal<>();
++
++    /** Runs {@code body} with the listing memo; the game state must not change meanwhile. */
++    public static <T> T withListingMemo(final java.util.function.Supplier<T> body) {
++        if (listingMemo.get() != null) {
++            return body.get();
++        }
++        listingMemo.set(new HashMap<>());
++        try {
++            return body.get();
++        } finally {
++            listingMemo.remove();
++        }
++    }
++
++    /** {@code compute.get()}, memoized under {@code key} inside {@link #withListingMemo}, else computed each time. */
++    @SuppressWarnings("unchecked")
++    public static <T> T listingMemo(final Object key, final java.util.function.Supplier<T> compute) {
++        final Map<Object, Object> memo = listingMemo.get();
++        if (memo == null) {
++            return compute.get();
++        }
++        final Object v = memo.get(key);
++        if (v != null) {
++            return (T) v;
++        }
++        final T computed = compute.get();
++        memo.put(key, computed);
++        return computed;
++    }
++
+     public boolean hasStaticAbilityAffectingZone(ZoneType zone, StaticAbilityLayer layer) {
++        return listingMemo(Arrays.asList("hasStaticAbilityAffectingZone", game, zone, layer),
++                () -> hasStaticAbilityAffectingZoneUncached(zone, layer));
++    }
++
++    private boolean hasStaticAbilityAffectingZoneUncached(ZoneType zone, StaticAbilityLayer layer) {
+         for (final Card ca : game.getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES)) {
+             for (final StaticAbility stAb : ca.getStaticAbilities()) {
+                 if (!stAb.checkConditions(StaticAbilityMode.Continuous)) {
+@@ -1103,6 +1142,9 @@ public class GameAction {
+         checkStaticAbilities(runEvents, affectedCards, preList, null);
+     }
+     public final void checkStaticAbilities(final boolean runEvents, final Set<Card> affectedCards, final CardCollectionView preList, final Set<Card> enteringWith) {
++        if (listingMemo.get() != null) {
++            listingMemo.get().clear(); // brewbot patch (D-005): static abilities may change what was memoized
++        }
+         if (isCheckingStaticAbilitiesOnHold()) {
+             return;
+         }
+diff --git a/forge-game/src/main/java/forge/game/staticability/StaticAbilityAlternativeCost.java b/forge-game/src/main/java/forge/game/staticability/StaticAbilityAlternativeCost.java
+index 74b112b3..a41b9d96 100644
+--- a/forge-game/src/main/java/forge/game/staticability/StaticAbilityAlternativeCost.java
++++ b/forge-game/src/main/java/forge/game/staticability/StaticAbilityAlternativeCost.java
+@@ -6,6 +6,7 @@ import java.util.Set;
+ import com.google.common.collect.Lists;
+ 
+ import forge.card.mana.ManaCostParser;
++import forge.game.GameAction;
+ import forge.game.card.Card;
+ import forge.game.card.CardCollection;
+ import forge.game.cost.Cost;
+@@ -20,7 +21,20 @@ public class StaticAbilityAlternativeCost {
+         List<SpellAbility> result = Lists.newArrayList();
+         // add source first in case it's LKI (alternate host)
+         CardCollection list = new CardCollection(source);
+-        list.addAll(source.getGame().getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES));
++        // brewbot patch (D-005): inside a listing memo, only the cards that have an AlternativeCost static ability
++        // (the others add nothing below), found once per listing
++        list.addAll(GameAction.listingMemo(java.util.Arrays.asList("alternativeCostCards", source.getGame()), () -> {
++            CardCollection withMode = new CardCollection();
++            for (final Card ca : source.getGame().getCardsIn(ZoneType.STATIC_ABILITIES_SOURCE_ZONES)) {
++                for (final StaticAbility stAb : ca.getStaticAbilities()) {
++                    if (stAb.checkMode(StaticAbilityMode.AlternativeCost)) {
++                        withMode.add(ca);
++                        break;
++                    }
++                }
++            }
++            return withMode;
++        }));
+         for (final Card ca : list) {
+             for (final StaticAbility stAb : ca.getStaticAbilities()) {
+                 if (!stAb.checkMode(StaticAbilityMode.AlternativeCost)) {

@@ -12,15 +12,15 @@ License: AGPL-3.0-or-later (`LICENSE`). Forge (`vendor/forge`) is GPL-3.0-or-lat
 
 Architecture (engine choice: D-001 in `docs/DECISIONS.md`):
 
-- Engine adapter (Java): narrow interface over Forge: get state, legal actions, apply action, clone. Specified in `docs/research/engine-spike.md`; not built yet.
+- Engine adapter (Java): narrow interface over Forge: get state, legal actions, apply action, clone. Specified in `docs/research/engine-spike.md`; design, deviations and measurements in `docs/research/adapter.md`.
 - AI players (Java): choose actions through the adapter, from random baselines to Monte Carlo search.
-- Simulation runner (Java): seeded, reproducible headless game batches; writes results as Parquet.
+- Simulation runner (Java): seeded, reproducible headless game batches through the adapter; writes JSON Lines events (Parquet planned).
 - Evaluation (Python): DuckDB over the Parquet output; win rates, confidence intervals, matchups.
 - Deck optimizer (Python): proposes decklist changes and keeps those the evaluation supports.
 
 Stack: Java 17 and Maven for the adapter, players, and runner; Python with DuckDB over Parquet for analysis. A Rust backend is a possible later decision, only on measurements (see the research doc).
 
-Layout: `vendor/forge` (Forge, git submodule pinned per D-002), `patches/forge/` (brewbot's Forge patches, D-003), `engine-spike/` (Maven module: headless random-player games and measurements), `decks/` (Forge `.dck` decklists), `scripts/` (shell and standard-library Python tools), `tests/` (Python `unittest`), `runs/` (event files, git-ignored), `docs/research/measurements.csv` (recorded measurements).
+Layout: `vendor/forge` (Forge, git submodule pinned per D-002), `patches/forge/` (brewbot's Forge patches, D-003, D-005), `pom.xml` (Maven aggregator: `adapter-api` (interface and value types, no Forge), `adapter-forge` (the adapter over Forge), `players` (random player, adapter-api only), `runner` (CLI)), `engine-spike/` (separate Maven project: the spike, kept as the comparison baseline), `decks/` (Forge `.dck` decklists), `scripts/` (shell and standard-library Python tools), `tests/` (Python `unittest`), `runs/` (event files, git-ignored), `docs/research/measurements.csv` (recorded measurements).
 
 ## Agent protocol
 
@@ -31,15 +31,16 @@ At the start of every session, read and follow `docs/AGENT_PROTOCOL.md`.
 Run from the repository root.
 
 - Setup (once per clone, and after moving the Forge pin): `git submodule update --init --depth 1 vendor/forge` then `scripts/setup-forge.sh` (applies `patches/forge/*.patch` to the submodule, skipping patches already applied, checks that the submodule differs from the pin by exactly those patches, and installs Forge's `forge-core`, `forge-game`, `forge-ai`, `forge-gui` into `~/.m2`; a few minutes; safe to rerun).
-- Build: `mvn -B -q -f engine-spike/pom.xml package` (produces `engine-spike/target/engine-spike.jar` with its dependencies in `engine-spike/target/lib/`).
-- Run one game: `java -XX:+DisableExplicitGC -XX:-UsePerfData -jar engine-spike/target/engine-spike.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1`. Add `--games N --threads N` for batches, `--clone-bench` for the clone measurement, `--list-fallbacks` for the decisions left to Forge's AI, `--help` for all options.
-- Events: add `--events runs/<run-id>` (and optionally `--label NAME`) to write run, game, and per-turn events as JSON Lines, one new file per JVM (`<label>.jsonl`, else `seed<N>-pid<PID>.jsonl`). Off by default; stdout is the same either way. Format: `EventLog.java`; overhead: `docs/research/observability.md`.
+- Build: `mvn -B -q package` (the four modules, with their Java tests, about 40 s; produces `runner/target/runner.jar` with its dependencies in `runner/target/lib/`). The spike: `mvn -B -q -f engine-spike/pom.xml package` (`engine-spike/target/engine-spike.jar`).
+- Run one game: `java -XX:+DisableExplicitGC -XX:-UsePerfData -jar runner/target/runner.jar --deck-a decks/modern/mono-red-burn.dck --deck-b decks/modern/mono-green-stompy.dck --seed 1 --games 1`. Add `--games N --threads N` for batches, `--list-fallbacks` for the decisions left to Forge's AI, `--help` for all options. The spike's jar takes the same options (plus `--clone-bench`).
+- Adapter checks (runner, exit 3 on any difference): `--check-listing` (every priority listing against the spike's), `--check-replay` (each game replayed from its seed and actions), `--check-clone [--samples N]` (clone properties, copy against replay); with `--seed 1 --games 25` (40 for clones), a few minutes each.
+- Events (runner and spike): add `--events runs/<run-id>` (and optionally `--label NAME`) to write run, game, and per-turn events as JSON Lines, one new file per JVM (`<label>.jsonl`, else `seed<N>-pid<PID>.jsonl`). Off by default; stdout is the same either way. Format: `EventLog.java`; overhead: `docs/research/observability.md`.
 - Serve the live run views and project status page: `scripts/serve.py`. It listens only on the Pi's Tailscale address (`tailscale ip -4`), port 8000; without `tailscale` it falls back to `127.0.0.1` and says so. `--host`/`--port` override; all interfaces only with `--host 0.0.0.0`. No login: tailnet ACLs are the access control. Never use `tailscale serve`. Page look: `scripts/ui.py` (approved design: `docs/mockups/r2-*.html`).
 - UI mockups: static HTML in `docs/mockups/` (generated by `python3 docs/mockups/src/build.py docs/mockups`), served by `scripts/serve.py` at `/mockups/`, files directly inside that directory only.
 - Record a finished run's throughput: `scripts/record-measurement.py runs/<run-id>` appends to `docs/research/measurements.csv` (refuses unfinished runs; `--dry-run` prints instead; `--summary` prints outcomes and per-250-game rates and records nothing). Run it only when asked.
-- Profile a run: record with JFR and break game time down with `scripts/jfr-breakdown.py RECORDING.jfr [--from SECONDS]` (the exact recording command is in `docs/research/throughput.md`).
-- Unit tests: `python3 -m unittest discover tests` (standard library only, a few seconds; the game-replay test also runs its JavaScript in Node when `node` is installed, else it is skipped).
-- Determinism test: `scripts/determinism-check.sh` (10 seeds, two JVMs each, about 6 minutes; compares `game=` lines and per-turn event streams, writes `runs/determinism-<time>/`).
+- Profile a run: record with JFR and break game time down with `scripts/jfr-breakdown.py RECORDING.jfr [--from SECONDS]` (counts the spike's `pool-*` and the adapter's `game-*` threads; recording commands in `docs/research/throughput.md` and `adapter.md`).
+- Unit tests: Java tests run in the build (TestNG; `adapter-forge`'s load the card database). Python: `python3 -m unittest discover tests` (standard library only, a few seconds; the game-replay test also runs its JavaScript in Node when `node` is installed, else it is skipped).
+- Determinism test: `scripts/determinism-check.sh` for the spike, `scripts/determinism-check.sh --runner` for the adapter runner (10 seeds, two JVMs each, about 6 minutes; compares `game=` lines and per-turn event streams, writes `runs/determinism[-runner]-<time>/`).
 - Lint and format: `scripts/format.sh` applies formatting and lint fixes; `scripts/format.sh --check` checks without edits. Install the pinned Python tool with `uv tool install ruff==0.17.6`; an agent without ruff records the check as `NOT RUN`. Enable blame exclusions with `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Environment
@@ -68,15 +69,15 @@ A check an environment cannot run is recorded as `NOT RUN` with the reason, neve
   Start files with `# SPDX-License-Identifier: AGPL-3.0-or-later` (after a shebang, if present).
   Use ruff 0.17.6 format and default lint rules: 4-space indents, 120-column target.
   Formatters may leave long strings and comments over the target; preserve embedded HTML/CSS output.
-- Formatter scope: brewbot Java in `engine-spike/`; Python in `scripts/`, `tests/`, `docs/mockups/src/`.
+- Formatter scope: brewbot Java in `engine-spike/` and the root modules; Python in `scripts/`, `tests/`, `docs/mockups/src/`.
   Exclude vendor code, template-managed files, and generated HTML; shell scripts are not formatted.
   Formatter upgrades are deliberate and use their own reformat commit, recorded in `.git-blame-ignore-revs`.
 - Commit subjects: imperative mood, sentence case, no trailing period, no `type:` prefixes.
   Task lifecycle subjects: `Start <goal>`, `Record <task> review: <OUTCOME>`, `Accept <goal>`.
   The user makes every signed commit; never add AI attribution.
 - Module boundaries: only the engine adapter (and `engine-spike` until replaced) uses Forge classes.
-  AI players use only the adapter interface. Java and Python exchange data only through files
-  (JSON Lines events and Parquet); the adapter task will decide the Maven module layout.
+  AI players use only the adapter interface (`players` depends on `adapter-api` only, so the compiler
+  enforces it). Java and Python exchange data only through files (JSON Lines events and Parquet).
 - Protected files: change `vendor/forge` only through `patches/forge/` and a recorded decision.
   Edit mockup sources in `docs/mockups/src/` and regenerate; never hand-edit generated HTML.
   Add measurement rows only through `scripts/record-measurement.py`; never rewrite accepted decisions.
